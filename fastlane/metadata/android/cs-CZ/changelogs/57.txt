@@ -1,0 +1,2 @@
+• Těžaři přes VPN: delší čekání na odpověď (spojení tunelem trvá déle) a u nedostupného těžaře se ukáže důvod.
+• Čtení výkonu i z těžařů s cgminer API, které hlásí GH/s (Antminer, Braiins OS).

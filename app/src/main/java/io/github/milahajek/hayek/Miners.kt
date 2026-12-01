@@ -35,6 +35,8 @@ data class MinerStats(
     /** Nejlepší podíl od zapnutí těžaře (obtížnost). */
     val bestDiff: Double = 0.0,
     val uptimeSec: Long? = null,
+    /** Proč se těžaře nepodařilo přečíst (jen když není online) – pro hledání chyby. */
+    val error: String? = null,
 )
 
 object MinerMath {
@@ -105,10 +107,12 @@ object MinerMath {
     /** Odpověď cgminer API příkazu „summary“ (Avalon Nano a podobné). */
     fun fromCgminer(host: String, json: String): MinerStats {
         val s = JSONObject(json.trimEnd('\u0000')).getJSONArray("SUMMARY").getJSONObject(0)
-        val mhs = listOf("MHS 1m", "MHS 5m", "MHS 5s", "MHS av").firstNotNullOfOrNull { k -> s.optDouble(k).takeIf { !it.isNaN() && it > 0 } } ?: 0.0
+        fun first(vararg keys: String) = keys.firstNotNullOfOrNull { k -> s.optDouble(k).takeIf { !it.isNaN() && it > 0 } }
+        // Avalon hlásí MHS, Antminer a Braiins OS hlásí GHS.
+        val gh = first("MHS 1m", "MHS 5m", "MHS 5s", "MHS av")?.let { it / 1000 } ?: first("GHS 5s", "GHS av", "GHS 30m") ?: 0.0
         return MinerStats(
-            host = host, online = true, name = "Avalon", model = "cgminer",
-            hashrateGh = mhs / 1000,
+            host = host, online = true, name = if (s.has("MHS 1m") || s.has("MHS av")) "Avalon" else "cgminer", model = "cgminer",
+            hashrateGh = gh,
             accepted = s.optLong("Accepted"), rejected = s.optLong("Rejected"),
             bestDiff = parseDiff(s.opt("Best Share")),
             uptimeSec = if (s.has("Elapsed")) s.optLong("Elapsed") else null,
@@ -118,7 +122,15 @@ object MinerMath {
 
 /** Čtení stavu těžařů z domácí sítě. Jen GET / „summary“, krátký timeout, žádné přesměrování. */
 object MinerClient {
-    private const val TIMEOUT_MS = 2_500
+    /** Delší lhůta kvůli těžařům dostupným přes VPN (první spojení tunelem trvá i pár vteřin). */
+    private const val TIMEOUT_MS = 6_000
+
+    private fun reason(e: Throwable): String = when (e) {
+        is java.net.SocketTimeoutException -> L("neodpověděl včas", "no reply in time")
+        is java.net.ConnectException -> L("spojení odmítnuto", "connection refused")
+        is java.net.NoRouteToHostException, is java.net.UnknownHostException -> L("adresa není dostupná", "address not reachable")
+        else -> (e.message ?: e.javaClass.simpleName).take(60)
+    }
     private const val MAX_BYTES = 256 * 1024
 
     suspend fun fetchAll(hosts: List<String>): List<MinerStats> = coroutineScope {
@@ -130,10 +142,13 @@ object MinerClient {
         if (!MinerMath.isLanHost(host)) return MinerStats(host, online = false)
         val ip = host.substringBefore(':')
         val port = host.substringAfter(':', "80").toInt()
-        runCatching { return MinerMath.fromAxeOs(host, httpGet(ip, port, "/api/system/info")) }
-        // Bez webového rozhraní na portu 80 zkusíme cgminer API (Avalon).
-        runCatching { return MinerMath.fromCgminer(host, cgminer(ip, 4028, "summary")) }
-        return MinerStats(host, online = false)
+        val web = runCatching { return MinerMath.fromAxeOs(host, httpGet(ip, port, "/api/system/info")) }.exceptionOrNull()
+        // Bez webového rozhraní AxeOS zkusíme cgminer API (Avalon, Antminer, Braiins OS).
+        val cg = runCatching { return MinerMath.fromCgminer(host, cgminer(ip, 4028, "summary")) }.exceptionOrNull()
+        // Web odpověděl, ale ne jako AxeOS → zařízení tam je, jen mu nerozumíme.
+        val why = if (web != null && web !is java.io.IOException) L("neznámý typ těžaře", "unknown miner type") + " (" + reason(web) + ")"
+            else reason(web ?: cg ?: Exception("?"))
+        return MinerStats(host, online = false, error = why)
     }
 
     /**

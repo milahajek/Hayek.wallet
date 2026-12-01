@@ -1,0 +1,2 @@
+• Miners over VPN: longer wait for a reply (a tunnel connection takes longer) and the reason is shown for an unreachable miner.
+• Hashrate is also read from cgminer-API miners reporting GH/s (Antminer, Braiins OS).

@@ -63,4 +63,12 @@ class MinersTest {
         assertEquals(4950.1, MinerMath.fromAxeOs("x", body).hashrateGh, 1e-9)
         server.close()
     }
+
+    @Test fun cgminerWithGhsUnits() {
+        // Antminer / Braiins OS hlásí výkon v GH/s
+        val m = MinerMath.fromCgminer("192.168.1.9", """{"STATUS":[{"STATUS":"S"}],"SUMMARY":[{"Elapsed":100,"GHS 5s":95000.5,"GHS av":94000.0,"Accepted":12,"Rejected":1}]}""")
+        assertTrue(m.online); assertEquals(95000.5, m.hashrateGh, 0.01); assertEquals("cgminer", m.name)
+        val a = MinerMath.fromCgminer("192.168.1.8", """{"SUMMARY":[{"MHS 1m":5000000.0,"MHS av":4900000.0}]}""")
+        assertEquals(5000.0, a.hashrateGh, 0.01); assertEquals("Avalon", a.name)
+    }
 }

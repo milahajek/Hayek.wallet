@@ -301,7 +301,7 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
 @Composable
 private fun MinersSection(vm: WalletViewModel) {
     Text(L("Těžaři", "Miners"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-    Text(L("Bitaxe, NerdAxe, NerdQAxe nebo Avalon v domácí síti. Zadejte jejich IP adresu (v routeru jim nastavte pevnou). Hayek z nich jen čte výkon a teplotu, nic nemění a nic neposílá do internetu.",
+    Text(L("Bitaxe, NerdAxe, NerdQAxe nebo Avalon v domácí síti (i přes VPN domů). Zadejte jejich IP adresu (v routeru jim nastavte pevnou). Hayek z nich jen čte výkon a teplotu, nic nemění a nic neposílá do internetu.",
         "Bitaxe, NerdAxe, NerdQAxe or Avalon on your home network. Enter their IP address (give them a fixed one in your router). Hayek only reads hashrate and temperature, changes nothing and sends nothing to the internet."),
         fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Spacer(Modifier.height(8.dp))
@@ -312,7 +312,7 @@ private fun MinersSection(vm: WalletViewModel) {
                 Text(m?.name?.takeIf { it.isNotBlank() && it != h } ?: h, fontWeight = FontWeight.Medium)
                 Text(when {
                     m == null -> h
-                    !m.online -> L("$h · nedostupný", "$h · unreachable")
+                    !m.online -> L("$h · nedostupný", "$h · unreachable") + (m.error?.let { " – $it" } ?: "")
                     else -> "$h · " + MinerMath.rate(m.hashrateGh)
                 }, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
