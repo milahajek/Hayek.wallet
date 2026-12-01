@@ -1,0 +1,2 @@
+• Bezpečnostní oprava urychlení (RBF): urychlit jde jen platbu, kterou tahle peněženka sama odeslala. Server tak nemůže podstrčit vymyšlenou platbu, kterou byste pak omylem podepsali. Díky za nahlášení!
+• Před podpisem urychlení vidíte adresu příjemce a TxID nahrazované transakce, varování u „poslat vše“ a u nezvykle vysokého poplatku.

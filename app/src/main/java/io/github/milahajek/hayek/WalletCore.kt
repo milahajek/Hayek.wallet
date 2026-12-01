@@ -65,8 +65,13 @@ data class TxItem(
     val time: Long?,
     /** Poplatek v sat/vB (pokud je známý). */
     val feeRate: Long? = null,
-    /** Odeslaná nepotvrzená transakce s RBF – jde urychlit vyšším poplatkem. */
+    /** Odeslaná nepotvrzená transakce s RBF, kterou odeslala tahle peněženka – jde urychlit vyšším poplatkem. */
     val canBump: Boolean = false,
+    /**
+     * Odchozí nepotvrzená transakce s RBF, kterou ale tahle peněženka sama neodeslala (jiný telefon, obnova ze slov –
+     * nebo ji podstrčil server). Urychlit ji nejde: podepsali bychom náhradu s výstupy, které nikdo neověřil.
+     */
+    val bumpForeign: Boolean = false,
     /** Vlastní výstupy transakce (i už utracené) – z jejich značek se pozná, kam transakce patří (KYC / bez KYC). */
     val outs: List<OwnOut> = emptyList(),
     /** Vlastní mince, které transakce utratila (txid:vout). */
@@ -100,7 +105,18 @@ data class PreparedBump(
     val psbt: Psbt, val oldTxid: String, val oldFeeSat: Long, val newFeeSat: Long, val feeRate: Long, val recipientSat: Long,
     /** Mince z jiné skupiny (KYC / bez KYC), které bylo nutné přibrat, protože na vyšší poplatek jinak nebylo dost. */
     val mixedInputIds: List<String> = emptyList(),
-)
+    /** Cizí výstupy náhrady (adresa → částka), aby je šlo před podpisem zkontrolovat. */
+    val recipients: List<Pair<String, Long>> = emptyList(),
+    /** Kolik dostával příjemce v původní transakci (u „poslat vše“ se poplatek navíc strhne z jeho částky). */
+    val oldRecipientSat: Long = recipientSat,
+) {
+    /** Poplatek navíc je nezvykle vysoký (víc než 10 % platby nebo víc než 100 000 sat). */
+    val highFee: Boolean get() = newFeeSat - oldFeeSat > 100_000 || newFeeSat * 10 > recipientSat
+}
+
+val FOREIGN_BUMP get() = L(
+    "Tuto platbu neodeslal tento telefon (nebo peněženka), proto ji z bezpečnostních důvodů nelze urychlit.",
+    "This payment wasn't sent from this phone (wallet), so for security reasons it can't be sped up.")
 
 /** Nejvíc nepoužitých adres za sebou. Víc by peněženka po obnově ze slov nenašla (hledá s mezerou 20). */
 const val ADDRESS_GAP = 20
@@ -289,7 +305,26 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
 
     companion object {
         const val WATCH_PREFIX = "watch:"
+
+        /** Všechny soubory jedné peněženky (databáze BDK + seznam vlastních odeslaných transakcí) – pro mazání. */
+        fun files(db: File) = listOf(db, File(db.path + "-wal"), File(db.path + "-shm"), sentFile(db))
+        private fun sentFile(db: File) = File(db.path + ".sent")
     }
+
+    /**
+     * TXID transakcí, které tahle peněženka sama podepsala a odeslala. Urychlit (RBF) jde jen ty: o všem ostatním
+     * ví peněženka jen od serveru, a ten by mohl podstrčit vymyšlenou „vaši“ platbu na cizí adresu.
+     * Soubor se při poškození databáze nemaže – nejsou v něm data ze serveru.
+     */
+    private val sentFile = sentFile(dbFile)
+    private val sent: MutableSet<String> = runCatching { sentFile.readLines().map { it.trim() }.filter { it.length == 64 } }
+        .getOrDefault(emptyList()).toMutableSet()
+
+    @Synchronized private fun markSent(txid: String) {
+        if (sent.add(txid)) runCatching { sentFile.appendText(txid + "\n") }
+    }
+
+    fun sentHere(txid: String): Boolean = txid in sent
 
     /** true = jen sledování, nemá soukromé klíče, nemůže podepisovat. */
     val watchOnly = secret.startsWith(WATCH_PREFIX)
@@ -417,7 +452,8 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
                     txid.toString(), d.balanceDelta, d.fee?.toSat()?.toLong(), false,
                     null, pos.timestamp?.toLong(),
                     feeRate = d.feeRate?.toSatPerVbCeil()?.toLong(),
-                    canBump = !watchOnly && d.balanceDelta < 0 && d.fee != null && ctx.transaction.isExplicitlyRbf(),
+                    canBump = !watchOnly && d.balanceDelta < 0 && d.fee != null && ctx.transaction.isExplicitlyRbf() && sentHere(txid.toString()),
+                    bumpForeign = !watchOnly && d.balanceDelta < 0 && d.fee != null && ctx.transaction.isExplicitlyRbf() && !sentHere(txid.toString()),
                     outs = outs, ins = ins,
                 )
             }
@@ -556,13 +592,15 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
                 )
             }
         }
+        markSent(txid)
         wallet.applyUnconfirmedTxs(listOf(UnconfirmedTx(tx, (System.currentTimeMillis() / 1000).toULong())))
         wallet.persist(persister)
         return txid
     }
 
     /** Jen pro testy (SendCheckTest): vloží transakci, jako by ji peněženka viděla v mempoolu – bez uzlu. */
-    internal fun injectUnconfirmed(raw: ByteArray) {
+    internal fun injectUnconfirmed(raw: ByteArray, sentByUs: Boolean = false) {
+        if (sentByUs) markSent(org.bitcoindevkit.Transaction(raw).computeTxid().toString())
         wallet.applyUnconfirmedTxs(listOf(UnconfirmedTx(org.bitcoindevkit.Transaction(raw), (System.currentTimeMillis() / 1000).toULong())))
         wallet.persist(persister)
     }
@@ -600,6 +638,9 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
     private fun buildBump(txid: String, feeRateSatVb: Long): PreparedBump {
         check(!watchOnly) { L("Sledovací peněženka nemůže odesílat.", "A watch-only wallet can't send.") }
         require(feeRateSatVb in 1..500) { L("Poplatek musí být 1–500 sat/vB", "The fee must be 1–500 sat/vB") }
+        // Bezpečnost: náhradu podepíšeme jen za transakci, kterou jsme sami podepsali a odeslali. Jinak by stačilo,
+        // aby server ukázal vymyšlenou „vaši“ nepotvrzenou platbu na cizí adresu, a urychlení by ji podepsalo doopravdy.
+        require(sentHere(txid)) { FOREIGN_BUMP }
         val id = Txid.fromString(txid)
         val old = wallet.txDetails(id) ?: throw IllegalArgumentException(L("Transakce v peněžence není.", "The transaction is not in the wallet."))
         val psbt = try {
@@ -618,12 +659,25 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
             throw IllegalArgumentException(L("Transakci nelze urychlit (${e::class.simpleName}). Možná už je potvrzená – obnovte peněženku.", "The transaction can't be sped up (${e::class.simpleName}). Maybe it's already confirmed – refresh the wallet."))
         }
         val tx = psbt.extractTxUncheckedFeeRate()
-        val recipient = tx.output().filter { !wallet.isMine(it.scriptPubkey) }.sumOf { it.value.toSat().toLong() }
-        return PreparedBump(psbt, txid, old.fee?.toSat()?.toLong() ?: 0, psbt.fee().toLong(), feeRateSatVb, recipient)
+        val foreign = tx.output().filter { !wallet.isMine(it.scriptPubkey) }
+        val oldForeign = old.tx.output().filter { !wallet.isMine(it.scriptPubkey) }
+        // Náhrada smí platit jen tam, kam platila původní transakce – žádná nová cizí adresa.
+        val oldScripts = oldForeign.map { it.scriptPubkey.toBytes().toList() }.toSet()
+        check(foreign.all { it.scriptPubkey.toBytes().toList() in oldScripts }) {
+            L("Náhrada by platila na jinou adresu než původní transakce – zastaveno.", "The replacement would pay a different address than the original transaction – stopped.")
+        }
+        val recipients = foreign.map { o ->
+            (runCatching { Address.fromScript(o.scriptPubkey, NETWORK).toString() }.getOrDefault("?")) to o.value.toSat().toLong()
+        }
+        return PreparedBump(
+            psbt, txid, old.fee?.toSat()?.toLong() ?: 0, psbt.fee().toLong(), feeRateSatVb, recipients.sumOf { it.second },
+            recipients = recipients, oldRecipientSat = oldForeign.sumOf { it.value.toSat().toLong() },
+        )
     }
 
     fun signAndBroadcastBump(b: PreparedBump): String {
         check(!watchOnly) { L("Sledovací peněženka nemůže podepisovat.", "A watch-only wallet can't sign.") }
+        require(sentHere(b.oldTxid)) { FOREIGN_BUMP }
         check(wallet.sign(b.psbt)) { L("Transakci se nepodařilo podepsat", "Couldn't sign the transaction") }
         // Peněženka hned uvidí náhradu (původní transakce zmizí, nečeká se na další synchronizaci).
         return broadcastAndApply(b.psbt.extractTx())

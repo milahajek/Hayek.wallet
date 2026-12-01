@@ -764,7 +764,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         val slot = if (first) WalletRegistry.SLOT_SEED else "wallet_$id"
         val db = dbFile(id)
         val c = withContext(Dispatchers.IO) {
-            listOf(db, File(db.path + "-wal"), File(db.path + "-shm")).forEach { it.delete() }
+            WalletCore.files(db).forEach { it.delete() }
             WalletCore(db, words, serverUrl, pins)
         }
         // Stejnou peněženku dvakrát nepřidáme (stejná slova nebo stejný klíč).
@@ -773,7 +773,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             lock.withLock { cores.entries.find { (_, o) -> runCatching { o.firstAddress() == mine }.getOrDefault(false) }?.key }
         }
         if (dup != null) {
-            withContext(Dispatchers.IO) { listOf(db, File(db.path + "-wal"), File(db.path + "-shm")).forEach { it.delete() } }
+            withContext(Dispatchers.IO) { WalletCore.files(db).forEach { it.delete() } }
             adding = false
             if (dup != activeId) activate(dup)
             screen = Screen.Home
@@ -1061,7 +1061,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         if (id == WalletRegistry.PRIMARY_ID) prefs.edit().remove("label_changes").remove("labels_backup_at").remove("dust_seen").remove("dust_ids").apply()
         else sp(WalletRegistry.walletPrefs(id)).edit().clear().apply()
         val db = dbFile(id)
-        listOf(db, File(db.path + "-wal"), File(db.path + "-shm")).forEach { it.delete() }
+        WalletCore.files(db).forEach { it.delete() }
         if (notifyEnabled) {
             val ctx = getApplication<Application>()
             viewModelScope.launch(Dispatchers.IO) { runCatching { IncomingNotifier.removeWallet(ctx, id) } }
@@ -1086,12 +1086,12 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             val names = listOf(WalletRegistry.notesPrefs(w.id), WalletRegistry.tagPrefs(w.id)) +
                 if (w.id == WalletRegistry.PRIMARY_ID) emptyList() else listOf(WalletRegistry.walletPrefs(w.id))
             names.forEach { sp(it).edit().clear().apply() }
-            dbFile(w.id).let { db -> listOf(db, File(db.path + "-wal"), File(db.path + "-shm")).forEach { it.delete() } }
+            dbFile(w.id).let { db -> WalletCore.files(db).forEach { it.delete() } }
         }
         wallets = emptyList(); cores.clear(); states.clear(); balances = emptyMap(); adding = false; activeId = WalletRegistry.PRIMARY_ID
         notesPrefs = sp("notes"); tagPrefs = sp("coin_tags"); wPrefs = prefs
         prefs.edit().remove("wallets").remove("active_wallet").remove("contacts").remove("ln_limit").remove("ln_backup_set").remove("ln_backup_at").remove("hide_balance").remove("label_changes").remove("labels_backup_at").remove("dust_seen").remove("dust_ids").apply()
-        dbFile(WalletRegistry.PRIMARY_ID).let { db -> listOf(db, File(db.path + "-wal"), File(db.path + "-shm")).forEach { it.delete() } }
+        dbFile(WalletRegistry.PRIMARY_ID).let { db -> WalletCore.files(db).forEach { it.delete() } }
         core = null
         state = null
         coins = emptyList(); selected = emptySet()

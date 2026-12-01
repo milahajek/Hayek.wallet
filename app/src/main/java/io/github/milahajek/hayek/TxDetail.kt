@@ -69,13 +69,18 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
                     GlassCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp)) {
                             Text(L("Visí transakce dlouho?", "Transaction stuck for long?"), fontWeight = FontWeight.SemiBold)
-                            Text(L("Můžete ji urychlit vyšším poplatkem. Příjemce dostane stejnou částku, původní transakce se nahradí novou.", "You can speed it up with a higher fee. The recipient gets the same amount, the original transaction is replaced by a new one."), fontSize = 13.sp)
+                            Text(L("Můžete ji urychlit vyšším poplatkem. Příjemce i adresa zůstanou stejné, původní transakce se nahradí novou.", "You can speed it up with a higher fee. The recipient and address stay the same, the original transaction is replaced by a new one."), fontSize = 13.sp)
                             Spacer(Modifier.height(8.dp))
                             HayekButton(onClick = { bumping = true }, Modifier.fillMaxWidth()) {
                                 Icon(Icons.Default.Speed, null); Spacer(Modifier.width(6.dp)); Text(L("Urychlit (zvýšit poplatek)", "Speed up (raise fee)"))
                             }
                         }
                     }
+                }
+                if (tx.bumpForeign) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(FOREIGN_BUMP + L(" Pokud ji opravdu znáte, počkejte na potvrzení.", " If you really recognise it, wait for confirmation."),
+                        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (bumping && b == null) {
                     Spacer(Modifier.height(12.dp))
@@ -96,9 +101,25 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
                     GlassCard(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                         Column(Modifier.padding(14.dp)) {
                             Text(L("Zkontrolujte urychlení", "Review the speed-up"), fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(4.dp))
+                            Text(L("Nahrazuje transakci:", "Replaces transaction:"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            SelectionContainer { Text(b.oldTxid, fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
+                            Spacer(Modifier.height(4.dp))
+                            b.recipients.forEach { (addr, sat) ->
+                                Text(L("Příjemce: ${formatSat(sat)}", "Recipient: ${formatSat(sat)}"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                SelectionContainer { Text(addr, fontFamily = FontFamily.Monospace, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                            }
+                            Spacer(Modifier.height(4.dp))
                             Text(L("Příjemce dostane: ${formatSat(b.recipientSat)}", "Recipient gets: ${formatSat(b.recipientSat)}"))
+                            if (b.recipientSat < b.oldRecipientSat) Text(
+                                L("⚠ Posílali jste všechno, takže poplatek navíc se strhne z částky pro příjemce (dříve ${formatSat(b.oldRecipientSat)}).",
+                                    "⚠ You sent everything, so the extra fee comes out of the recipient's amount (before ${formatSat(b.oldRecipientSat)})."),
+                                color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                             Text(L("Poplatek: ${formatSat(b.oldFeeSat)} → ${formatSat(b.newFeeSat)} (${b.feeRate} sat/vB)", "Fee: ${formatSat(b.oldFeeSat)} → ${formatSat(b.newFeeSat)} (${b.feeRate} sat/vB)"))
                             Text(L("Zaplatíte navíc: ${formatSat(b.newFeeSat - b.oldFeeSat)}", "You pay extra: ${formatSat(b.newFeeSat - b.oldFeeSat)}"), fontWeight = FontWeight.SemiBold)
+                            if (b.highFee) Text(
+                                L("⚠ Poplatek je nezvykle vysoký vzhledem k platbě. Zkontrolujte ho.", "⚠ The fee is unusually high compared to the payment. Please check it."),
+                                color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                             if (b.mixedInputIds.isNotEmpty()) {
                                 Spacer(Modifier.height(6.dp))
                                 Text(L("⚠ Na vyšší poplatek nestačí drobné z této platby ani mince stejné skupiny. Přibere se ${b.mixedInputIds.size}× mince z JINÉ skupiny (KYC / bez KYC) – tím se obě skupiny na blockchainu propojí. Když to nechcete, zvolte nižší poplatek nebo urychlení zrušte.",

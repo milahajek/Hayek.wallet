@@ -1,0 +1,2 @@
+• Security fix for speed-up (RBF): only payments this wallet sent itself can be sped up. A server can no longer slip in a made-up payment that you would then sign by mistake. Thanks for the report!
+• Before signing a speed-up you see the recipient address and the TxID being replaced, plus warnings for "send all" and unusually high fees.

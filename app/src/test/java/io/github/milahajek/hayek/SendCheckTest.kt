@@ -110,13 +110,14 @@ class SendCheckTest {
         val p = w.prepare(dest, 39_000, 1, false, selected = setOf("$f:0"))
         assertEquals(listOf("$f:0"), p.inputIds)
         val sent = sign(signer, p.psbt)
-        w.injectUnconfirmed(sent)
+        w.injectUnconfirmed(sent, sentByUs = true)
         val avoid = setOf("$f:1", "$f:2")
 
         // malé zvýšení zaplatí drobné: žádná další mince, příjemce dostane stejně
         val small = w.prepareBump(txid(sent), 3, avoid)
         assertEquals(listOf("$f:0"), inputs(small.psbt)); assertTrue(small.mixedInputIds.isEmpty())
         assertEquals(39_000, small.recipientSat); assertTrue(small.newFeeSat > small.oldFeeSat)
+        assertEquals(listOf(dest to 39_000L), small.recipients); assertEquals(39_000, small.oldRecipientSat)
         // velké zvýšení drobné nezaplatí a potvrzené mince nejsou: srozumitelná chyba, ne pád
         assertThrows(IllegalArgumentException::class.java) { w.prepareBump(txid(sent), 50, avoid) }
         assertThrows(IllegalArgumentException::class.java) { w.prepareBump(txid(sent), 50) }
@@ -127,5 +128,31 @@ class SendCheckTest {
         w.prepareBump(txid(sent), 3, avoid)
         assertThrows(IllegalArgumentException::class.java) { w.prepareBump(txid(sent), 50, avoid) }
         assertEquals(listOf("$f:1"), w.coins().filter { it.frozen }.map { it.id })
+    }
+
+    @Test fun serverCannotSmuggleAPaymentToSpeedUp() {
+        // Zlý server ukáže „vaši“ nepotvrzenou platbu na svou adresu, kterou peněženka nikdy neodeslala.
+        // Urychlení by ji jinak podepsalo skutečnými klíči – musí být zakázané.
+        val w = WalletCore(tmp.newFile(), words, "", noPins)
+        val fund = funding(w.state().address, listOf(100_000), 4)
+        w.injectUnconfirmed(fund)
+        val signer = Wallet(Descriptor.newBip84(key, KeychainKind.EXTERNAL, NetworkKind.MAIN), Descriptor.newBip84(key, KeychainKind.INTERNAL, NetworkKind.MAIN), Network.BITCOIN, Persister.newInMemory())
+        val fake = sign(signer, w.prepare(dest, 90_000, 1, false).psbt)
+        w.injectUnconfirmed(fake)   // přišlo „ze serveru“
+        val item = w.state().txs.first { it.txid == txid(fake) }
+        assertFalse(item.canBump); assertTrue(item.bumpForeign)
+        val e = assertThrows(IllegalArgumentException::class.java) { w.prepareBump(txid(fake), 5) }
+        assertTrue(e.message, e.message.orEmpty().let { it.contains("neodeslal") || it.contains("wasn't sent") })
+
+        // Vlastní odeslaná platba urychlit jde – i po znovuotevření peněženky (seznam je uložený).
+        val db = tmp.newFile()
+        val w2 = WalletCore(db, words, "", noPins)
+        w2.injectUnconfirmed(fund)
+        w2.injectUnconfirmed(fake, sentByUs = true)
+        assertTrue(w2.state().txs.first { it.txid == txid(fake) }.canBump)
+        val again = WalletCore(db, words, "", noPins)
+        assertTrue(again.sentHere(txid(fake)))
+        assertTrue(again.state().txs.first { it.txid == txid(fake) }.canBump)
+        assertTrue(WalletCore.files(db).any { it.name.endsWith(".sent") && it.exists() })
     }
 }
