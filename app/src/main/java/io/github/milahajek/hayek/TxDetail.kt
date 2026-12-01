@@ -56,7 +56,15 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
                 )
                 // Peněženka se synchronizuje přes Electrum a stav bloků neověřuje sama – věří serveru.
                 // U vlastního uzlu je to v pořádku, u cizího serveru to musí uživatel vědět dřív, než vydá zboží.
-                if (incoming && (isPublicServer(vm.serverUrl) || vm.serverUrl.startsWith("tcp://"))) Text(
+                val proof = vm.chainProof[tx.txid]
+                if (tx.confirmed && proof == false) Text(
+                    L("⚠ Blok s touto platbou NEODPOVÍDÁ skutečnému řetězu bitcoinových bloků. Server možná ukazuje platbu, která neexistuje. Nevěřte jí, dokud ji neověříte jinde (vlastní uzel, jiný server).",
+                        "⚠ The block with this payment does NOT match the real chain of Bitcoin blocks. The server may be showing a payment that doesn't exist. Don't trust it until you verify it elsewhere (your own node, another server)."),
+                    fontSize = 13.sp, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
+                else if (tx.confirmed && proof == true) Text(
+                    L("✓ Blok ověřila peněženka sama (návaznost a proof-of-work).", "✓ The wallet verified the block itself (chain link and proof-of-work)."),
+                    fontSize = 12.sp, color = androidx.compose.ui.graphics.Color(0xFF2E9E4F))
+                else if (incoming && (isPublicServer(vm.serverUrl) || vm.serverUrl.startsWith("tcp://"))) Text(
                     L("Stav platby hlásí server, ke kterému jste připojeni – peněženka ho sama neověřuje. U velké částky si platbu ověřte na svém uzlu nebo v průzkumníku bloků.",
                         "The payment status is reported by the server you're connected to – the wallet doesn't verify it itself. For a large amount, check it on your own node or in a block explorer."),
                     fontSize = 12.sp, color = HayekOrange)

@@ -160,6 +160,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         core = cores[id]
         state = states[id]
         coins = emptyList()
+        chainProof = emptyMap(); verifyChain()
         notesPrefs = sp(WalletRegistry.notesPrefs(id)); notesVersion++
         tagPrefs = sp(WalletRegistry.tagPrefs(id)); tagsVersion++
         wPrefs = sp(WalletRegistry.walletPrefs(id))
@@ -955,9 +956,29 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             }
             connected = true
             pinVersion++
+            verifyChain()
         } catch (e: Exception) {
             connected = false
             throw e
+        }
+    }
+
+    // ---------- Vlastní ověření bloků (proof-of-work) ----------
+    /** txid → true (blok s platbou patří do skutečného řetězu bloků) / false (neodpovídá). Chybí = zatím neověřeno. */
+    var chainProof by mutableStateOf<Map<String, Boolean>>(emptyMap())
+    private var proofJob: kotlinx.coroutines.Job? = null
+    private fun verifyChain() {
+        val c = core ?: return
+        val wid = activeId
+        proofJob?.cancel()
+        proofJob = viewModelScope.launch {
+            val res = runCatching {
+                withContext(Dispatchers.IO) {
+                    val blocks = lock.withLock { c.confirmedBlocks() }
+                    ChainVerifier.verify(ChainVerifier.chain(java.io.File(getApplication<Application>().filesDir, "chain")), blocks) { c.openRaw() }
+                }
+            }.getOrNull() ?: return@launch
+            if (activeId == wid && core === c) chainProof = res
         }
     }
 
@@ -1140,6 +1161,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         coins = emptyList(); selected = emptySet()
         state = null
         hideSeed(); checkSeedTemp = null; sealPending = false
+        proofJob?.cancel(); chainProof = emptyMap()
         prepared = null
         // Nic citlivého nesmí zůstat vidět nad zámkem ani se po odemčení vrátit.
         message = null; txDetail = null; bumpPrepared = null; rolls = ""; fingerprintCheck = null; pinNotice = null

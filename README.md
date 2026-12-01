@@ -22,7 +22,7 @@ Aplikace nemá žádnou analytiku, reklamy ani telemetrii a komunikuje jen se se
 ## Známá omezení
 
 - **Slova jsou zamčená klíčem v čipu telefonu** a rozšifrují se jen na okamžik podpisu nebo zobrazení (od verze 1.22.0; ochranu aplikace nabídne po odemčení, do té doby jsou slova po odemčení v paměti jako dřív). Klíč v čipu přijme otisk i PIN telefonu – pravidlo „jen otiskem“ a kontrolu slov po změně otisků dál vynucuje aplikace, aby přidání otisku nezamklo peněženku navždy. Přístupový klíč k Lightning uzlu zůstává po odemčení v paměti.
-- **Stavu blockchainu peněženka věří serveru** (Electrum protokol, bez ověřování proof-of-work). Vlastnímu uzlu přes `ssl://` s potvrzeným certifikátem se věří záměrně; cizí server může ukázat platbu, která neexistuje. Velké příchozí platby proto ověřujte na vlastním uzlu.
+- **Potvrzené platby si peněženka ověřuje sama** (od verze 1.23.0): blok s platbou musí navazovat na kontrolní body zabudované v aplikaci a novější bloky musí mít odvedenou práci (proof-of-work) na obtížnosti, kterou si aplikace sama přepočítává. Server tak nemůže ukázat „potvrzenou“ platbu v bloku, který neexistuje. Dál serveru věří u nepotvrzených plateb, odhadu poplatků a v upozorněních na pozadí; server také může platbu zatajit. Proto: vlastní uzel přes `ssl://`.
 - Experimentální software bez profesionálního auditu. Nezávislá analýza (prosinec 2026) nenašla kritickou ani vysokou chybu; její nálezy střední a nízké závažnosti řeší verze 1.21.0 a další.
 
 ## Požadavky
@@ -82,7 +82,7 @@ GNU General Public License v3.0 nebo novější – viz [`LICENSE`](LICENSE). Li
 
 **Build:** `./gradlew assembleRelease` (unsigned without the author's keystore). Requires JDK 21 and Android SDK platform 36; tests also need glibc 2.38+. Dependencies and the Gradle distribution are verified by SHA-256.
 
-**Known limitations:** since 1.22.0 the recovery words are sealed with a key in the phone's chip and decrypted only for the moment of signing or showing them (offered after unlock; until accepted they stay in memory while unlocked, as before). The chip key accepts fingerprint or phone PIN; "fingerprint only" is still enforced by the app. The wallet trusts its Electrum server about chain state (no proof-of-work verification) – use your own node over `ssl://` for anything that matters.
+**Known limitations:** since 1.22.0 the recovery words are sealed with a key in the phone's chip and decrypted only for the moment of signing or showing them (offered after unlock; until accepted they stay in memory while unlocked, as before). The chip key accepts fingerprint or phone PIN; "fingerprint only" is still enforced by the app. Since 1.23.0 the wallet verifies confirmations itself (header chain linked to built-in checkpoints, proof-of-work and difficulty retargeting), so a server can't show a confirmed payment in a block that doesn't exist; it still trusts the server for unconfirmed payments, fee estimates and background notifications – use your own node over `ssl://` for anything that matters.
 
 **Donate (Bitcoin):** `bc1qwnqafccacrx0cnfuqdr5sr0scjzeacpw8srt8a`
 

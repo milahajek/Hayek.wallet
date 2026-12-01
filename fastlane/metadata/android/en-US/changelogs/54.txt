@@ -1,0 +1,1 @@
+• The wallet now verifies confirmed payments itself: the block must link to the real chain of Bitcoin blocks and carry proof-of-work. A server can no longer show a "confirmed" payment that doesn't exist. The payment detail shows "✓ The wallet verified the block itself", or a clear warning on mismatch.

@@ -88,6 +88,13 @@ fun HomeScreen(vm: WalletViewModel, act: FragmentActivity) {
                             }
                     }
                 }
+                if (vm.chainProof.values.any { !it }) item {
+                    GlassCard(Modifier.fillMaxWidth().padding(bottom = 8.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                        Text(L("⚠ Server ukazuje potvrzenou platbu v bloku, který neodpovídá skutečnému řetězu bitcoinových bloků. Zůstatku nevěřte a připojte se k jinému serveru (nejlépe vlastnímu uzlu).",
+                            "⚠ The server shows a confirmed payment in a block that doesn't match the real chain of Bitcoin blocks. Don't trust the balance and connect to another server (ideally your own node)."),
+                            Modifier.padding(14.dp), fontSize = 14.sp, color = MaterialTheme.colorScheme.onErrorContainer)
+                    }
+                }
                 if (vm.watchOnly) item {
                     Text(
                         L("Jen sledování: telefon nemá soukromé klíče. Platby připraví a podepíšete je hardwarovou peněženkou (Coldcard přes NFC nebo kartu).", "Watch-only: the phone holds no private keys. It prepares payments and you sign them with a hardware wallet (Coldcard via NFC or memory card)."),

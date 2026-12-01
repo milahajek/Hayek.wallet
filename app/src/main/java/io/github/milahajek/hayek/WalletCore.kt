@@ -453,6 +453,16 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         w.publicDescriptor(KeychainKind.EXTERNAL) == wallet.publicDescriptor(KeychainKind.EXTERNAL)
     }.getOrDefault(false)
 
+    /** Potvrzené transakce: txid → (výška, hash bloku, jak ho uvedl server) – pro vlastní ověření řetězu bloků. */
+    fun confirmedBlocks(): Map<String, Pair<Int, String>> = wallet.transactions().mapNotNull { ctx ->
+        (ctx.chainPosition as? ChainPosition.Confirmed)?.confirmationBlockTime?.blockId?.let {
+            ctx.transaction.computeTxid().toString() to (it.height.toInt() to it.hash.toString())
+        }
+    }.toMap()
+
+    /** Vlastní spojení se serverem pro stahování hlaviček (stejné ověření certifikátu jako u běžného spojení). */
+    fun openRaw(): ElectrumRaw = ElectrumRaw.open(serverUrl, pins)
+
     fun coins(): List<CoinItem> = wallet.listUnspent().map { u ->
         val pos = u.chainPosition
         CoinItem(

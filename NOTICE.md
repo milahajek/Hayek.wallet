@@ -14,3 +14,7 @@ Aplikace používá tyto otevřené knihovny / The app uses these open-source li
 | [Kotlin, kotlinx.coroutines](https://kotlinlang.org) | Apache-2.0 |
 
 Všechny uvedené licence jsou slučitelné s GPLv3. / All listed licenses are compatible with GPLv3.
+
+## Kontrolní body řetězu bloků / Block chain checkpoints
+
+`app/src/main/resources/checkpoints.txt` – hashe posledního bloku každých 2016 bloků a obtížnost následujícího období, převzato z projektu Electrum (`electrum/chains/mainnet/checkpoints.json`, licence MIT, © Electrum Technologies GmbH). Jde o veřejná data bitcoinového blockchainu; kdokoli je může ověřit vlastním uzlem.

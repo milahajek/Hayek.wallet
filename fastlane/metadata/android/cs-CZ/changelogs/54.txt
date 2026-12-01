@@ -1,0 +1,1 @@
+• Peněženka si potvrzené platby ověřuje sama: blok musí navazovat na skutečný řetěz bitcoinových bloků a mít odvedenou práci (proof-of-work). Server už nemůže ukázat „potvrzenou“ platbu, která neexistuje. V detailu platby uvidíte „✓ Blok ověřila peněženka sama“, při neshodě výrazné varování.
