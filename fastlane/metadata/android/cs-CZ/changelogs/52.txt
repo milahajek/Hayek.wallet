@@ -1,0 +1,7 @@
+Bezpečnostní vydání po nezávislé analýze:
+• Zamčení po 30 s na pozadí a při zhasnutí displeje.
+• Certifikát uzlu se uloží až po vašem potvrzení.
+• Nešifrované tcp:// jen v domácí síti.
+• Kontakty, názvy peněženek, server a Lightning jen s otiskem prstu.
+• Vysoký poplatek je nutné odkliknout.
+• Po zrušení zámku obrazovky jde peněženku smazat a obnovit ze slov.

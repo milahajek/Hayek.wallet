@@ -19,6 +19,12 @@
 
 Aplikace nemá žádnou analytiku, reklamy ani telemetrii a komunikuje jen se serverem, který si sami zadáte.
 
+## Známá omezení
+
+- **Slova jsou po odemčení v paměti telefonu**, dokud se peněženka nezamkne (30 s na pozadí, zhasnutí displeje, 5 minut nečinnosti). Pravidlo „odeslání jen otiskem“ vynucuje aplikace, ne bezpečnostní čip – kdo by ovládl telefon (root, exploit), po odemčení PINem se ke slovům dostane. Přestavba na klíč vázaný na otisk je v plánu.
+- **Stavu blockchainu peněženka věří serveru** (Electrum protokol, bez ověřování proof-of-work). Vlastnímu uzlu přes `ssl://` s potvrzeným certifikátem se věří záměrně; cizí server může ukázat platbu, která neexistuje. Velké příchozí platby proto ověřujte na vlastním uzlu.
+- Experimentální software bez profesionálního auditu. Nezávislá analýza (prosinec 2026) nenašla kritickou ani vysokou chybu; její nálezy střední a nízké závažnosti řeší verze 1.21.0 a další.
+
 ## Požadavky
 
 - Android 11 nebo novější, nastavený zámek obrazovky (PIN / otisk).
@@ -32,6 +38,9 @@ Aplikace nemá žádnou analytiku, reklamy ani telemetrii a komunikuje jen se se
 
 Bez podpisového klíče vznikne nepodepsané APK v `app/build/outputs/apk/release/`.
 Pro podepsané sestavení vložte `release.jks` do kořene projektu a nastavte proměnnou `KS_PASS`.
+
+Potřebujete **JDK 21** a Android SDK (platforma 36). Testy (`./gradlew testDebugUnitTest`) potřebují navíc glibc 2.38 nebo novější (nativní knihovna BDK; např. Ubuntu 24.04).
+Závislosti i Gradle se při sestavení ověřují kontrolními součty SHA-256 (`gradle/verification-metadata.xml`, `distributionSha256Sum`).
 
 ## Ověření metody kostek
 
@@ -71,7 +80,9 @@ GNU General Public License v3.0 nebo novější – viz [`LICENSE`](LICENSE). Li
 - Transaction links open in **your own Mempool** instance (optional).
 - No analytics, ads or telemetry; talks only to the server you configure.
 
-**Build:** `./gradlew assembleRelease` (unsigned without the author's keystore).
+**Build:** `./gradlew assembleRelease` (unsigned without the author's keystore). Requires JDK 21 and Android SDK platform 36; tests also need glibc 2.38+. Dependencies and the Gradle distribution are verified by SHA-256.
+
+**Known limitations:** after unlocking, the recovery words stay in the phone's memory until the wallet locks (30 s in background, screen off, 5 min idle); "send only with fingerprint" is enforced by the app, not by hardware. The wallet trusts its Electrum server about chain state (no proof-of-work verification) – use your own node over `ssl://` for anything that matters.
 
 **Donate (Bitcoin):** `bc1qwnqafccacrx0cnfuqdr5sr0scjzeacpw8srt8a`
 

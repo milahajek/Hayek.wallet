@@ -107,8 +107,24 @@ class SecureStore(context: Context) {
 
     private fun key(): SecretKey {
         (keyStore().getKey(alias, null) as? SecretKey)?.let { return it }
+        // Klíč, kterým jsou zašifrovaná existující data, zmizel (Android ho smaže např. po zrušení zámku obrazovky).
+        // Nový klíč by data stejně neotevřel – jen by chybu zamaskoval nesrozumitelnou hláškou.
+        if (hasAnySecret()) throw KeyLostException()
         // Nový klíč: nejdřív zkusit StrongBox, když ho telefon nemá, běžné chráněné úložiště.
         return try { generate(alias, true) } catch (_: StrongBoxUnavailableException) { generate(alias, false) }
+    }
+
+    /**
+     * true = uložená data už nejde nikdy dešifrovat: klíč chybí nebo ho Android trvale zneplatnil (zrušený zámek obrazovky).
+     * Jediná cesta je smazat peněženky z telefonu a obnovit je ze slov.
+     */
+    fun keyUnusable(): Boolean {
+        if (!hasAnySecret()) return false
+        return try {
+            Cipher.getInstance("AES/GCM/NoPadding").init(Cipher.ENCRYPT_MODE, key()); false
+        } catch (e: KeyLostException) { true
+        } catch (e: KeyPermanentlyInvalidatedException) { true
+        } catch (e: Exception) { false }
     }
 
     /** Kde je klíč uložen: STRONGBOX, TEE, SOFTWARE, nebo null (zatím žádný). */
@@ -219,8 +235,12 @@ class SecureStore(context: Context) {
                 .build()
             KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply { init(spec) }.generateKey()
             markBioSeen()
-        } catch (_: Exception) {
+            prefs.edit().remove("canary_error").apply()
+        } catch (e: java.security.InvalidAlgorithmParameterException) {
             // telefon bez otisku – hlídač nejde vytvořit, silné ověření pak stejně používá PIN
+            prefs.edit().remove("canary_error").apply()
+        } catch (e: Exception) {
+            prefs.edit().putString("canary_error", e.javaClass.simpleName + (e.message?.let { ": " + it.take(120) } ?: "")).apply()
         }
     }
 
@@ -241,8 +261,13 @@ class SecureStore(context: Context) {
     } catch (e: java.security.UnrecoverableKeyException) {
         true   // některé verze Androidu hlásí zneplatněný klíč už při načtení
     } catch (e: Exception) {
-        false
+        // Zneplatněný klíč hlásí různé telefony různě (InvalidKeyException, ProviderException…).
+        // Neznámá chyba = raději „změněno“: horší je pustit cizí otisk než jednou navíc ověřit slova.
+        true
     }
+
+    /** Hlídač otisků se nepodařilo vytvořit z jiného důvodu než „telefon nemá otisk“ – ochrana pak neběží. */
+    fun canaryProblem(): String? = prefs.getString("canary_error", null)
 
     fun resetBioCanary() {
         try { KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(canaryAlias) } catch (_: Exception) {}
@@ -292,3 +317,6 @@ fun authenticate(activity: FragmentActivity, title: String, strong: Boolean, onO
     }
     prompt.authenticate(b.build())
 }
+
+/** Šifrovací klíč peněženky v telefonu chybí, ačkoli jsou jím zašifrovaná uložená data. */
+class KeyLostException : Exception("KEY_LOST")

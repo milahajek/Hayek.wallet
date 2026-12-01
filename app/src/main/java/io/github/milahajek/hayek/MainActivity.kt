@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
 
 const val IDLE_LOCK_MS = 5 * 60_000L
+/** Jak dlouho smí být odemčená appka na pozadí, než se sama zamkne. */
+const val BACKGROUND_LOCK_MS = 30_000L
 
 class MainActivity : FragmentActivity() {
     private val vm: WalletViewModel by viewModels()
@@ -43,6 +45,10 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         // Žádné snímky obrazovky a žádný náhled v přepínači aplikací.
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        // Cizí překryvná okna (falešná tlačítka přes appku) se nad peněženkou nezobrazí.
+        if (android.os.Build.VERSION.SDK_INT >= 31) runCatching { window.setHideOverlayWindows(true) }
+        // Zhasnutí displeje = okamžité zamčení.
+        androidx.core.content.ContextCompat.registerReceiver(this, screenOff, android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
         enableEdgeToEdge()
         setContent {
             val dark = when (vm.theme) { 1 -> false; 2 -> true; else -> androidx.compose.foundation.isSystemInDarkTheme() }
@@ -92,18 +98,42 @@ class MainActivity : FragmentActivity() {
         idleHandler.removeCallbacks(idleCheck)
     }
 
+    // Zamčení na pozadí: neodkládá se až na návrat do appky (seed by mezitím zůstal v paměti klidně hodiny).
+    // 30 s rezervy kvůli výběru souboru, fotoaparátu a podobně, kdy appka na chvíli „odejde“ do jiné obrazovky.
+    /** Výběr souboru (záloha, PSBT pro Coldcard) a podpis na Coldcardu trvají déle – tam je lhůta 5 minut. */
+    private fun backgroundLimit() = if (vm.pickerOpen || (vm.watchOnly && vm.prepared != null)) 5 * 60_000L else BACKGROUND_LOCK_MS
+    private val backgroundLock = Runnable { if ((vm.isOpen || vm.inSecretSetup) && !vm.busy) vm.lockApp() }
+    private val screenOff = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: android.content.Context?, i: android.content.Intent?) {
+            // Rozpracovaný podpis na Coldcardu (sledovací peněženka, v telefonu nejsou klíče) zhasnutí displeje nepřeruší.
+            if ((vm.isOpen || vm.inSecretSetup) && !(vm.watchOnly && vm.prepared != null)) vm.lockApp()
+        }
+    }
+
     override fun onStop() {
         super.onStop()
         // Čas uložený ve ViewModelu přežije i otočení telefonu / změnu tmavého režimu (nové Activity).
-        if (!isChangingConfigurations) vm.backgroundSince = SystemClock.elapsedRealtime()
+        if (!isChangingConfigurations) {
+            vm.backgroundSince = SystemClock.elapsedRealtime()
+            idleHandler.removeCallbacks(backgroundLock)
+            idleHandler.postDelayed(backgroundLock, backgroundLimit())
+        }
+    }
+
+    override fun onDestroy() {
+        runCatching { unregisterReceiver(screenOff) }
+        idleHandler.removeCallbacks(backgroundLock)
+        super.onDestroy()
     }
 
     override fun onStart() {
         super.onStart()
+        idleHandler.removeCallbacks(backgroundLock)
         // Po 2 minutách na pozadí se peněženka zamkne.
         val since = vm.backgroundSince
         val away = if (since != 0L) SystemClock.elapsedRealtime() - since else 0L
-        if ((vm.isOpen && away > 120_000) || (!vm.isOpen && vm.inSecretSetup && away > 600_000)) vm.lockApp()
+        val limit = backgroundLimit(); vm.pickerOpen = false
+        if ((vm.isOpen && away > limit) || (!vm.isOpen && vm.inSecretSetup && away > 600_000)) vm.lockApp()
         vm.backgroundSince = 0L
     }
 }
@@ -176,9 +206,11 @@ fun App(vm: WalletViewModel, act: FragmentActivity) {
                         }
                         val wName = if (vm.wallets.size > 1 && vm.isOpen && screen != Screen.Welcome) vm.activeWallet?.let { vm.walletName(it) + " · " } ?: "" else ""
                         // Veřejný server vidí adresy a zůstatek – proto se odlišuje od vlastního uzlu i barvou.
-                        val public = isPublicServer(vm.serverUrl)
+                        // Nešifrované tcp:// se nedá ověřit – ani zelená barva, ani „váš uzel“.
+                        val public = isPublicServer(vm.serverUrl) || vm.serverUrl.startsWith("tcp://")
                         val sub = wName + when (vm.connected) {
-                            true -> if (public) L("● připojeno k veřejnému serveru", "● connected to a public server") else L("● připojeno k vašemu uzlu", "● connected to your node")
+                            true -> if (vm.serverUrl.startsWith("tcp://")) L("● připojeno nešifrovaně (tcp)", "● connected unencrypted (tcp)")
+                                else if (public) L("● připojeno k veřejnému serveru", "● connected to a public server") else L("● připojeno k vašemu uzlu", "● connected to your node")
                             false -> if (public) L("● veřejný server nedostupný", "● public server unreachable") else L("● uzel nedostupný", "● node unreachable")
                             null -> L("Bitcoin mainnet · skutečné peníze", "Bitcoin mainnet · real money")
                         } + if (vm.watchOnly && wName.isEmpty()) L(" · jen sledování", " · watch-only") else ""
@@ -252,7 +284,8 @@ fun App(vm: WalletViewModel, act: FragmentActivity) {
     vm.success?.let { SuccessOverlay(it) { vm.success = null } }
 
     if (vm.success == null) vm.message?.let { msg ->
-        val txid = msg.substringAfter("TXID: ", "").trim()
+        // Jen skutečné TXID (64 hex znaků) – za ním v hlášce může být text chyby ze serveru, ten do odkazu nesmí.
+        val txid = Regex("TXID: ([0-9a-fA-F]{64})").find(msg)?.groupValues?.get(1).orEmpty()
         AlertDialog(
             onDismissRequest = { vm.message = null },
             confirmButton = { TextButton(onClick = { vm.message = null }) { Text("OK") } },

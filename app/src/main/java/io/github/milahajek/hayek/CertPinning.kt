@@ -33,6 +33,15 @@ interface PinStore {
 class CertMismatchException(val hostPort: String, val expected: String, val actual: String) :
     Exception("CERT_MISMATCH")
 
+/** První spojení: certifikát ještě nebyl potvrzen uživatelem – spojení se přeruší dřív, než server dostane jediný dotaz. */
+class NewCertException(val hostPort: String, val fingerprint: String) : Exception("NEW_CERT")
+
+fun isNewCert(e: Throwable?): NewCertException? {
+    var t = e; var depth = 0
+    while (t != null && depth++ < 10) { if (t is NewCertException) return t; t = t.cause }
+    return null
+}
+
 fun sha256Fingerprint(cert: X509Certificate): String =
     MessageDigest.getInstance("SHA-256").digest(cert.encoded).joinToString(":") { "%02X".format(it) }
 
@@ -107,6 +116,12 @@ data class ServerAddr(val ssl: Boolean, val host: String, val port: Int) {
                     else L("Za poslední dvojtečkou musí být jen číslo portu, je tam „$portText“", "Only a port number may follow the last colon, found „$portText“")
                 )
             require(host.isNotBlank()) { L("V adrese chybí IP nebo název uzlu", "The address is missing the node's IP or name") }
+            // Nešifrované spojení jde odposlechnout i podvrhnout (falešné zůstatky, poplatky, „potvrzené“ platby).
+            // Povolíme ho jen tam, kde to dává smysl: domácí síť, tento telefon, Tor (.onion se ověřuje sám).
+            require(ssl || isPrivateHost(host)) {
+                L("Nešifrované tcp:// jde jen v domácí síti (192.168…, 10…, .local) nebo přes Tor (.onion). Pro server na internetu použijte ssl://.",
+                    "Unencrypted tcp:// is only allowed on a home network (192.168…, 10…, .local) or over Tor (.onion). Use ssl:// for a server on the internet.")
+            }
             return ServerAddr(ssl, host, port)
         }
     }
@@ -284,3 +299,18 @@ class PinnedRelay private constructor(private val host: String, private val port
             }!!
     }
 }
+
+/** Adresa v domácí síti / v telefonu / v Toru – jen tam smí být nešifrované tcp://. */
+fun isPrivateHost(hostIn: String): Boolean {
+    val host = hostIn.trim().trim('[', ']').lowercase()
+    if (host == "localhost" || host.endsWith(".local") || host.endsWith(".lan") || host.endsWith(".home.arpa") || host.endsWith(".onion")) return true
+    if (host == "::1" || host.startsWith("fe80:") || host.startsWith("fc") || host.startsWith("fd")) return host.contains(':')
+    val p = host.split('.').map { it.toIntOrNull() ?: return false }
+    if (p.size != 4 || p.any { it !in 0..255 }) return false
+    return p[0] == 10 || p[0] == 127 || (p[0] == 172 && p[1] in 16..31) || (p[0] == 192 && p[1] == 168) || (p[0] == 100 && p[1] in 64..127)
+}
+
+/** Smí se k serveru připojovat práce na pozadí? Jen přes ssl:// (ověřený certifikát) – tcp:// v cizí síti by mohl
+ *  na stejné adrese poslouchat kdokoli a dostal by všechny adresy peněženky. */
+fun backgroundAllowed(server: String): Boolean = runCatching { ServerAddr.parse(server).ssl }.getOrDefault(false)
+

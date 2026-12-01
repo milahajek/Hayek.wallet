@@ -170,11 +170,17 @@ fun WalletsSection(vm: WalletViewModel, act: androidx.fragment.app.FragmentActiv
     }
     rename?.let { w ->
         var name by remember(w.id) { mutableStateOf(vm.walletName(w)) }
+        var err by remember(w.id) { mutableStateOf<String?>(null) }
         AlertDialog(
             onDismissRequest = { rename = null },
             title = { Text(L("Název peněženky", "Wallet name")) },
-            text = { OutlinedTextField(name, { name = it.take(30) }, singleLine = true, label = { Text(L("Název", "Name")) }) },
-            confirmButton = { TextButton(onClick = { vm.renameWallet(w.id, name); rename = null }, enabled = name.isNotBlank()) { Text(L("Uložit", "Save")) } },
+            text = { Column {
+                OutlinedTextField(name, { name = it.take(30); err = null }, singleLine = true, label = { Text(L("Název", "Name")) })
+                err?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
+            } },
+            confirmButton = { TextButton(onClick = {
+                act.auth(vm, L("Přejmenovat peněženku", "Rename wallet"), strong = true) { err = vm.renameWallet(w.id, name); if (err == null) rename = null }
+            }, enabled = name.isNotBlank()) { Text(L("Uložit", "Save")) } },
             dismissButton = { TextButton(onClick = { rename = null }) { Text(L("Zrušit", "Cancel")) } }
         )
     }

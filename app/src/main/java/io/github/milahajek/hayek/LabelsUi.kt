@@ -55,7 +55,7 @@ fun LabelsSection(vm: WalletViewModel) {
         GlassButton(onClick = { askExport = true }, Modifier.weight(1f), enabled = !vm.busy) {
             Icon(Icons.Default.Upload, null); Spacer(Modifier.width(6.dp)); Text(L("Zálohovat", "Back up"))
         }
-        GlassButton(onClick = { openLauncher.launch(arrayOf("*/*")) }, Modifier.weight(1f), enabled = !vm.busy) {
+        GlassButton(onClick = { vm.pickerOpen = true; openLauncher.launch(arrayOf("*/*")) }, Modifier.weight(1f), enabled = !vm.busy) {
             Icon(Icons.Default.Download, null); Spacer(Modifier.width(6.dp)); Text(L("Načíst", "Import"))
         }
     }
@@ -66,7 +66,7 @@ fun LabelsSection(vm: WalletViewModel) {
         onConfirm = { pw ->
             askExport = false; exportPw = pw
             val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-            saveLauncher.launch((if (vm.wallets.size > 1) "hayek-stitky-${fileSafe(vm.walletName(vm.activeId))}-$day" else "hayek-stitky-$day") + if (pw.isEmpty()) ".jsonl" else ".hayek")
+            vm.pickerOpen = true; saveLauncher.launch((if (vm.wallets.size > 1) "hayek-stitky-${fileSafe(vm.walletName(vm.activeId))}-$day" else "hayek-stitky-$day") + if (pw.isEmpty()) ".jsonl" else ".hayek")
         },
     )
     vm.labelsImportNeedsPassword?.let { uri ->
@@ -152,7 +152,7 @@ fun OfferLabelsImportDialog(vm: WalletViewModel) {
             Text(L("Máte zálohu štítků (poznámky, značky Bez KYC / KYC, zmrazené mince)? Načtěte ji teď. ", "Do you have a label backup (notes, No-KYC / KYC tags, frozen coins)? Import it now. ") +
                 L("Později to jde i v Nastavení → Štítky a poznámky.", "You can also do it later in Settings → Labels and notes."), fontSize = 14.sp)
         },
-        confirmButton = { TextButton(onClick = { openLauncher.launch(arrayOf("*/*")) }) { Text(L("Načíst zálohu", "Import backup")) } },
+        confirmButton = { TextButton(onClick = { vm.pickerOpen = true; openLauncher.launch(arrayOf("*/*")) }) { Text(L("Načíst zálohu", "Import backup")) } },
         dismissButton = { TextButton(onClick = { vm.offerLabelsImport = false }) { Text(L("Nemám / teď ne", "I don't have one / not now")) } },
     )
     vm.labelsImportNeedsPassword?.let { uri ->

@@ -338,11 +338,15 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
             @Suppress("UNUSED_VARIABLE") val tv = vm.tagsVersion
             val inputTags = remember(p, vm.tagsVersion) { vm.inputTags(p) }
             var mixAck by remember(p) { mutableStateOf(false) }
+            // Vysoký poplatek (může ho nadiktovat i server odhadem) – nestačí červený text, musí se odkliknout.
+            val highFee = p.feeSat > p.amountSat / 10 || p.feeSat > 100_000 || p.feeRate > 100
+            var feeAck by remember(p) { mutableStateOf(false) }
             GlassCard(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                 Column(Modifier.padding(16.dp)) {
                     Text(L("Zkontrolujte platbu – nejde vrátit!", "Check the payment – it can't be reversed!"), fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     Text(L("Komu:", "To:") + (vm.contactFor(p.to)?.let { " 👤 ${it.name}" } ?: ""), fontWeight = if (vm.contactFor(p.to) != null) FontWeight.SemiBold else null)
+                    if (vm.contactFor(p.to)?.isNew() == true) Text(L("⚠ Kontakt byl přidán v posledních 7 dnech. Zkontrolujte adresu.", "⚠ This contact was added in the last 7 days. Check the address."), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                     Text(p.to.chunked(4).joinToString(" "), fontFamily = FontFamily.Monospace, fontSize = 14.sp)
                     Spacer(Modifier.height(4.dp))
                     Text(L("Částka: ${formatSat(p.amountSat)}", "Amount: ${formatSat(p.amountSat)}"))
@@ -352,6 +356,11 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
                     Text(L("Celkem: ${formatSat(p.amountSat + p.feeSat)}", "Total: ${formatSat(p.amountSat + p.feeSat)}"), fontWeight = FontWeight.Bold)
                     if (p.feeSat > p.amountSat / 10) Text(L("⚠ Poplatek je přes 10 % částky.", "⚠ The fee is over 10 % of the amount."), color = MaterialTheme.colorScheme.error)
                     else if (p.feeSat > 100_000) Text(L("⚠ Poplatek je nezvykle vysoký (${formatSat(p.feeSat)}). Zkontrolujte ho.", "⚠ The fee is unusually high (${formatSat(p.feeSat)}). Please check it."), color = MaterialTheme.colorScheme.error)
+                    else if (p.feeRate > 100) Text(L("⚠ Sazba ${p.feeRate} sat/vB je nezvykle vysoká. Běžně stačí jednotky až desítky.", "⚠ A rate of ${p.feeRate} sat/vB is unusually high. Usually single digits to tens are enough."), color = MaterialTheme.colorScheme.error)
+                    if (highFee) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { feeAck = !feeAck }) {
+                        Checkbox(feeAck, { feeAck = it })
+                        Text(L("Rozumím, poplatek je vysoký", "I understand the fee is high"), fontSize = 14.sp)
+                    }
                     if (p.untrustedInputs > 0) Text(L("⚠ Platíte i z nepotvrzené příchozí platby. Když ji odesílatel zruší, zmizí i tahle platba.", "⚠ You're also paying from an unconfirmed incoming payment. If the sender cancels it, this payment disappears too."), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                 }
             }
@@ -363,11 +372,11 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
                     "⚠ This watch-only wallet was imported without the hardware wallet fingerprint (zpub only). The Coldcard may reject the transaction – import the descriptor from the Coldcard instead."),
                     color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
                 HayekButton(onClick = { coldcard = true },
-                    enabled = !vm.busy && (!mixesNoKyc(inputTags) || mixAck), modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                    enabled = !vm.busy && (!mixesNoKyc(inputTags) || mixAck) && (!highFee || feeAck), modifier = Modifier.fillMaxWidth().height(52.dp)) {
                     Icon(Icons.Default.Contactless, null); Spacer(Modifier.width(6.dp)); Text(L("Podepsat Coldcardem", "Sign with Coldcard"))
                 }
             } else HayekButton(onClick = { act.auth(vm, L("Potvrdit platbu ${formatSat(p.amountSat)}", "Confirm payment ${formatSat(p.amountSat)}"), strong = true) { vm.broadcast() } },
-                enabled = !vm.busy && (!mixesNoKyc(inputTags) || mixAck), modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                enabled = !vm.busy && (!mixesNoKyc(inputTags) || mixAck) && (!highFee || feeAck), modifier = Modifier.fillMaxWidth().height(52.dp)) {
                 Icon(Icons.Default.Fingerprint, null); Spacer(Modifier.width(6.dp)); Text(L("Podepsat a odeslat", "Sign and send"))
             }
             TextButton(onClick = { vm.prepared = null }, Modifier.fillMaxWidth()) { Text(L("Zrušit", "Cancel")) }

@@ -1,0 +1,7 @@
+Security release after an independent review:
+• Locks after 30 s in the background and when the screen turns off.
+• The node certificate is saved only after you confirm it.
+• Unencrypted tcp:// only on a home network.
+• Contacts, wallet names, server and Lightning changes need a fingerprint.
+• A high fee must be acknowledged.
+• After the screen lock is removed, the wallet can be deleted and restored from words.

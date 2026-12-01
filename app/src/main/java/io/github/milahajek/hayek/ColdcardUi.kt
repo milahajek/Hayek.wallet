@@ -103,8 +103,8 @@ fun ColdcardSignDialog(vm: WalletViewModel, onDismiss: () -> Unit) {
                     HorizontalDivider(Modifier.padding(vertical = 12.dp))
                     Text(L("Paměťová karta", "Memory card"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { saveFile.launch("hayek-${System.currentTimeMillis() / 1000}.psbt") }, enabled = psbt != null) { Text(L("Uložit PSBT", "Save PSBT")) }
-                        TextButton(onClick = { openFile.launch(arrayOf("*/*")) }) { Text(L("Načíst podepsaný", "Load signed")) }
+                        TextButton(onClick = { vm.pickerOpen = true; saveFile.launch("hayek-${System.currentTimeMillis() / 1000}.psbt") }, enabled = psbt != null) { Text(L("Uložit PSBT", "Save PSBT")) }
+                        TextButton(onClick = { vm.pickerOpen = true; openFile.launch(arrayOf("*/*")) }) { Text(L("Načíst podepsaný", "Load signed")) }
                     }
                 }
             }

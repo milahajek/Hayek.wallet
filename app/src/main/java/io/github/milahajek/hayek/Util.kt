@@ -32,9 +32,16 @@ fun openTx(ctx: Context, vm: WalletViewModel, link: String?) {
     else openUrl(ctx, link)
 }
 
+/** Otevře webovou adresu v prohlížeči. Jen http(s) – jiné schéma (tel:, intent:, file:…) by spustilo cizí akci. */
 fun openUrl(ctx: Context, url: String) {
-    try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (_: Exception) {}
+    val u = runCatching { Uri.parse(url.trim()) }.getOrNull() ?: return
+    if (u.scheme?.lowercase() !in setOf("http", "https") || u.host.isNullOrBlank()) return
+    try { ctx.startActivity(Intent(Intent.ACTION_VIEW, u)) } catch (_: Exception) {}
 }
+
+/** Adresa průzkumníku bloků je v pořádku jen jako http(s)://host… */
+fun isWebUrl(url: String): Boolean = runCatching { Uri.parse(url.trim()) }.getOrNull()
+    ?.let { it.scheme?.lowercase() in setOf("http", "https") && !it.host.isNullOrBlank() } == true
 
 /**
  * @param sensitive true = schránka obsah neukáže v náhledu klávesnice/systému a po 60 s ho smaže.

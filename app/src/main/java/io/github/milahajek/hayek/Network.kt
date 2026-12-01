@@ -171,18 +171,21 @@ class NetworkWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
         Lang.init(ctx)
         val settings = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
         val server = settings.getString("server", DEFAULT_SERVER).orEmpty()
-        if (server.isBlank()) return Result.success()
+        if (server.isBlank() || !backgroundAllowed(server)) return Result.success()
         val pins = object : PinStore {
             override fun get(hostPort: String) = settings.getString("pin:$hostPort", null)
             override fun set(hostPort: String, fingerprint: String) =
                 throw IllegalStateException("Certifikát ještě nebyl ověřen v aplikaci – na pozadí ho nepřijmu.")
         }
-        runCatching {
+        val reached = runCatching {
             val c = connect(server, pins)
             try { readNetworkStats(c) } finally { runCatching { c.close() } }
         }.onSuccess { NetworkCache.save(ctx, it, isPublicServer(server)) }
-            .onFailure { NetworkCache.failed(ctx) }
-        runCatching { MinerStore.refresh(ctx) }
+            .onFailure { NetworkCache.failed(ctx) }.isSuccess
+        // Těžaře (adresy v domácí síti) zkoušíme na pozadí jen tehdy, když jsme právě dosáhli vlastního uzlu v domácí síti –
+        // v cizí síti by se jinak dalo vidět, že telefon hledá zařízení na konkrétních adresách.
+        val home = reached && runCatching { isPrivateHost(ServerAddr.parse(server).host) }.getOrDefault(false)
+        if (home) runCatching { MinerStore.refresh(ctx) }
         HayekWidget.updateAll(ctx)
         return Result.success()
     }

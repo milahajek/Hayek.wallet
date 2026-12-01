@@ -73,7 +73,7 @@ class ScreenshotTest {
 
     @Test fun s16_pin() = shoot("16_certifikat") {
         it.setThemeMode(2); it.connected = true; it.setServer("ssl://192.168.0.10:50002")
-        it.pins.set("192.168.0.10:50002", "20:52:19:23:B7:D9:4A:C6:E3:55:41:CC:7B:AB:F1:4C:4D:F3:57:95:1E:FD:F0:17:EF:A9:B5:12:BB:E9:74:F9")
+        it.acceptPin("192.168.0.10:50002", "20:52:19:23:B7:D9:4A:C6:E3:55:41:CC:7B:AB:F1:4C:4D:F3:57:95:1E:FD:F0:17:EF:A9:B5:12:BB:E9:74:F9")
         it.screen = Screen.Settings
     }
 

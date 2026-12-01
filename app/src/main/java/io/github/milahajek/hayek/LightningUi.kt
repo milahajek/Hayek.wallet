@@ -487,7 +487,7 @@ fun LnSetupScreen(vm: WalletViewModel, act: FragmentActivity) {
                     Text((vm.pins.get("ln:${cfg.hostPort}") ?: "").chunked(24).joinToString("\n"), fontFamily = FontFamily.Monospace, fontSize = 11.sp)
                     Text(L("Pro kontrolu na uzlu: openssl x509 -in /mnt/hdd/lnd/tls.cert -noout -fingerprint -sha256", "To check on the node: openssl x509 -in /mnt/hdd/lnd/tls.cert -noout -fingerprint -sha256"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(10.dp))
-                    HayekButton(onClick = { act.auth(vm, L("Uložit připojení k Lightning uzlu", "Save the Lightning node connection")) { vm.lnSave(cfg) } }, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) {
+                    HayekButton(onClick = { act.auth(vm, L("Uložit připojení k Lightning uzlu", "Save the Lightning node connection"), strong = true) { vm.lnSave(cfg) } }, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Default.Fingerprint, null); Spacer(Modifier.width(6.dp)); Text(L("Uložit a používat", "Save and use"))
                     }
                 }
@@ -561,7 +561,7 @@ fun LnBackupCard(vm: WalletViewModel) {
             }
             TextButton(onClick = {
                 val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
-                launcher.launch("channel-backup-$day.backup")
+                vm.pickerOpen = true; launcher.launch("channel-backup-$day.backup")
             }, enabled = !vm.busy && vm.lnChannels != null) { Text(L("Zálohovat", "Back up")) }
         }
     }

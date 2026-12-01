@@ -135,9 +135,13 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         wallets = list; balances = bal; activeId = active; adding = addingMode
     }
 
-    fun renameWallet(id: String, name: String) {
+    /** Vrací chybovou hlášku, nebo null. Dvě peněženky se stejným názvem by šly zaměnit (třeba na obrazovce Přijmout). */
+    fun renameWallet(id: String, name: String): String? {
+        if (wallets.any { it.id != id && walletName(it).trim().equals(name.trim(), ignoreCase = true) })
+            return L("Peněženku s tímto názvem už máte.", "You already have a wallet with this name.")
         saveWallets(wallets.map { if (it.id == id) it.copy(name = name.trim().take(30)) else it })
         refreshNotifyList()
+        return null
     }
 
     /** Přepne zobrazenou peněženku. */
@@ -335,7 +339,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
                 netStats = s; netError = null
                 withContext(Dispatchers.IO) { NetworkCache.save(getApplication(), s, isPublicServer(serverUrl)); HayekWidget.updateAll(getApplication()) }
             } catch (e: Exception) {
-                netError = friendly(e)
+                netError = if (isNewCert(e) != null) L("Nejdřív potvrďte certifikát uzlu.", "First confirm the node certificate.") else friendly(e)
             } finally { netLoading = false }
         }
     }
@@ -382,7 +386,9 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         val a = Contacts.normalize(address) ?: return L("Neplatná bitcoinová adresa.", "Invalid bitcoin address.")
         val n = name.trim().takeIf { it.isNotEmpty() } ?: return L("Zadejte jméno.", "Enter a name.")
         if (state?.address == a || coins.any { it.address == a }) return L("Tohle je adresa vaší vlastní peněženky.", "This is an address of your own wallet.")
-        saveContacts(Contacts.upsert(contacts, Contact(n.take(60), a))); return null
+        if (Contacts.nameTaken(contacts, n, a)) return L("Kontakt „$n“ už máte s jinou adresou. Zvolte jiné jméno.", "You already have a contact „$n“ with a different address. Choose another name.")
+        val existing = contacts.find { it.address == a }
+        saveContacts(Contacts.upsert(contacts, Contact(n.take(60), a, existing?.added ?: System.currentTimeMillis()))); return null
     }
     fun removeContact(c: Contact) = saveContacts(contacts - c)
 
@@ -482,7 +488,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
                     name.isEmpty() || addr in ownAddrs -> { skipped++; acc }
                     existing != null -> { if (existing.name != name) skipped++; acc }
                     acc.any { it.name.trim().equals(name, ignoreCase = true) } -> { skipped++; acc }
-                    else -> { added += name; Contacts.upsert(acc, Contact(name, addr)) }
+                    else -> { added += name; Contacts.upsert(acc, Contact(name, addr, System.currentTimeMillis())) }
                 }
             }
             contacts = merged; prefs.edit().putString("contacts", Contacts.toJson(merged)).apply()
@@ -601,10 +607,18 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     val pins = object : PinStore {
         override fun get(hostPort: String) = prefs.getString("pin:$hostPort", null)
         override fun set(hostPort: String, fingerprint: String) {
-            prefs.edit().putString("pin:$hostPort", fingerprint).apply()
-            // První spojení: certifikátu se uvěřilo naslepo, tak ho aspoň ukážeme k porovnání s uzlem.
-            if (!hostPort.startsWith("ln:")) pinNotice = hostPort to fingerprint
+            // Lightning má vlastní potvrzení otisku předem (lnProbe) – sem přichází až potvrzený.
+            if (hostPort.startsWith("ln:")) { prefs.edit().putString("pin:$hostPort", fingerprint).apply(); return }
+            // Electrum uzel: certifikát se uloží až po potvrzení uživatelem a do té doby se nic neposílá
+            // (jinak by server, který se za uzel jen vydává, dostal všechny adresy peněženky dřív, než to někdo zkontroluje).
+            pinNotice = hostPort to fingerprint
+            throw NewCertException(hostPort, fingerprint)
         }
+    }
+    /** Uživatel otisk potvrdil – uložíme ho a připojíme se. */
+    fun acceptPin(hostPort: String, fingerprint: String) {
+        prefs.edit().putString("pin:$hostPort", fingerprint).apply(); pinVersion++; pinNotice = null
+        if (isOpen) sync()
     }
     /** Právě nově uložený certifikát uzlu (adresa, otisk) – zobrazí se k porovnání. */
     var pinNotice by mutableStateOf<Pair<String, String>?>(null)
@@ -613,8 +627,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         // Odmítnutý server se nesmí dál používat přes už otevřené spojení.
         cores.values.forEach { it.disconnect() }
         PinnedRelay.forget(hostPort)
-        message = L("Certifikát zapomenut.\n\nZkontrolujte, že jste ve vlastní síti (ne na cizí Wi-Fi) a že adresa uzlu v Nastavení je správná. Při dalším spojení se certifikát uloží znovu a aplikace vám ho opět ukáže k porovnání.",
-            "Certificate forgotten.\n\nMake sure you're on your own network (not a foreign Wi-Fi) and that the node address in Settings is correct. On the next connection the certificate is saved again and shown to you for comparison.")
+        message = L("Nepřipojeno.\n\nZkontrolujte, že jste ve vlastní síti (ne na cizí Wi-Fi) a že adresa uzlu v Nastavení je správná. Při dalším spojení vám aplikace certifikát znovu ukáže k porovnání.",
+            "Not connected.\n\nMake sure you're on your own network (not a foreign Wi-Fi) and that the node address in Settings is correct. On the next connection the app shows you the certificate again for comparison.")
     }
 
     /** Otisk certifikátu uloženého pro aktuální server (null = zatím žádný nebo tcp). */
@@ -652,7 +666,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 block()
             } catch (e: Exception) {
-                message = friendly(e)
+                // Nový certifikát: místo chyby se ukáže dialog s otiskem k potvrzení.
+                if (isNewCert(e) == null) message = friendly(e) else connected = null
             } finally {
                 busy = false
             }
@@ -664,7 +679,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             return L("⚠ CERTIFIKÁT UZLU SE ZMĚNIL – spojení odmítnuto.\n\n", "⚠ THE NODE CERTIFICATE CHANGED – connection refused.\n\n") +
                 L("Server ${e.hostPort} se prokázal jiným certifikátem než minule. Může to znamenat, že se někdo v síti vydává za váš uzel.\n\n", "Server ${e.hostPort} presented a different certificate than last time. Someone on the network may be impersonating your node.\n\n") +
                 L("Pokud jste na uzlu certifikát sami změnili (reinstalace, aktualizace Fulcrumu/RaspiBlitzu), můžete v ⚙ Nastavení zvolit „Zapomenout certifikát“. Jinak se nepřipojujte.\n\n", "If you changed the certificate on the node yourself (reinstall, Fulcrum/RaspiBlitz update), choose „Forget certificate“ in ⚙ Settings. Otherwise don't connect.\n\n") +
-                L("Uložený: ${e.expected.take(23)}…\nNový:      ${e.actual.take(23)}…", "Saved: ${e.expected.take(23)}…\nNew:   ${e.actual.take(23)}…")
+                L("Uložený:\n${e.expected}\n\nNový:\n${e.actual}", "Saved:\n${e.expected}\n\nNew:\n${e.actual}")
         }
         val m = e.message.orEmpty()
         val cls = e::class.simpleName.orEmpty()
@@ -736,7 +751,15 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             cores[w.id] = c
             remember(w.id, withContext(Dispatchers.IO) { c.state() })
         }
-        if (cores.isEmpty()) { lnConfig = null; throw IllegalStateException(L("Peněženku se nepodařilo otevřít. Zkuste aplikaci zavřít a odemknout znovu.", "Couldn't open the wallet. Try closing the app and unlocking again.")) }
+        if (cores.isEmpty()) {
+            lnConfig = null
+            if (withContext(Dispatchers.IO) { store.keyUnusable() }) {
+                keyLost = true
+                throw IllegalStateException(L("Android zneplatnil šifrovací klíč peněženky – obvykle po zrušení zámku obrazovky. Uložená slova už v telefonu nejdou přečíst.\n\nPeníze jsou v pořádku: peněženku smažte z telefonu (tlačítko níže) a obnovte ji ze svých slov.",
+                    "Android invalidated the wallet's encryption key – usually after the screen lock was removed. The stored words can no longer be read on this phone.\n\nYour money is safe: delete the wallet from the phone (button below) and restore it from your words."))
+            }
+            throw IllegalStateException(L("Peněženku se nepodařilo otevřít. Zkuste aplikaci zavřít a odemknout znovu.", "Couldn't open the wallet. Try closing the app and unlocking again."))
+        }
         if (cores.size < wallets.size) message = L("⚠ Peněženku „${wallets.filter { it.id !in cores }.joinToString { walletName(it) }}“ se nepodařilo otevřít. Ostatní fungují; nefunkční můžete odebrat v ⚙ Nastavení → Peněženky.",
             "⚠ Couldn't open wallet „${wallets.filter { it.id !in cores }.joinToString { walletName(it) }}“. The others work; you can remove it in ⚙ Settings → Wallets.")
         else resetNote?.let { message = it }
@@ -996,7 +1019,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     /** Ověří slova po změně otisků; při úspěchu znovu „uvěří“ otiskům a pokračuje. */
     fun confirmFingerprintCheck(answers: Map<Int, String>): Boolean {
         val words = checkWords?.split(" ") ?: return false
-        val ok = answers.all { (i, w) -> words.getOrNull(i)?.equals(w.trim(), ignoreCase = true) == true }
+        val ok = answers.size >= 3 && answers.all { (i, w) -> w.isNotBlank() && words.getOrNull(i)?.equals(w.trim(), ignoreCase = true) == true }
         if (ok) {
             store.resetBioCanary()
             val next = fingerprintCheck
@@ -1020,10 +1043,14 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 io.github.milahajek.hayek.testServer(normalizeServerUrl(url), pins).also { pinVersion++ }
             } catch (e: Exception) {
-                friendly(e) + L("\n\n— Podrobná diagnostika —\n", "\n\n— Detailed diagnostics —\n") + diagnoseConnection(normalizeServerUrl(url), pins)
+                if (isNewCert(e) != null) null
+                else friendly(e) + L("\n\n— Podrobná diagnostika —\n", "\n\n— Detailed diagnostics —\n") + diagnoseConnection(normalizeServerUrl(url), pins)
             }
         }
     }
+
+    /** Je otevřený systémový výběr souboru – appka je kvůli němu „na pozadí“, ale uživatel v ní pracuje. */
+    var pickerOpen = false
 
     /** Kdy aplikace odešla na pozadí (pro zámek po 2 minutách). Ve ViewModelu, aby přežil otočení displeje. */
     var backgroundSince = 0L
@@ -1089,6 +1116,11 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         message = L("Peněženka „$name“ smazána z telefonu. Ostatní peněženky zůstaly beze změny.", "Wallet „$name“ deleted from the phone. The other wallets are unchanged.")
         run { syncNow() }
     }
+
+    /** Šifrovací klíč je pryč – na zamčené obrazovce se nabídne smazání a obnova ze slov. */
+    var keyLost by mutableStateOf(false)
+    /** Smaže z telefonu peněženky, které už nejde dešifrovat (klíč zneplatněn). Peníze zůstávají na slovech. */
+    fun wipeAfterKeyLoss() { if (keyLost) { deleteEverything(); keyLost = false } }
 
     private fun deleteEverything() {
         lnClear()

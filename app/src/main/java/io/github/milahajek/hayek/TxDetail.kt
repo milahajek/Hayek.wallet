@@ -54,6 +54,12 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
                     else L("Čeká na potvrzení", "Waiting for confirmation") + (date?.let { L(" · odesláno $it", " · sent $it") } ?: ""),
                     fontSize = 14.sp, color = if (tx.confirmed) MaterialTheme.colorScheme.onSurface else HayekOrange
                 )
+                // Peněženka se synchronizuje přes Electrum a stav bloků neověřuje sama – věří serveru.
+                // U vlastního uzlu je to v pořádku, u cizího serveru to musí uživatel vědět dřív, než vydá zboží.
+                if (incoming && (isPublicServer(vm.serverUrl) || vm.serverUrl.startsWith("tcp://"))) Text(
+                    L("Stav platby hlásí server, ke kterému jste připojeni – peněženka ho sama neověřuje. U velké částky si platbu ověřte na svém uzlu nebo v průzkumníku bloků.",
+                        "The payment status is reported by the server you're connected to – the wallet doesn't verify it itself. For a large amount, check it on your own node or in a block explorer."),
+                    fontSize = 12.sp, color = HayekOrange)
                 if (tx.feeSat != null && !incoming) Text(L("Poplatek: ${formatSat(tx.feeSat)}", "Fee: ${formatSat(tx.feeSat)}") + (tx.feeRate?.let { " ($it sat/vB)" } ?: ""), fontSize = 14.sp)
                 Spacer(Modifier.height(8.dp))
                 SelectionContainer { Text(tx.txid, fontFamily = FontFamily.Monospace, fontSize = 11.sp) }

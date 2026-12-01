@@ -53,8 +53,24 @@ fun LockedScreen(vm: WalletViewModel, act: FragmentActivity) {
         Spacer(Modifier.height(16.dp))
         Text(L("Peněženka je zamčená", "The wallet is locked"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(24.dp))
-        HayekButton(onClick = { act.auth(vm, L("Odemknout peněženku", "Unlock wallet")) { vm.unlocked() } }, Modifier.fillMaxWidth().height(52.dp)) {
+        HayekButton(onClick = { act.auth(vm, L("Odemknout peněženku", "Unlock wallet")) { vm.unlocked() } }, enabled = !vm.busy, modifier = Modifier.fillMaxWidth().height(52.dp)) {
             Icon(Icons.Default.Fingerprint, null); Spacer(Modifier.width(8.dp)); Text(L("Odemknout", "Unlock"))
+        }
+        if (vm.keyLost) {
+            var confirm by remember { mutableStateOf(false) }
+            Spacer(Modifier.height(16.dp))
+            GlassButton(onClick = { confirm = true }, Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                Text(L("Smazat z telefonu a obnovit ze slov", "Delete from phone and restore from words"))
+            }
+            if (confirm) AlertDialog(
+                onDismissRequest = { confirm = false },
+                title = { Text(L("Smazat peněženky z telefonu?", "Delete the wallets from the phone?")) },
+                text = { Text(L("Uložená data už nejde otevřít. Peníze zůstávají na vašich slovech – po smazání peněženku obnovíte volbou „Obnovit ze slov“. Ztratí se poznámky, kontakty a štítky, které nemáte zálohované.",
+                    "The stored data can no longer be opened. Your money stays on your words – after deleting, restore the wallet with „Restore from words“. Notes, contacts and labels you haven't backed up will be lost.")) },
+                confirmButton = { TextButton(onClick = { confirm = false; act.auth(vm, L("Smazat peněženky", "Delete wallets")) { vm.wipeAfterKeyLoss() } }) { Text(L("Smazat", "Delete")) } },
+                dismissButton = { TextButton(onClick = { confirm = false }) { Text(L("Zrušit", "Cancel")) } },
+            )
         }
     }
 }
@@ -307,7 +323,7 @@ fun VerifyScreen(s: Screen.Verify, vm: WalletViewModel, act: FragmentActivity) {
             }
             HayekButton(onClick = {
                 if (pass != null && passAgain != pass) vm.message = L("Heslo nesedí s tím, které jste zadali. Zkontrolujte zápis včetně velkých písmen a mezer.", "The passphrase doesn't match the one you entered. Check your note including capitals and spaces.")
-                else act.auth(vm, L("Uložit peněženku", "Save wallet")) { vm.saveAndOpen(Passphrase.pack(s.words, pass)) }
+                else act.auth(vm, L("Uložit peněženku", "Save wallet"), strong = vm.isOpen) { vm.saveAndOpen(Passphrase.pack(s.words, pass)) }
             }, enabled = (pass == null || passAgain.isNotEmpty()) && !vm.busy, modifier = Modifier.fillMaxWidth().height(52.dp)) {
                 Text(L("Uložit peněženku", "Save wallet"))
             }
@@ -319,6 +335,8 @@ fun VerifyScreen(s: Screen.Verify, vm: WalletViewModel, act: FragmentActivity) {
 fun RestoreScreen(vm: WalletViewModel, act: FragmentActivity) {
     var text by remember { mutableStateOf("") }
     var pp by remember { mutableStateOf<String?>("") }
+    // Napsaná slova nesmí zůstat v paměti po odchodu z obrazovky (ani po zamčení).
+    DisposableEffect(Unit) { onDispose { text = ""; pp = "" } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Text(L("Obnovit peněženku", "Restore wallet"), fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Text(L("Napište 24 (nebo 12) slov oddělených mezerou.", "Type the 24 (or 12) words separated by spaces."))
@@ -335,7 +353,7 @@ fun RestoreScreen(vm: WalletViewModel, act: FragmentActivity) {
         PassphraseSection(confirm = false) { pp = it }
         Spacer(Modifier.height(16.dp))
         HayekButton(onClick = {
-            vm.checkRestore(text)?.let { w -> act.auth(vm, L("Uložit peněženku", "Save wallet")) { vm.saveAndOpen(Passphrase.pack(w, pp), restored = true) } }
+            vm.checkRestore(text)?.let { w -> act.auth(vm, L("Uložit peněženku", "Save wallet"), strong = vm.isOpen) { vm.saveAndOpen(Passphrase.pack(w, pp), restored = true) } }
         }, enabled = text.isNotBlank() && pp != null && !vm.busy, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(L("Obnovit", "Restore")) }
     }
 }
@@ -383,7 +401,7 @@ fun WatchImportScreen(vm: WalletViewModel, act: FragmentActivity) {
             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
         Spacer(Modifier.height(16.dp))
         HayekButton(onClick = {
-            vm.checkWatch(text)?.let { secret -> act.auth(vm, L("Uložit sledovací peněženku", "Save watch-only wallet")) { vm.saveAndOpen(secret) } }
+            vm.checkWatch(text)?.let { secret -> act.auth(vm, L("Uložit sledovací peněženku", "Save watch-only wallet"), strong = vm.isOpen) { vm.saveAndOpen(secret) } }
         }, enabled = text.isNotBlank() && !vm.busy, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(L("Sledovat", "Watch")) }
     }
 }

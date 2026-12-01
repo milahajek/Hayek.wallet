@@ -19,12 +19,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.fragment.app.FragmentActivity
 
 private fun short(a: String) = a.take(10) + "…" + a.takeLast(6)
 
 /** Výběr příjemce z adresáře (onPick = null → jen správa). */
 @Composable
 fun ContactsDialog(vm: WalletViewModel, onDismiss: () -> Unit, onPick: ((Contact) -> Unit)? = null) {
+    val ctx = LocalContext.current
     var edit by remember { mutableStateOf<Contact?>(null) }
     var adding by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf<Contact?>(null) }
@@ -56,7 +58,10 @@ fun ContactsDialog(vm: WalletViewModel, onDismiss: () -> Unit, onPick: ((Contact
             onDismissRequest = { confirmDelete = null },
             title = { Text(L("Smazat kontakt?", "Delete contact?")) },
             text = { Text("${c.name}\n${short(c.address)}") },
-            confirmButton = { TextButton(onClick = { vm.removeContact(c); confirmDelete = null }) { Text(L("Smazat", "Delete")) } },
+            confirmButton = { TextButton(onClick = {
+                confirmDelete = null
+                (ctx as? FragmentActivity)?.auth(vm, L("Smazat kontakt", "Delete contact"), strong = true) { vm.removeContact(c) }
+            }) { Text(L("Smazat", "Delete")) } },
             dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(L("Zrušit", "Cancel")) } },
         )
     }
@@ -85,7 +90,14 @@ fun SaveContactDialog(vm: WalletViewModel, address: String, name: String = "", e
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
             }
         },
-        confirmButton = { TextButton(onClick = { err = vm.saveContact(n, a); if (err == null) onDone() }) { Text(L("Uložit", "Save")) } },
+        confirmButton = { TextButton(onClick = {
+            // Adresář určuje, kam půjdou peníze – změna jen s otiskem (stejně jako platba).
+            val act = ctx as? FragmentActivity
+            if (act == null) err = L("Nelze ověřit.", "Can't verify.")
+            else act.auth(vm, if (editing) L("Upravit kontakt", "Edit contact") else L("Uložit kontakt", "Save contact"), strong = true) {
+                err = vm.saveContact(n, a); if (err == null) onDone()
+            }
+        }) { Text(L("Uložit", "Save")) } },
         dismissButton = { TextButton(onClick = onDone) { Text(L("Zrušit", "Cancel")) } },
     )
 }

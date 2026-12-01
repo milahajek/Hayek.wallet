@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit
 /**
  * Upozornění na příchozí platby, i když je aplikace zavřená.
  * Každých ~15 minut se na pozadí podívá na váš uzel přes sledovací (veřejnou) kopii peněženky –
- * bez soukromých klíčů a bez odemčení. Vše jde jen na váš vlastní uzel s ověřeným certifikátem.
+ * bez soukromých klíčů a bez odemčení. Vše jde jen na server s ověřeným certifikátem (ssl://); přes nešifrované tcp:// se na pozadí nic neposílá.
  */
 object IncomingNotifier {
     private const val WORK = "incoming_payments"
@@ -94,7 +94,7 @@ object IncomingNotifier {
         val list = entries(ctx)
         val settings = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
         val server = settings.getString("server", DEFAULT_SERVER).orEmpty()
-        if (server.isBlank() || list.isEmpty()) return emptyList()
+        if (server.isBlank() || list.isEmpty() || !backgroundAllowed(server)) return emptyList()
         val pins = object : PinStore {
             override fun get(hostPort: String) = settings.getString("pin:$hostPort", null)
             // Na pozadí nikdy nedůvěřujeme novému certifikátu – jen už ověřenému.

@@ -38,7 +38,7 @@ fun FeePicker(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(L("Poplatek", "Fee"), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Text(
-                if (estimates != null) L("podle vašeho uzlu", "from your node") else if (loading) L("zjišťuji u vašeho uzlu…", "asking your node…") else L("odhad není k dispozici", "estimate not available"),
+                if (estimates != null) L("odhad serveru", "server estimate") else if (loading) L("zjišťuji…", "asking…") else L("odhad není k dispozici", "estimate not available"),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

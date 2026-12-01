@@ -43,7 +43,7 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             GlassButton(onClick = { vm.testServer(url) }, enabled = !vm.busy, modifier = Modifier.weight(1f)) { Text(L("Vyzkoušet", "Test")) }
-            HayekButton(onClick = { val save = { vm.setServer(url); vm.message = L("Uloženo.", "Saved.") }; if (vm.isOpen) act.auth(vm, L("Změnit server", "Change server")) { save() } else save() }, modifier = Modifier.weight(1f)) { Text(L("Uložit", "Save")) }
+            HayekButton(onClick = { val save = { vm.setServer(url); vm.message = L("Uloženo.", "Saved.") }; if (vm.isOpen) act.auth(vm, L("Změnit server", "Change server"), strong = true) { save() } else save() }, modifier = Modifier.weight(1f)) { Text(L("Uložit", "Save")) }
         }
         Spacer(Modifier.height(8.dp))
         if (!isPublicServer(url)) Text(L("Telefon musí být ve stejné síti jako uzel, nebo připojený domů přes VPN (např. WireGuard). Aplikace se sama od sebe nikdy nepřipojí k cizímu serveru.", "The phone must be on the same network as the node, or connected home via VPN (e.g. WireGuard). The app never connects to a foreign server on its own."),
@@ -72,7 +72,7 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
                 }
             }
             url.startsWith("tcp://") -> Text(
-                L("⚠ tcp:// je nešifrované spojení – kdokoli ve stejné síti vidí, na které adresy se peněženka ptá. Doporučujeme ssl://.", "⚠ tcp:// is an unencrypted connection – anyone on the same network can see which addresses the wallet asks about. We recommend ssl://."),
+                L("⚠ tcp:// je nešifrované spojení – kdokoli ve stejné síti vidí, na které adresy se peněženka ptá, a může podvrhnout i zůstatky a poplatky. Jde jen v domácí síti a na pozadí se přes něj nic nekontroluje. Doporučujeme ssl://.", "⚠ tcp:// is an unencrypted connection – anyone on the same network can see which addresses the wallet asks about and can also fake balances and fees. It only works on a home network and nothing is checked over it in the background. We recommend ssl://."),
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.error
             )
             fp != null -> GlassCard(Modifier.fillMaxWidth()) {
@@ -109,7 +109,7 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
                 text = {
                     Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
                         PublicServerPicker(vm) { name, u ->
-                            url = u; pickPublic = false; if (vm.isOpen) act.auth(vm, L("Změnit server", "Change server")) { vm.setServer(u) } else vm.setServer(u)
+                            url = u; pickPublic = false; if (vm.isOpen) act.auth(vm, L("Změnit server", "Change server"), strong = true) { vm.setServer(u) } else vm.setServer(u)
                             vm.message = L("Peněženka teď používá veřejný server $name.\nNa svůj uzel se vrátíte zadáním jeho adresy a Uložit.", "The wallet now uses the public server $name.\nTo return to your node, enter its address and Save.")
                         }
                     }
@@ -121,7 +121,7 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
             onDismissRequest = { confirmForget = false },
             title = { Text(L("Zapomenout certifikát?", "Forget certificate?")) },
             text = { Text(L("Udělejte to jen tehdy, když jste certifikát na uzlu sami změnili (reinstalace, aktualizace). Při příštím spojení se uloží nový certifikát – ať je jakýkoli.", "Only do this if you changed the certificate on the node yourself (reinstall, update). On the next connection a new certificate will be saved – whatever it is.")) },
-            confirmButton = { TextButton(onClick = { confirmForget = false; if (vm.isOpen) act.auth(vm, L("Zapomenout certifikát", "Forget certificate")) { vm.forgetPin(url) } else vm.forgetPin(url) }) { Text(L("Zapomenout", "Forget")) } },
+            confirmButton = { TextButton(onClick = { confirmForget = false; if (vm.isOpen) act.auth(vm, L("Zapomenout certifikát", "Forget certificate"), strong = true) { vm.forgetPin(url) } else vm.forgetPin(url) }) { Text(L("Zapomenout", "Forget")) } },
             dismissButton = { TextButton(onClick = { confirmForget = false }) { Text(L("Zrušit", "Cancel")) } }
         )
 
@@ -142,7 +142,10 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             GlassButton(onClick = { if (exp.isNotBlank()) openUrl(ctx, exp) }, enabled = exp.isNotBlank(), modifier = Modifier.weight(1f)) { Text(L("Otevřít", "Open")) }
-            HayekButton(onClick = { vm.setExplorer(exp); vm.message = if (exp.isBlank()) L("Odkazy na transakce vypnuty.", "Transaction links off.") else L("Uloženo.", "Saved.") }, modifier = Modifier.weight(1f)) { Text(L("Uložit", "Save")) }
+            HayekButton(onClick = {
+                if (exp.isNotBlank() && !isWebUrl(exp)) { vm.message = L("Adresa musí začínat http:// nebo https://", "The address must start with http:// or https://"); return@HayekButton }
+                vm.setExplorer(exp); vm.message = if (exp.isBlank()) L("Odkazy na transakce vypnuty.", "Transaction links off.") else L("Uloženo.", "Saved.")
+            }, modifier = Modifier.weight(1f)) { Text(L("Uložit", "Save")) }
         }
         Text(L("RaspiBlitz: http://IP:4080, nebo https://IP:4081 (prohlížeč upozorní na vlastní certifikát).", "RaspiBlitz: http://IP:4080, or https://IP:4081 (the browser will warn about the self-signed certificate)."),
             fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -196,6 +199,11 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
                         else -> L("Klíč peněženky je chráněn jen softwarově.", "The wallet key is protected by software only.")
                     }, fontSize = 13.sp)
                 }
+            }
+            vm.store.canaryProblem()?.let { err ->
+                Text(L("⚠ Hlídání změny otisků prstů v tomhle telefonu nefunguje ($err). Odeslání stále chce otisk, ale přidaný cizí otisk appka nepozná.",
+                    "⚠ Fingerprint-change detection doesn't work on this phone ($err). Sending still needs a fingerprint, but the app won't notice an added foreign fingerprint."),
+                    fontSize = 13.sp, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp))
             }
             if (!vm.watchOnly) GlassButton(onClick = { vm.screen = Screen.Seed }, Modifier.fillMaxWidth()) { Text(L("Zobrazit obnovovací frázi", "Show recovery phrase")) }
             GlassButton(onClick = { vm.screen = Screen.Export }, Modifier.fillMaxWidth()) { Text(L("Veřejný klíč pro sledování (export)", "Public key for watching (export)")) }

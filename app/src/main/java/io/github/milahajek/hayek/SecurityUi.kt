@@ -44,6 +44,7 @@ fun FingerprintCheckDialog(vm: WalletViewModel, act: FragmentActivity) {
                     if (wrong) Text(L("Slova nesouhlasí.", "The words don't match."), color = MaterialTheme.colorScheme.error)
                 } else {
                     Text(L("Sledovací peněženka nemá slova. Pokud jste otisk měnil vy, potvrďte to PINem telefonu.", "A watch-only wallet has no words. If you changed the fingerprint yourself, confirm with the phone PIN."), fontSize = 14.sp)
+                    if (vm.lnConfigured) Text(L("Z bezpečnosti se přitom odpojí Lightning uzel – pak ho znovu naskenujete ze svého uzlu.", "For safety this disconnects the Lightning node – then scan it again from your node."), fontSize = 14.sp, color = MaterialTheme.colorScheme.error)
                 }
             }
         },
@@ -53,6 +54,8 @@ fun FingerprintCheckDialog(vm: WalletViewModel, act: FragmentActivity) {
                     if (!vm.confirmFingerprintCheck(idx.associateWith { answers[it] ?: "" })) wrong = true
                 } else {
                     authenticate(act, L("Potvrdit změnu otisků", "Confirm fingerprint change"), strong = false, onOk = {
+                        // PIN mohl odkoukat i ten, kdo otisk přidal – Lightning (jde z něj platit) proto odpojíme.
+                        if (vm.lnConfigured) vm.lnRemove()
                         vm.store.resetBioCanary(); val next = vm.fingerprintCheck; vm.fingerprintCheck = null; next?.invoke()
                     }, onFail = { vm.message = L("Ověření se nezdařilo: $it", "Verification failed: $it") })
                 }
@@ -70,11 +73,11 @@ fun FingerprintCheckDialog(vm: WalletViewModel, act: FragmentActivity) {
 fun PinNoticeDialog(vm: WalletViewModel, hostPort: String, fingerprint: String) {
     AlertDialog(
         onDismissRequest = { vm.pinNotice = null },
-        title = { Text(L("Certifikát uzlu uložen", "Node certificate saved")) },
+        title = { Text(L("Nový certifikát uzlu", "New node certificate")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(L("První spojení s uzlem $hostPort. Peněženka si zapamatovala jeho certifikát a od teď se připojí jen k němu.",
-                    "First connection to the node $hostPort. The wallet remembered its certificate and from now on connects only to it."), fontSize = 14.sp)
+                Text(L("První spojení s uzlem $hostPort. Zatím se mu nic neposlalo. Když certifikát potvrdíte, peněženka si ho zapamatuje a od teď se připojí jen k němu.",
+                    "First connection to the node $hostPort. Nothing has been sent to it yet. If you confirm the certificate, the wallet remembers it and from now on connects only to it."), fontSize = 14.sp)
                 Text(L("Otisk (SHA-256):", "Fingerprint (SHA-256):"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 androidx.compose.foundation.text.selection.SelectionContainer {
                     Text(fingerprint.chunked(24).joinToString("\n"), fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = 12.sp)
@@ -87,7 +90,7 @@ fun PinNoticeDialog(vm: WalletViewModel, hostPort: String, fingerprint: String) 
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { vm.pinNotice = null }) { Text(L("Rozumím", "Got it")) } },
-        dismissButton = { TextButton(onClick = { vm.rejectPin(hostPort) }) { Text(L("Nesedí – zapomenout", "Doesn't match – forget")) } }
+        confirmButton = { TextButton(onClick = { vm.acceptPin(hostPort, fingerprint) }) { Text(L("Důvěřovat a připojit", "Trust and connect")) } },
+        dismissButton = { TextButton(onClick = { vm.rejectPin(hostPort) }) { Text(L("Nepřipojovat", "Don't connect")) } }
     )
 }
