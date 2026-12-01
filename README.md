@@ -12,7 +12,7 @@
 - **Standardní adresy** BIP84 (Native SegWit, `bc1q…`) – peněženku obnovíte v jakékoli běžné peněžence (Sparrow, BlueWallet…).
 - **Coin control** – ruční výběr mincí (UTXO) k utracení a jejich trvalé zmrazení.
 - **Sledovací režim** (watch-only) – import zpub/ypub/xpub nebo deskriptoru, bez soukromých klíčů v telefonu; export veřejného deskriptoru.
-- **Zabezpečení** – fráze zašifrovaná klíčem v Android Keystore, odemykání otiskem/PINem, **odeslání platby, zobrazení slov a smazání jen otiskem prstu**, automatické zamčení na pozadí i po 5 minutách nečinnosti, zákaz snímků obrazovky, anonymní klávesnice pro slova, kontrola zálohy.
+- **Zabezpečení** – fráze zašifrovaná klíčem v Android Keystore, odemykání otiskem/PINem, **odeslání platby, zobrazení slov a smazání jen otiskem prstu**, automatické zamčení na pozadí i po 5 minutách nečinnosti, zákaz snímků obrazovky, vlastní klávesnice aplikace pro slova (klávesnice telefonu je neuvidí), kontrola zálohy.
 - **Bez vlastního uzlu?** V Nastavení lze vědomě zvolit veřejný Electrum server (seznam převzatý z peněženky Sparrow). Aplikace předem upozorní, že provozovatel uvidí adresy, zůstatek a IP adresu. U veřejných serverů se certifikát ověřuje certifikační autoritou.
 - Odkazy na transakce vedou do **vašeho vlastního Mempoolu** (lze vypnout).
 - Tmavý / světlý vzhled.

@@ -1,6 +1,8 @@
 package io.github.milahajek.hayek
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material3.*
@@ -21,26 +23,28 @@ fun FingerprintCheckDialog(vm: WalletViewModel, act: FragmentActivity) {
     val idx = remember { (words?.indices?.shuffled()?.take(3)?.sorted()) ?: emptyList() }
     val answers = remember { mutableStateMapOf<Int, String>() }
     var wrong by remember { mutableStateOf(false) }
+    var current by remember { mutableStateOf(idx.firstOrNull() ?: 0) }
     AlertDialog(
         onDismissRequest = { vm.cancelFingerprintCheck() },
         icon = { Icon(Icons.Default.Fingerprint, null) },
         title = { Text(L("V telefonu se změnily otisky prstů", "The fingerprints on this phone changed")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(L("Od posledního použití někdo přidal nebo odebral otisk prstu. Kdo zná váš PIN, mohl by si tak přidat vlastní otisk (nebo otisky smazat) a odesílat vaše peníze.", "Since the last use someone added or removed a fingerprint. Whoever knows your PIN could add their own fingerprint this way (or delete the fingerprints) and send your money."), fontSize = 14.sp)
                 if (words != null) {
                     Text(L("Pokud jste otisk měnil vy, potvrďte to zadáním těchto slov ze své zálohy:", "If you changed the fingerprint yourself, confirm it by entering these words from your backup:"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     if (vm.wallets.size > 1) vm.checkWalletId?.let { id -> Text(L("Slova peněženky „${vm.walletName(id)}“.", "Words of the wallet „${vm.walletName(id)}“."), fontSize = 13.sp) }
-                    IncognitoKeyboard {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            idx.forEach { i ->
-                                OutlinedTextField(
-                                    value = answers[i] ?: "", onValueChange = { answers[i] = it.trim().lowercase(); wrong = false },
-                                    label = { Text(L("${i + 1}. slovo", "Word ${i + 1}")) }, singleLine = true, modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                        }
+                    // Vlastní klávesnice aplikace: slova se nedostanou do klávesnice telefonu.
+                    idx.forEach { i ->
+                        WordField(L("${i + 1}. slovo", "Word ${i + 1}"), answers[i] ?: "", Modifier.fillMaxWidth(), active = i == current, onClick = { current = i })
                     }
+                    WordHints(answers[current] ?: "") { w -> answers[current] = w; wrong = false; idx.firstOrNull { answers[it].isNullOrBlank() }?.let { current = it } }
+                    WordKeyboard(
+                        onLetter = { if ((answers[current] ?: "").length < 8) { answers[current] = (answers[current] ?: "") + it; wrong = false } },
+                        onBackspace = { answers[current] = (answers[current] ?: "").dropLast(1); wrong = false },
+                        onNext = { idx.getOrNull(idx.indexOf(current) + 1)?.let { current = it } },
+                        nextEnabled = idx.indexOf(current) < idx.size - 1, keyHeight = 40.dp,
+                    )
                     if (wrong) Text(L("Slova nesouhlasí.", "The words don't match."), color = MaterialTheme.colorScheme.error)
                 } else {
                     Text(L("Sledovací peněženka nemá slova. Pokud jste otisk měnil vy, potvrďte to PINem telefonu.", "A watch-only wallet has no words. If you changed the fingerprint yourself, confirm with the phone PIN."), fontSize = 14.sp)

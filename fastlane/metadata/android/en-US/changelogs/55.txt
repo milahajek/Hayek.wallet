@@ -1,0 +1,2 @@
+• The app's own keyboard for recovery words: when restoring a wallet, checking the backup or after a fingerprint change you type on the app's keyboard. The phone's keyboard (Samsung, Gboard…) never sees the words.
+• Restoring is now word by word with BIP39 suggestions.

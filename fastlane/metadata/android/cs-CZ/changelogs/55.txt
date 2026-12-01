@@ -1,0 +1,2 @@
+• Vlastní klávesnice pro obnovovací slova: při obnově peněženky, kontrole zálohy i kontrole po změně otisků píšete klávesnicí aplikace. Klávesnice telefonu (Samsung, Gboard…) slova vůbec neuvidí.
+• Obnova ze slov je nově slovo po slovu s našeptáváním ze slovníku BIP39.

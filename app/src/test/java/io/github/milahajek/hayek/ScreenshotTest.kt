@@ -23,6 +23,8 @@ class ScreenshotTest {
     private val fakeWords = "duck soft salt virtual tattoo actor swallow cradle brother arch adjust icon degree canal ugly liquid churn obtain link fun sight obscure survey fossil"
 
     private fun shoot(name: String, screen: Boolean = false, setup: (WalletViewModel) -> Unit) {
+        // Bez animací přechodu, jinak snímek zachytí ještě předchozí obrazovku.
+        android.provider.Settings.Global.putFloat(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         val act = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val vm = ViewModelProvider(act)[WalletViewModel::class.java]
         setup(vm)
@@ -153,4 +155,7 @@ class ScreenshotTest {
         )
         it.screen = Screen.Lightning
     }
+
+    @Test fun s30_restore_keyboard() = shoot("30_obnova_klavesnice") { it.screen = Screen.Restore }
+    @Test fun s31_verify_keyboard() = shoot("31_kontrola_klavesnice") { it.finishIntro(Screen.Verify(fakeWords)) }
 }

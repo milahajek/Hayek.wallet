@@ -278,28 +278,14 @@ fun VerifyScreen(s: Screen.Verify, vm: WalletViewModel, act: FragmentActivity) {
             Spacer(Modifier.height(10.dp))
             Text(L("Napište slovo č. ${idx + 1}", "Type word #${idx + 1}"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = input,
-                    onValueChange = { v ->
-                        val ended = v.isNotEmpty() && v.last().isWhitespace()
-                        input = v.trim().lowercase(); wrong = false
-                        if (ended) confirm()
-                    },
-                    label = { Text(L("Slovo č. ${idx + 1}", "Word #${idx + 1}")) }, singleLine = true, isError = wrong,
-                    modifier = Modifier.weight(1f).focusRequester(focus),
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = androidx.compose.ui.text.input.ImeAction.Next),
-                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onNext = { confirm() }, onDone = { confirm() })
-                )
-                Spacer(Modifier.width(8.dp))
-                HayekButton(onClick = { confirm() }, enabled = input.isNotBlank()) { Text(L("Další", "Next")) }
-            }
-            LaunchedEffect(step) { runCatching { focus.requestFocus() } }
-            // Našeptávání ze slovníku BIP39 – jen podle napsaných písmen.
-            val hints = remember(input) { Bip39Words.suggest(dictionary, input) }
-            if (hints.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                hints.forEach { w -> SuggestionChip(onClick = { input = w; confirm() }, label = { Text(w, fontFamily = FontFamily.Monospace) }) }
-            }
+            // Slova se píšou vlastní klávesnicí aplikace – klávesnice telefonu je vůbec neuvidí.
+            WordField(L("Slovo č. ${idx + 1}", "Word #${idx + 1}"), input, Modifier.fillMaxWidth(), error = wrong)
+            WordHints(input) { w -> input = w; confirm() }
+            WordKeyboard(
+                onLetter = { if (input.length < 8) { input += it; wrong = false } },
+                onBackspace = { input = input.dropLast(1); wrong = false },
+                onNext = { confirm() }, nextEnabled = input.isNotBlank(),
+            )
             if (wrong) {
                 Spacer(Modifier.height(6.dp))
                 Text(L("Tohle nesedí se slovem č. ${idx + 1}. Porovnejte ho se svým papírem – chyba v záloze by se jinak ukázala až při obnově.",
@@ -333,19 +319,37 @@ fun VerifyScreen(s: Screen.Verify, vm: WalletViewModel, act: FragmentActivity) {
 
 @Composable
 fun RestoreScreen(vm: WalletViewModel, act: FragmentActivity) {
-    var text by remember { mutableStateOf("") }
+    val entered = remember { mutableStateListOf<String>() }
+    var input by remember { mutableStateOf("") }
+    var unknown by remember { mutableStateOf(false) }
+    val dictionary = Bip39Words.load(LocalContext.current)
+    val text = entered.joinToString(" ")
     var pp by remember { mutableStateOf<String?>("") }
     // Napsaná slova nesmí zůstat v paměti po odchodu z obrazovky (ani po zamčení).
-    DisposableEffect(Unit) { onDispose { text = ""; pp = "" } }
+    DisposableEffect(Unit) { onDispose { entered.clear(); input = ""; pp = "" } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Text(L("Obnovit peněženku", "Restore wallet"), fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Text(L("Napište 24 (nebo 12) slov oddělených mezerou.", "Type the 24 (or 12) words separated by spaces."))
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(
-            value = text, onValueChange = { text = it }, label = { Text(L("Obnovovací fráze", "Recovery phrase")) },
-            modifier = Modifier.fillMaxWidth().height(180.dp),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false)
-        )
+        Text(L("Zadejte 24 (nebo 12) slov jedno po druhém. Stačí pár písmen a vybrat z nabídky. Píšete klávesnicí aplikace – klávesnice telefonu slova neuvidí.",
+            "Enter the 24 (or 12) words one by one. A few letters and a tap on a suggestion are enough. You type on the app's own keyboard – the phone's keyboard never sees the words."))
+        Spacer(Modifier.height(10.dp))
+        if (entered.isNotEmpty()) {
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                entered.forEachIndexed { i, w -> Text("${i + 1}. $w", fontFamily = FontFamily.Monospace, fontSize = 14.sp) }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+        if (entered.size < 24) {
+            WordField(L("Slovo č. ${entered.size + 1}", "Word #${entered.size + 1}"), input, Modifier.fillMaxWidth(), error = unknown)
+            WordHints(input) { w -> entered.add(w); input = ""; unknown = false }
+            if (unknown) Text(L("Takové slovo ve slovníku není. Vyberte z nabídky.", "No such word in the dictionary. Pick from the suggestions."), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+            WordKeyboard(
+                onLetter = { if (input.length < 8) { input += it; unknown = false } },
+                onBackspace = { if (input.isEmpty()) entered.removeLastOrNull() else input = input.dropLast(1); unknown = false },
+                onNext = { if (input in dictionary) { entered.add(input); input = ""; unknown = false } else unknown = true },
+                nextEnabled = input.isNotBlank(), nextLabel = L("Přidat slovo", "Add word"),
+            )
+        } else TextButton(onClick = { entered.removeLastOrNull() }) { Text(L("Opravit poslední slovo", "Fix the last word")) }
         Spacer(Modifier.height(12.dp))
         Text(L("Měli jste u peněženky heslo navíc? Zadejte ho přesně (velká/malá písmena, mezery). Kdo ho neměl, nechá vypnuté.",
             "Did the wallet have a passphrase? Enter it exactly (upper/lower case, spaces). If it didn't, leave this off."), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -354,7 +358,7 @@ fun RestoreScreen(vm: WalletViewModel, act: FragmentActivity) {
         Spacer(Modifier.height(16.dp))
         HayekButton(onClick = {
             vm.checkRestore(text)?.let { w -> act.auth(vm, L("Uložit peněženku", "Save wallet"), strong = vm.isOpen) { vm.saveAndOpen(Passphrase.pack(w, pp), restored = true) } }
-        }, enabled = text.isNotBlank() && pp != null && !vm.busy, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(L("Obnovit", "Restore")) }
+        }, enabled = (entered.size == 12 || entered.size == 24) && pp != null && !vm.busy, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(L("Obnovit", "Restore")) }
     }
 }
 
