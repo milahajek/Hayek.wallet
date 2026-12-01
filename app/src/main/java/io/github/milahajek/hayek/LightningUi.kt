@@ -129,7 +129,7 @@ fun LightningScreen(vm: WalletViewModel) {
                 },
                 headlineContent = { Text(if (vm.hideBalance) "••••• sat" else (if (h.incoming) "+" else "−") + formatSat(h.amountSat), fontWeight = FontWeight.SemiBold) },
                 supportingContent = {
-                    Text(date + (if (h.feeSat > 0) L(" · poplatek ${h.feeSat} sat", " · fee ${h.feeSat} sat") else "") + (if (h.memo.isNotBlank()) " · ${h.memo}" else ""), fontSize = 12.sp)
+                    Text(date + (if (h.feeSat > 0) L(" · poplatek ${h.feeSat} sat", " · fee ${h.feeSat} sat") else "") + (if (h.memo.isNotBlank()) " · ${untrusted(h.memo, 60)}" else ""), fontSize = 12.sp)
                 }
             )
             HorizontalDivider()
@@ -317,7 +317,7 @@ fun LnPayScreen(vm: WalletViewModel, act: FragmentActivity) {
                     Text(L("Zkontrolujte platbu – nejde vrátit!", "Check the payment – it can't be reversed!"), fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     Text(L("Částka: ${formatSat(amt)}", "Amount: ${formatSat(amt)}"), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                    if (d.description.isNotBlank()) Text(L("Popis: ${d.description}", "Description: ${d.description}"))
+                    if (d.description.isNotBlank()) untrusted(d.description, 120).let { desc -> Text(L("Popis od příjemce: $desc", "Description from the payee: $desc")) }
                     Text(L("Max. poplatek: ${formatSat(vm.lnFeeLimit(amt))}", "Max. fee: ${formatSat(vm.lnFeeLimit(amt))}"), fontSize = 13.sp)
                     val mins = (d.expiresAt - System.currentTimeMillis() / 1000) / 60
                     Text(L("Platnost faktury: ještě ${mins} min", "Invoice valid for another ${mins} min"), fontSize = 13.sp)

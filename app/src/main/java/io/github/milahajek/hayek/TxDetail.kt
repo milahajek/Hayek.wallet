@@ -64,6 +64,13 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
                 else if (tx.confirmed && proof == true) Text(
                     L("✓ Blok ověřila peněženka sama (návaznost a proof-of-work).", "✓ The wallet verified the block itself (chain link and proof-of-work)."),
                     fontSize = 12.sp, color = androidx.compose.ui.graphics.Color(0xFF2E9E4F))
+                else if (tx.confirmed && vm.proofDone) Text(
+                    // Ověření neproběhlo (server neposlal hlavičky bloků, síť…). Zlý server to umí zařídit schválně,
+                    // proto to není jen „chybějící zelená fajfka“, ale výslovné upozornění.
+                    L("⚠ Potvrzení se NEPODAŘILO ověřit proti řetězu bloků – tvrdí ho jen server. Dokud se neověří, berte platbu jako nepotvrzenou. Zkuste obnovit (stáhnout dolů), případně jiný server.",
+                        "⚠ The confirmation could NOT be verified against the block chain – only the server claims it. Until it is verified, treat the payment as unconfirmed. Try refreshing (pull down) or another server."),
+                    fontSize = 13.sp, color = HayekOrange, fontWeight = FontWeight.SemiBold)
+                else if (tx.confirmed) Text(L("Ověřuji blok…", "Verifying the block…"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 else if (incoming && (isPublicServer(vm.serverUrl) || vm.serverUrl.startsWith("tcp://"))) Text(
                     L("Stav platby hlásí server, ke kterému jste připojeni – peněženka ho sama neověřuje. U velké částky si platbu ověřte na svém uzlu nebo v průzkumníku bloků.",
                         "The payment status is reported by the server you're connected to – the wallet doesn't verify it itself. For a large amount, check it on your own node or in a block explorer."),

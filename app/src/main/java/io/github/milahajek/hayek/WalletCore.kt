@@ -139,7 +139,10 @@ data class PreparedTx(
     val inputIds: List<String> = emptyList(),
     /** Kolik použitých mincí je nepotvrzených a nepochází z vlastní platby (ručně vybrané). */
     val untrustedInputs: Int = 0,
-)
+) {
+    /** Poplatek je nezvykle vysoký (může ho nadiktovat i server odhadem) – uživatel ho musí výslovně odkliknout. */
+    val highFee: Boolean get() = feeSat > amountSat / 10 || feeSat > 100_000 || feeRate > 100
+}
 
 data class CoinItem(
     val txid: String,
@@ -654,7 +657,7 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
             if (!isOwnTxKnown(txid)) {
                 throw IllegalStateException(
                     L("Transakci se nepodařilo odeslat, nebo to nejde ověřit. Nic znovu neposílejte, dokud se peněženka nenačte z uzlu.\n", "The transaction couldn't be sent, or it can't be verified. Don't send anything again until the wallet has reloaded from the node.\n") +
-                        L("Zkontrolujte ji v Mempoolu.\nTXID: $txid\n\nDetail: ${e.message}", "Check it in Mempool.\nTXID: $txid\n\nDetail: ${e.message}")
+                        L("Zkontrolujte ji v Mempoolu.\nTXID: $txid\n\n", "Check it in Mempool.\nTXID: $txid\n\n") + serverSays(e.message)
                 )
             }
         }
@@ -759,7 +762,9 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
     fun feeEstimates(): FeeEstimates {
         fun est(blocks: Long): Long? = try {
             val btcPerKb = withClient { it.estimateFee(blocks.toULong()) }
-            if (btcPerKb <= 0) null else kotlin.math.ceil(btcPerKb * 100_000_000 / 1000).toLong().coerceAtLeast(1)
+            // Odhad posílá server: nesmysl (NaN, nekonečno) se zahodí a horní mez je stejná jako u ručního zadání.
+            if (btcPerKb.isNaN() || btcPerKb.isInfinite() || btcPerKb <= 0) null
+            else kotlin.math.ceil(btcPerKb * 100_000_000 / 1000).toLong().coerceIn(1, 500)
         } catch (e: Exception) { null }
         val slow = est(144) ?: 1
         val normal = maxOf(est(6) ?: slow, slow)

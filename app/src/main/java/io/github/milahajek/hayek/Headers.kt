@@ -80,8 +80,15 @@ class HeaderChain(private val dir: File, private val checkpoints: List<Checkpoin
         oldFile.readLines().mapNotNull { l -> l.split(" ").takeIf { it.size == 2 }?.let { it[0].toInt() to it[1] } }.toMap()
     }.getOrDefault(emptyMap()).toMutableMap()
     private val targets = HashMap<Int, BigInteger>()
+    private var lastOld: Pair<Int, ByteArray>? = null
+    /** Je starý blok na této výšce už ověřený (bez stahování)? */
+    @Synchronized fun knownOld(height: Int) = height in old || lastOld?.first == height / HeaderMath.CHUNK
 
-    init { dir.mkdirs() }
+    init {
+        dir.mkdirs()
+        // Nedopsaná hlavička (aplikace skončila uprostřed zápisu) by rozhodila všechny další – soubor se zarovná.
+        if (file.exists() && file.length() % HeaderMath.SIZE != 0L) truncate((file.length() / HeaderMath.SIZE).toInt())
+    }
 
     val baseHeight get() = base
     @Synchronized fun count(): Int = (file.length() / HeaderMath.SIZE).toInt()
@@ -105,6 +112,7 @@ class HeaderChain(private val dir: File, private val checkpoints: List<Checkpoin
     /** Dotáhne ověřený řetěz až k výšce [tipHeight]. Každá nová hlavička musí navazovat a mít odvedenou práci. */
     @Synchronized fun extendTo(tipHeight: Int, fetch: (Int, Int) -> ByteArray) {
         var reorgs = 0
+        var restarted = false
         while (tip() < tipHeight) {
             val cnt = count()
             val start = base + cnt
@@ -114,7 +122,13 @@ class HeaderChain(private val dir: File, private val checkpoints: List<Checkpoin
             var prev = if (cnt == 0) checkpoints.last().hash else HeaderMath.hash(read(cnt - 1))
             if (HeaderMath.prevHash(data, 0) != prev) {
                 // Poslední uložené bloky mohla nahradit jiná větev (reorganizace) – pár jich zahodit a zkusit znovu.
-                if (cnt == 0 || ++reorgs > 3) throw ChainMismatch("hlavička $start nenavazuje na ověřený řetěz")
+                if (cnt == 0) throw ChainMismatch("hlavička $start nenavazuje na ověřený řetěz")
+                if (++reorgs > 3) {
+                    // Ani po zahození posledních bloků to nenavazuje: buď je poškozený uložený soubor, nebo server lže.
+                    // Jednou začneme znovu od kontrolního bodu (ten je zabudovaný a server ho neovlivní).
+                    if (restarted) throw ChainMismatch("hlavička $start nenavazuje na ověřený řetěz")
+                    restarted = true; reorgs = 0; truncate(0); continue
+                }
                 truncate(maxOf(0, cnt - 12)); continue
             }
             // Ověřuje se po částech tak, aby se obtížnost dalšího období počítala už z uložených hlaviček.
@@ -154,17 +168,21 @@ class HeaderChain(private val dir: File, private val checkpoints: List<Checkpoin
         old[height]?.let { return it }
         val chunk = height / HeaderMath.CHUNK
         val start = chunk * HeaderMath.CHUNK
-        val data = fetch(start, HeaderMath.CHUNK)
-        if (data.size != HeaderMath.CHUNK * HeaderMath.SIZE) throw ChainMismatch("neúplné období $chunk")
-        var prev = if (chunk == 0) "0".repeat(64) else checkpoints[chunk - 1].hash
-        var found = ""
-        for (i in 0 until HeaderMath.CHUNK) {
-            val o = i * HeaderMath.SIZE
-            if (HeaderMath.prevHash(data, o) != prev) throw ChainMismatch("hlavička ${start + i} nenavazuje")
-            prev = HeaderMath.hash(data, o)
-            if (start + i == height) found = prev
+        // Poslední ověřené období se drží v paměti: víc plateb ze stejného období = jedno stažení.
+        val data = lastOld?.takeIf { it.first == chunk }?.second ?: run {
+            val d = fetch(start, HeaderMath.CHUNK)
+            if (d.size != HeaderMath.CHUNK * HeaderMath.SIZE) throw ChainMismatch("neúplné období $chunk")
+            var prev = if (chunk == 0) "0".repeat(64) else checkpoints[chunk - 1].hash
+            for (i in 0 until HeaderMath.CHUNK) {
+                val o = i * HeaderMath.SIZE
+                if (HeaderMath.prevHash(d, o) != prev) throw ChainMismatch("hlavička ${start + i} nenavazuje")
+                prev = HeaderMath.hash(d, o)
+            }
+            if (prev != checkpoints[chunk].hash) throw ChainMismatch("období $chunk nekončí kontrolním bodem")
+            lastOld = chunk to d
+            d
         }
-        if (prev != checkpoints[chunk].hash) throw ChainMismatch("období $chunk nekončí kontrolním bodem")
+        val found = HeaderMath.hash(data, (height - start) * HeaderMath.SIZE)
         old[height] = found
         runCatching { oldFile.appendText("$height $found\n") }
         return found
@@ -181,6 +199,10 @@ class HeaderChain(private val dir: File, private val checkpoints: List<Checkpoin
 
 /** Ověření potvrzených plateb proti vlastnímu řetězu hlaviček. */
 object ChainVerifier {
+    private const val MAX_HEIGHT = 100_000_000
+    /** Kolik starých období (po 2016 hlavičkách, ~320 kB) se smí stáhnout při jednom ověření. */
+    const val MAX_OLD_DOWNLOADS = 24
+
     @Volatile private var shared: HeaderChain? = null
     fun chain(dir: File): HeaderChain = shared ?: synchronized(this) { shared ?: HeaderChain(dir, HeaderChain.builtIn()).also { shared = it } }
 
@@ -196,15 +218,38 @@ object ChainVerifier {
         val fetch = { start: Int, count: Int -> net().headers(start, count) }
         val out = HashMap<String, Boolean>()
         try {
-            val top = blocks.values.maxOf { it.first }
+            // Výšky tvrdí server: nesmyslné (záporné, obří) se rovnou berou jako podvrh.
+            val sane = { h: Int -> h in 0..MAX_HEIGHT }
+            val top = blocks.values.map { it.first }.filter(sane).maxOrNull() ?: -1
             var badChain = false
+            var serverTip = Int.MAX_VALUE
             if (top > chain.tip()) {
-                try { chain.extendTo(maxOf(net().tipHeight().coerceAtMost(top + 2016), chain.tip()), fetch) }
-                catch (e: ChainMismatch) { badChain = true }
+                try {
+                    serverTip = net().tipHeight()
+                    chain.extendTo(maxOf(minOf(serverTip, top), chain.tip()), fetch)
+                } catch (e: ChainMismatch) { badChain = true }
             }
-            for ((txid, b) in blocks) {
+            // Stará období se stahují po 2016 hlavičkách. Server by vymyšlenými platbami ve stovkách různých období
+            // mohl vynutit stahování stovek MB při každé synchronizaci – proto strop na jedno ověření a paměť neúspěchů.
+            var budget = MAX_OLD_DOWNLOADS
+            val failedChunks = HashSet<Int>()
+            for ((txid, b) in blocks.entries.sortedBy { it.value.first }.map { it.key to it.value }) {
                 val (height, hash) = b
-                if (height > chain.tip() && height >= chain.baseHeight) { if (badChain) out[txid] = false; continue }
+                if (!sane(height)) { out[txid] = false; continue }
+                if (height < chain.baseHeight) {
+                    val chunk = height / HeaderMath.CHUNK
+                    if (chunk in failedChunks) { out[txid] = false; continue }
+                    if (!chain.knownOld(height)) { if (budget <= 0) continue; budget-- }
+                    try { out[txid] = chain.hashAt(height, fetch) == hash }
+                    catch (e: ChainMismatch) { failedChunks += chunk; out[txid] = false }
+                    catch (e: Exception) { /* síť – zůstane neověřeno */ }
+                    continue
+                }
+                if (height > chain.tip() && height >= chain.baseHeight) {
+                    // Server tvrdí potvrzení ve výšce, kterou sám nemá, nebo jeho řetěz neprošel ověřením.
+                    if (badChain || height > serverTip) out[txid] = false
+                    continue
+                }
                 try { out[txid] = chain.hashAt(height, fetch) == hash }
                 catch (e: ChainMismatch) { out[txid] = false }
                 catch (e: Exception) { /* síť – zůstane neověřeno */ }

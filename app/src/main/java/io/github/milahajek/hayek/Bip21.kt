@@ -31,7 +31,9 @@ fun parsePaymentQr(raw: String): PaymentRequest? {
         val value = urlDecode(pair.substringAfter("=", ""))
         when (key) {
             "amount" -> amountSat = btcToSat(value)
-            "label", "message" -> if (label == null && value.isNotBlank()) label = value
+            // Popis píše ten, kdo QR kód vyrobil: zobrazí se jen jako jeden krátký řádek bez odkazů,
+            // aby se nedal vydávat za text aplikace (např. podvržené „Komu: …“ na dalším řádku).
+            "label", "message" -> if (label == null && value.isNotBlank()) label = untrusted(value, 80).ifBlank { null }
             // Povinné neznámé parametry (req-…) neumíme splnit – takovou žádost odmítneme.
             else -> if (key.startsWith("req-")) return null
         }

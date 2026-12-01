@@ -25,6 +25,10 @@ Aplikace nemá žádnou analytiku, reklamy ani telemetrii a komunikuje jen se se
 - **Potvrzené platby si peněženka ověřuje sama** (od verze 1.23.0): blok s platbou musí navazovat na kontrolní body zabudované v aplikaci a novější bloky musí mít odvedenou práci (proof-of-work) na obtížnosti, kterou si aplikace sama přepočítává. Server tak nemůže ukázat „potvrzenou“ platbu v bloku, který neexistuje. Dál serveru věří u nepotvrzených plateb, odhadu poplatků a v upozorněních na pozadí; server také může platbu zatajit. Proto: vlastní uzel přes `ssl://`.
 - Experimentální software bez profesionálního auditu. Nezávislá analýza (prosinec 2026) nenašla kritickou ani vysokou chybu; její nálezy střední a nízké závažnosti řeší verze 1.21.0 a další.
 
+## Testy proti zlému serveru
+
+Součástí testů je falešný Electrum server (`FakeElectrum`), proti kterému běží skutečná knihovna BDK. Testy `ServerAttackTest` hrají útočníka: vymyšlená potvrzená platba v blocích bez práce, jiný řetěz pro peněženku a jiný pro ověřování, falešný důkaz ve skutečném bloku, zadržené hlavičky, nesmyslné výšky, přemrštěné poplatky, podstrčené nepotvrzené platby, podvodné texty v chybách serveru a zahlcení odpověďmi. Spouští se s každým sestavením (`./gradlew testDebugUnitTest`).
+
 ## Požadavky
 
 - Android 11 nebo novější, nastavený zámek obrazovky (PIN / otisk).

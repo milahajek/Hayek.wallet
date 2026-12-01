@@ -143,7 +143,7 @@ fun readNetworkStats(c: ElectrumClient, fees: FeeEstimates? = null): NetworkStat
     val fast = fees?.fast ?: maxOf(est(2) ?: normal, normal)
     val relay = runCatching { c.relayFee() * 100_000_000 / 1000 }.getOrDefault(1.0)
     return NetworkStats(
-        System.currentTimeMillis(), features.serverVersion, features.protocolMax, features.pruning,
+        System.currentTimeMillis(), untrusted(features.serverVersion, 40), untrusted(features.protocolMax, 12), features.pruning,
         latency, h, recent, day, epoch, tip.header.bits.toLong() and 0xffffffffL, fast, normal, slow, relay,
     )
 }

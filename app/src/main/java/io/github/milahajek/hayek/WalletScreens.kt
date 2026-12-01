@@ -95,6 +95,13 @@ fun HomeScreen(vm: WalletViewModel, act: FragmentActivity) {
                             Modifier.padding(14.dp), fontSize = 14.sp, color = MaterialTheme.colorScheme.onErrorContainer)
                     }
                 }
+                else if (vm.proofDone && (vm.state?.txs.orEmpty()).any { it.confirmed && it.deltaSat > 0 && it.txid !in vm.chainProof }) item {
+                    GlassCard(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                        Text(L("⚠ U některých příchozích plateb se nepodařilo ověřit potvrzení proti řetězu bloků. Dokud se neověří, berte je jako nepotvrzené. Zkuste obnovit (stáhnout dolů).",
+                            "⚠ For some incoming payments the confirmation couldn't be verified against the block chain. Until verified, treat them as unconfirmed. Try refreshing (pull down)."),
+                            Modifier.padding(14.dp), fontSize = 13.sp, color = HayekOrange)
+                    }
+                }
                 if (vm.watchOnly) item {
                     Text(
                         L("Jen sledování: telefon nemá soukromé klíče. Platby připraví a podepíšete je hardwarovou peněženkou (Coldcard přes NFC nebo kartu).", "Watch-only: the phone holds no private keys. It prepares payments and you sign them with a hardware wallet (Coldcard via NFC or memory card)."),
@@ -346,7 +353,7 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
             val inputTags = remember(p, vm.tagsVersion) { vm.inputTags(p) }
             var mixAck by remember(p) { mutableStateOf(false) }
             // Vysoký poplatek (může ho nadiktovat i server odhadem) – nestačí červený text, musí se odkliknout.
-            val highFee = p.feeSat > p.amountSat / 10 || p.feeSat > 100_000 || p.feeRate > 100
+            val highFee = p.highFee
             var feeAck by remember(p) { mutableStateOf(false) }
             GlassCard(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                 Column(Modifier.padding(16.dp)) {

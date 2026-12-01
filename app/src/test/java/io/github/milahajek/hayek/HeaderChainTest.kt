@@ -161,4 +161,21 @@ class HeaderChainTest {
         val res = ChainVerifier.verify(c, mapOf("tx-ok" to (2016 + 4 to real), "tx-fake" to (2016 + 5 to "cd".repeat(32)))) { error("síť není potřeba") }
         assertEquals(mapOf("tx-ok" to true, "tx-fake" to false), res)
     }
+
+    @Test fun damagedStoredFileRecovers() {
+        val w = World(); w.mine(20)
+        val dir = tmp.newFolder()
+        HeaderChain(dir, w.cp, easy).extendTo(2016 + 14, w.fetch)
+        val f = java.io.File(dir, "headers.bin")
+        // nedopsaná hlavička na konci
+        f.appendBytes(ByteArray(37) { 1 })
+        val c = HeaderChain(dir, w.cp, easy)
+        assertEquals(2016 + 14, c.tip())
+        // poškozený obsah uprostřed (poslední uložené hlavičky nesedí) → začne znovu od kontrolního bodu
+        val bytes = f.readBytes(); for (i in 0 until 80 * 15) bytes[i] = (bytes[i] + 1).toByte(); f.writeBytes(bytes)
+        val c2 = HeaderChain(dir, w.cp, easy)
+        c2.extendTo(2016 + 19, w.fetch)
+        assertEquals(w.tipHash(), c2.hashAt(2016 + 19, w.fetch))
+        assertEquals(HeaderMath.hash(w.fresh[3]), c2.hashAt(2016 + 3, w.fetch))
+    }
 }

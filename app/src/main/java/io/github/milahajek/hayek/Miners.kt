@@ -92,9 +92,11 @@ object MinerMath {
         val best = listOf("bestSessionDiff", "bestDiff").firstNotNullOfOrNull { k -> o.opt(k)?.let { parseDiff(it) }?.takeIf { it > 0 } } ?: 0.0
         return MinerStats(
             host = host, online = true,
-            name = o.optString("hostname").ifBlank { host },
-            model = o.optString("deviceModel").ifBlank { o.optString("ASICModel") },
-            hashrateGh = d("hashRate", "hashRate_1m", "hashRate_10m") ?: 0.0,
+            // Jméno a model posílá zařízení v síti – zobrazí se jen krátce a bez odkazů.
+            name = untrusted(o.optString("hostname"), 32).ifBlank { host },
+            model = untrusted(o.optString("deviceModel").ifBlank { o.optString("ASICModel") }, 32),
+            // Čísla posílá zařízení v síti: nesmysly (nekonečno, záporné, obří) se oříznou, ať nerozbijí výpočty.
+            hashrateGh = (d("hashRate", "hashRate_1m", "hashRate_10m") ?: 0.0).takeIf { it.isFinite() }?.coerceIn(0.0, 1e9) ?: 0.0,
             tempC = d("temp", "asicTemp", "chipTemp")?.takeIf { it > 0 },
             powerW = d("power")?.takeIf { it > 0 },
             accepted = o.optLong("sharesAccepted"),
@@ -112,7 +114,7 @@ object MinerMath {
         val gh = first("MHS 1m", "MHS 5m", "MHS 5s", "MHS av")?.let { it / 1000 } ?: first("GHS 5s", "GHS av", "GHS 30m") ?: 0.0
         return MinerStats(
             host = host, online = true, name = if (s.has("MHS 1m") || s.has("MHS av")) "Avalon" else "cgminer", model = "cgminer",
-            hashrateGh = gh,
+            hashrateGh = gh.takeIf { it.isFinite() }?.coerceIn(0.0, 1e9) ?: 0.0,
             accepted = s.optLong("Accepted"), rejected = s.optLong("Rejected"),
             bestDiff = parseDiff(s.opt("Best Share")),
             uptimeSec = if (s.has("Elapsed")) s.optLong("Elapsed") else null,

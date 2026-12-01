@@ -747,8 +747,11 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
                 L("Pokud jste na uzlu certifikát sami změnili (reinstalace, aktualizace Fulcrumu/RaspiBlitzu), můžete v ⚙ Nastavení zvolit „Zapomenout certifikát“. Jinak se nepřipojujte.\n\n", "If you changed the certificate on the node yourself (reinstall, Fulcrum/RaspiBlitz update), choose „Forget certificate“ in ⚙ Settings. Otherwise don't connect.\n\n") +
                 L("Uložený:\n${e.expected}\n\nNový:\n${e.actual}", "Saved:\n${e.expected}\n\nNew:\n${e.actual}")
         }
-        val m = e.message.orEmpty()
+        val raw = e.message.orEmpty()
         val cls = e::class.simpleName.orEmpty()
+        // Výjimky z knihovny BDK nesou text, který poslal server – ten se nikdy nezobrazí jako text aplikace.
+        val fromServer = e::class.qualifiedName.orEmpty().contains("Electrum")
+        val m = if (fromServer) untrusted(raw) else raw
         val tcpOnTls = serverUrl.trim().startsWith("tcp://") && m.contains("unexpected EOF", true)
         return when {
             tcpOnTls -> L("Spojení se hned přerušilo. Nejspíš jste zadali tcp:// na šifrovaný port.\n\n", "The connection dropped immediately. You probably entered tcp:// for an encrypted port.\n\n") +
@@ -757,13 +760,13 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             m == NO_SERVER -> L("Peněženka ještě neví, kam se připojit.\n\nV ⚙ Nastavení zadejte adresu svého Electrum serveru (Fulcrum nebo ElectRS), např. ssl://192.168.0.10:50002 – nebo tam zvolte veřejný server, pokud vlastní uzel nemáte.", "The wallet doesn't know where to connect yet.\n\nIn ⚙ Settings enter your Electrum server address (Fulcrum or ElectRS), e.g. ssl://192.168.0.10:50002 – or choose a public server there if you don't have your own node.")
             m.contains("Insufficient funds", true) -> L("Nedostatek prostředků (včetně poplatku).", "Insufficient funds (including the fee).")
             m.contains("dust", true) -> L("Částka je příliš malá (pod limitem sítě).", "The amount is too small (below the network limit).")
-            cls.contains("Electrum") || m.contains("connection", true) || m.contains("timed out", true) ||
+            fromServer || m.contains("connection", true) || m.contains("timed out", true) ||
                 m.contains("refused", true) || m.contains("unreachable", true) || m.isBlank() ->
                 L("Nepodařilo se spojit s vaším uzlem ($serverUrl).\n\n", "Couldn't connect to your node ($serverUrl).\n\n") +
                     L("• Je telefon ve stejné Wi-Fi síti jako uzel (nebo připojený přes VPN domů)?\n", "• Is the phone on the same Wi-Fi as the node (or connected home via VPN)?\n") +
                     L("• Běží na RaspiBlitzu Electrum server (Electrs/Fulcrum)?\n\n", "• Is the Electrum server (Electrs/Fulcrum) running on RaspiBlitz?\n\n") +
                     "Detail: ${if (m.isBlank()) cls else m}"
-            else -> m.ifBlank { cls }
+            else -> if (fromServer && raw.isNotBlank()) serverSays(raw) else m.ifBlank { cls }
         }
     }
 
@@ -973,19 +976,22 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- Vlastní ověření bloků (proof-of-work) ----------
     /** txid → true (blok s platbou patří do skutečného řetězu bloků) / false (neodpovídá). Chybí = zatím neověřeno. */
     var chainProof by mutableStateOf<Map<String, Boolean>>(emptyMap())
+    /** Ověřování pro zobrazenou peněženku doběhlo (ať už úspěšně, nebo ne). Dokud ne, ukazuje se „ověřuji“. */
+    var proofDone by mutableStateOf(false)
     private var proofJob: kotlinx.coroutines.Job? = null
     private fun verifyChain() {
         val c = core ?: return
         val wid = activeId
         proofJob?.cancel()
+        proofDone = false
         proofJob = viewModelScope.launch {
             val res = runCatching {
                 withContext(Dispatchers.IO) {
                     val blocks = lock.withLock { c.confirmedBlocks() }
                     ChainVerifier.verify(ChainVerifier.chain(java.io.File(getApplication<Application>().filesDir, "chain")), blocks) { c.openRaw() }
                 }
-            }.getOrNull() ?: return@launch
-            if (activeId == wid && core === c) chainProof = res
+            }.getOrNull() ?: emptyMap()
+            if (activeId == wid && core === c) { chainProof = res; proofDone = true }
         }
     }
 
@@ -1168,7 +1174,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         coins = emptyList(); selected = emptySet()
         state = null
         hideSeed(); checkSeedTemp = null; sealPending = false
-        proofJob?.cancel(); chainProof = emptyMap()
+        proofJob?.cancel(); chainProof = emptyMap(); proofDone = false
         prepared = null
         // Nic citlivého nesmí zůstat vidět nad zámkem ani se po odemčení vrátit.
         message = null; txDetail = null; bumpPrepared = null; rolls = ""; fingerprintCheck = null; pinNotice = null

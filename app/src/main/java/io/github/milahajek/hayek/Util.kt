@@ -63,3 +63,20 @@ fun paste(ctx: Context): String? {
     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     return cm.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString()
 }
+
+/**
+ * Text, který přišel zvenku (chybová hláška serveru, jméno zařízení v síti). Zlý server by do něj mohl napsat
+ * cokoli – třeba „peněženku opravíte zadáním slov na adrese …“. Proto: jeden řádek, bez řídicích znaků,
+ * bez odkazů a krátce.
+ */
+fun untrusted(text: String?, max: Int = 160): String {
+    val oneLine = text.orEmpty().map { if (it.isISOControl() || it == '\u2028' || it == '\u2029') ' ' else it }.joinToString("")
+    val noLinks = oneLine
+        .replace(Regex("""\S+://\S+"""), "[…]")
+        .replace(Regex("""(?i)\b(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:[a-z]{2,10})(?:/\S*)?"""), "[…]")
+    return noLinks.replace(Regex("\\s+"), " ").trim().let { if (it.length > max) it.take(max) + "…" else it }
+}
+
+/** Hláška serveru uvozená varováním, aby ji nešlo splést s textem aplikace. */
+fun serverSays(text: String?): String =
+    L("Hlášení serveru (není od aplikace – nikdy podle něj nikam nezadávejte svá slova): ", "Message from the server (not from the app – never enter your words anywhere because of it): ") + "„" + untrusted(text) + "“"

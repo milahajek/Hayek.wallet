@@ -27,7 +27,7 @@ class ElectrumRaw private constructor(private val socket: Socket) : Closeable {
         out.write((JSONObject().put("id", my).put("method", method).put("params", JSONArray(params.toList())).toString() + "\n").toByteArray())
         out.flush()
         while (true) {
-            val line = inp.readLine() ?: throw java.io.IOException("spojení se serverem skončilo")
+            val line = readLineBounded()
             val o = JSONObject(line)
             if (o.optInt("id", -1) != my) continue   // oznámení od serveru přeskočit
             if (o.has("error") && !o.isNull("error")) throw java.io.IOException("server: " + o.get("error").toString().take(200))
@@ -35,11 +35,25 @@ class ElectrumRaw private constructor(private val socket: Socket) : Closeable {
         }
     }
 
+    /** Řádek odpovědi s horní mezí délky – server nesmí zahltit paměť telefonu nekonečnou odpovědí. */
+    private fun readLineBounded(): String {
+        val sb = StringBuilder()
+        while (true) {
+            val ch = inp.read()
+            if (ch < 0) { if (sb.isEmpty()) throw java.io.IOException("spojení se serverem skončilo"); break }
+            if (ch == '\n'.code) break
+            if (sb.length >= MAX_LINE) throw java.io.IOException("odpověď serveru je příliš dlouhá")
+            sb.append(ch.toChar())
+        }
+        return sb.toString()
+    }
+
     /** Výška posledního bloku podle serveru (jen údaj, kam až stahovat – ověřuje se až řetěz hlaviček). */
-    fun tipHeight(): Int = (call("blockchain.headers.subscribe") as JSONObject).getInt("height")
+    fun tipHeight(): Int = (call("blockchain.headers.subscribe") as JSONObject).getInt("height").also { require(it in 0..100_000_000) { "height" } }
 
     /** [count] hlaviček od výšky [start], surově po 80 bajtech. */
     fun headers(start: Int, count: Int): ByteArray {
+        require(start >= 0 && count in 1..2016)
         val r = call("blockchain.block.headers", start, count) as JSONObject
         val hex = if (r.has("hex")) r.getString("hex")
             else r.optJSONArray("headers")?.let { a -> (0 until a.length()).joinToString("") { a.getString(it) } } ?: ""
@@ -50,6 +64,9 @@ class ElectrumRaw private constructor(private val socket: Socket) : Closeable {
     override fun close() { runCatching { socket.close() } }
 
     companion object {
+        /** 2016 hlaviček po 160 hex znacích + rezerva na obal. */
+        private const val MAX_LINE = 2016 * 160 + 8192
+
         fun open(url: String, pins: PinStore): ElectrumRaw {
             if (url.isBlank()) throw IllegalStateException(NO_SERVER)
             val addr = ServerAddr.parse(url)

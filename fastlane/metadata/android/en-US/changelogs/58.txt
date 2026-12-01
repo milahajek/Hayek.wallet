@@ -1,0 +1,5 @@
+More defence against a malicious server (found by our own attack tests):
+• If the server prevents block verification, the payment is explicitly marked "confirmation could not be verified".
+• Server error texts are shown short, without links and with a warning.
+• A QR or Lightning invoice description can't imitate app text.
+• Server fee estimates capped at 500 sat/vB; protection against data flooding.

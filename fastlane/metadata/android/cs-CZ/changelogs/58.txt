@@ -1,0 +1,5 @@
+Další obrana proti zlému serveru (nalezeno vlastními útočnými testy):
+• Když server ověření bloku znemožní, platba se výslovně označí „potvrzení se nepodařilo ověřit“.
+• Chybové texty serveru se zobrazují jen krátce, bez odkazů a s varováním.
+• Popis z QR kódu a Lightning faktury nemůže napodobit text aplikace.
+• Odhad poplatku ze serveru nejvýš 500 sat/vB; ochrana proti zahlcení daty.

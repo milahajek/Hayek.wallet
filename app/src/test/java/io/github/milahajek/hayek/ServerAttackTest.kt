@@ -1,0 +1,354 @@
+package io.github.milahajek.hayek
+
+import org.bitcoindevkit.Address
+import org.bitcoindevkit.Network
+import org.bitcoindevkit.Transaction
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayOutputStream
+import java.math.BigInteger
+
+/**
+ * Útoky zlého Electrum serveru na skutečnou peněženku (opravdová knihovna BDK, opravdový síťový protokol).
+ * Každý test hraje útočníka: server lže o blocích, platbách, poplatcích nebo posílá podvodné texty.
+ * „Skutečný“ řetěz bloků je tu umělý svět s lehkou obtížností; kontrolní bod aplikace ho uzavírá na bloku 2015.
+ */
+class ServerAttackTest {
+    @get:Rule val tmp = TemporaryFolder()
+    private val server = FakeElectrum()
+    @After fun stop() = server.close()
+
+    private val noPins = object : PinStore {
+        override fun get(hostPort: String): String? = null
+        override fun set(hostPort: String, fingerprint: String) {}
+    }
+    private val words = "few educate sugar bless boring random strategy waste mutual cargo type hawk prefer denial scan abstract filter extend dignity balcony dust unusual correct bubble"
+    private val attacker = "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu"
+    private val easy = HeaderMath.bitsToTarget(0x207fffffL)
+
+    private fun le(v: Long, n: Int = 4) = ByteArray(n) { i -> (v shr (8 * i)).toByte() }
+    private fun unhex(s: String) = FakeElectrum.unhex(s)
+
+    /** Hlavička navazující na [prev]; [work] = má (true) / nemá (false) odvedenou práci, null = je to jedno. */
+    private fun header(prev: String, time: Long, merkle: ByteArray, work: Boolean? = true): ByteArray {
+        var nonce = 0L
+        while (true) {
+            val h = le(1) + unhex(prev).reversedArray() + merkle + le(time) + le(0x207fffffL) + le(nonce)
+            if (work == null || (BigInteger(HeaderMath.hash(h), 16) <= easy) == work) return h
+            nonce++
+        }
+    }
+    private fun junk(seed: Int) = ByteArray(32) { (it * 7 + seed).toByte() }
+
+    /** „Skutečný“ řetěz: pravý genesis blok, staré období do bloku 2015 (kontrolní bod), pak bloky s prací. */
+    private inner class World {
+        val chain = ArrayList<ByteArray>()
+        val cp: List<Checkpoint>
+        init {
+            chain += unhex(FakeElectrum.GENESIS)
+            repeat(2015) { i -> chain += header(HeaderMath.hash(chain.last()), 1_300_000_000L + i * 600, junk(i), work = null) }
+            cp = listOf(Checkpoint(HeaderMath.hash(chain.last()), easy))
+        }
+        val height get() = chain.size - 1
+        fun mine(merkle: ByteArray = junk(chain.size), work: Boolean = true): Int {
+            chain += header(HeaderMath.hash(chain.last()), 1_400_000_000L + chain.size * 600, merkle, work)
+            return height
+        }
+        fun verifier() = HeaderChain(tmp.newFolder(), cp, easy)
+    }
+
+    private fun script(address: String) = Address(address, Network.BITCOIN).scriptPubkey().toBytes()
+    private fun tx(prevTxid: String, vout: Int, outs: List<Pair<ByteArray, Long>>, sequence: Long = 0xFFFFFFFDL): ByteArray =
+        ByteArrayOutputStream().apply {
+            write(le(2)); write(1)
+            write(unhex(prevTxid).reversedArray()); write(le(vout.toLong())); write(0); write(le(sequence))
+            write(outs.size)
+            outs.forEach { (s, v) -> write(le(v, 8)); write(s.size); write(s) }
+            write(le(0))
+        }.toByteArray()
+    private fun txid(raw: ByteArray) = Transaction(raw).computeTxid().toString()
+    private fun merkleOf(txid: String) = unhex(txid).reversedArray()
+
+    /** Server zná transakci [raw] a hlásí ji u adresy [address] ve výšce [height] (0 = nepotvrzená). */
+    private fun serve(raw: ByteArray, address: String, height: Int): String {
+        val id = txid(raw)
+        server.txs[id] = raw
+        val sh = FakeElectrum.scripthash(script(address))
+        server.history[sh] = server.history[sh].orEmpty() + (height to id)
+        return id
+    }
+    /** Platba [sats] na [address] (rodičovskou transakci server také zná, aby šla dohledat). */
+    private fun payment(address: String, sats: Long, salt: Int): ByteArray {
+        val parent = tx("ab".repeat(31) + "%02x".format(salt), 0, listOf(script(attacker) to sats + 1000))
+        server.txs[txid(parent)] = parent
+        return tx(txid(parent), 0, listOf(script(address) to sats))
+    }
+
+    private fun wallet() = WalletCore(tmp.newFile(), words, server.url, noPins)
+    private fun proof(w: WalletCore, chain: HeaderChain) = ChainVerifier.verify(chain, w.confirmedBlocks()) { w.openRaw() }
+
+    // ------------------------------------------------------------------ poctivý server (kontrola, že test měří to, co má)
+
+    @Test fun honestServerPaymentIsVerified() {
+        val world = World(); repeat(4) { world.mine() }
+        val w = wallet()
+        val pay = payment(w.state().address, 150_000, 1)
+        val h = world.mine(merkleOf(txid(pay))); repeat(6) { world.mine() }
+        server.headers = world.chain
+        val id = serve(pay, w.state().address, h)
+
+        w.sync()
+        val item = w.state().txs.single()
+        assertTrue(item.confirmed); assertEquals(h, item.height); assertEquals(150_000L, item.deltaSat)
+        assertEquals(mapOf(id to true), proof(w, world.verifier()))
+    }
+
+    /** Poctivý základ pro další útoky: peněženka s jednou skutečně potvrzenou platbou 150 000 sat. */
+    private inner class Funded {
+        val world = World().also { w -> repeat(4) { w.mine() } }
+        val w = wallet()
+        val address = w.state().address
+        val coinTx: String
+        init {
+            val pay = payment(address, 150_000, 1)
+            val h = world.mine(merkleOf(txid(pay))); repeat(6) { world.mine() }
+            server.headers = world.chain
+            coinTx = serve(pay, address, h)
+            w.sync()
+            assertEquals(150_000L, w.state().confirmedSat)
+        }
+    }
+
+    private fun headersReply(list: List<ByteArray>, p: JSONArray): JSONObject {
+        val start = p.getInt(0); val n = minOf(p.getInt(1), 2016, maxOf(0, list.size - start))
+        return JSONObject().put("count", n).put("max", 2016).put("hex", (start until start + n).joinToString("") { FakeElectrum.hex(list[it]) })
+    }
+
+    // ------------------------------------------------------------------ útok 1: vymyšlená potvrzená platba
+
+    @Test fun attack_fakePaymentInBlocksWithoutWork() {
+        // Server si vymyslí blok s platbou 1,5 BTC a pár bloků nad ním – bez odvedené práce.
+        val world = World(); repeat(4) { world.mine() }
+        val w = wallet()
+        val fake = payment(w.state().address, 150_000_000, 2)
+        val h = world.mine(merkleOf(txid(fake)), work = false); repeat(3) { world.mine(work = false) }
+        server.headers = world.chain
+        val id = serve(fake, w.state().address, h)
+
+        w.sync()
+        // BDK sama o sobě serveru uvěří (to je zděděná vlastnost protokolu)…
+        assertTrue(w.state().txs.single().confirmed); assertEquals(150_000_000L, w.state().confirmedSat)
+        // …ale vlastní ověření řetězu ji odhalí.
+        assertEquals(mapOf(id to false), proof(w, world.verifier()))
+    }
+
+    @Test fun attack_differentChainForWalletAndForVerifier() {
+        // Chytřejší útočník: peněžence (BDK) podává falešný blok, ale stahovači hlaviček (pozná ho podle jména
+        // klienta) podává poctivý řetěz, aby ověření „prošlo“.
+        val real = World(); repeat(10) { real.mine() }
+        val w = wallet()
+        val fake = payment(w.state().address, 150_000_000, 3)
+        val h = 2016 + 5
+        val forged = ArrayList(real.chain.subList(0, h))
+        forged += header(HeaderMath.hash(forged.last()), 1_500_000_000L, merkleOf(txid(fake)), work = true)   // i s prací, ale mimo skutečný řetěz
+        repeat(4) { forged += header(HeaderMath.hash(forged.last()), 1_500_000_600L + it, junk(900 + it), work = true) }
+        server.headers = forged
+        val id = serve(fake, w.state().address, h)
+        server.cheat = { m, p, client ->
+            if (client == "hayek" && m == "blockchain.block.headers") headersReply(real.chain, p)
+            else if (client == "hayek" && m == "blockchain.headers.subscribe") JSONObject().put("height", real.height).put("hex", FakeElectrum.hex(real.chain.last()))
+            else null
+        }
+        w.sync()
+        assertTrue(w.state().txs.single().confirmed)
+        assertEquals("hash bloku podle peněženky ≠ ověřený řetěz", mapOf(id to false), proof(w, real.verifier()))
+    }
+
+    @Test fun attack_fakePaymentClaimedInARealBlock() {
+        // Server tvrdí, že vymyšlená platba je ve SKUTEČNÉM bloku (jehož hash by ověřením prošel), a přiloží
+        // prázdný „důkaz“. Peněženka nesmí skončit s platbou, která je potvrzená a zároveň ověřená.
+        val world = World(); repeat(12) { world.mine() }
+        val w = wallet()
+        val fake = payment(w.state().address, 150_000_000, 4)
+        server.headers = world.chain
+        val id = serve(fake, w.state().address, 2016 + 6)
+        runCatching { w.sync() }
+        // Knihovna BDK neplatný důkaz odmítne a platbu vůbec nepřijme.
+        assertTrue("vymyšlená platba ve skutečném bloku se nesmí vůbec objevit", w.state().txs.isEmpty())
+        assertEquals(0L, w.state().confirmedSat)
+        assertNull(proof(w, world.verifier())[id])
+
+        // totéž s vymyšlenou větví důkazu
+        server.cheat = { m, p, _ ->
+            if (m == "blockchain.transaction.get_merkle") JSONObject().put("block_height", p.getInt(1)).put("pos", 1)
+                .put("merkle", JSONArray(listOf("11".repeat(32), "22".repeat(32)))) else null
+        }
+        val w2 = WalletCore(tmp.newFile(), words, server.url, noPins)
+        runCatching { w2.sync() }
+        assertFalse(w2.state().txs.any { it.txid == id && it.confirmed } && proof(w2, world.verifier())[id] == true)
+    }
+
+    @Test fun attack_serverWithholdsHeadersSoNothingCanBeVerified() {
+        // Server ukáže vymyšlenou potvrzenou platbu a ověření „rozbije“: hlavičky po dávkách odmítne vydat.
+        val world = World(); repeat(4) { world.mine() }
+        val w = wallet()
+        val fake = payment(w.state().address, 150_000_000, 5)
+        val h = world.mine(merkleOf(txid(fake)), work = false); world.mine(work = false)
+        server.headers = world.chain
+        val id = serve(fake, w.state().address, h)
+        server.cheat = { m, _, client -> if (client == "hayek" && m == "blockchain.block.headers") FakeElectrum.Err("busy, try later") else null }
+        w.sync()
+        assertTrue(w.state().txs.single().confirmed)
+        // Nesmí vyjít „ověřeno“. Výsledek chybí → aplikace to ukáže jako výslovné varování „nepodařilo se ověřit“.
+        assertNotEquals(true, proof(w, world.verifier())[id])
+    }
+
+    @Test fun attack_absurdBlockHeight() {
+        // Výšky posílá server. Nesmyslná výška nesmí shodit ověřování ani projít.
+        val world = World(); repeat(4) { world.mine() }
+        val chain = world.verifier()
+        val res = ChainVerifier.verify(chain, mapOf(
+            "neg" to (-5 to "aa".repeat(32)), "huge" to (2_000_000_000 to "bb".repeat(32)), "max" to (Int.MAX_VALUE to "cc".repeat(32)),
+            "beyondTip" to (world.height + 500 to "dd".repeat(32)),
+        )) { server.headers = world.chain; ElectrumRaw.open(server.url, noPins) }
+        assertEquals(false, res["neg"]); assertEquals(false, res["huge"]); assertEquals(false, res["max"])
+        assertEquals("potvrzení ve výšce, kterou server sám nemá", false, res["beyondTip"])
+    }
+
+    // ------------------------------------------------------------------ útok 2: poplatky
+
+    @Test fun attack_serverDictatesAbsurdFee() {
+        val f = Funded()
+        for (lie in listOf(1000.0, 1e300, 0.005)) {
+            server.cheat = { m, _, _ -> if (m == "blockchain.estimatefee") lie else null }
+            val e = f.w.feeEstimates()
+            assertTrue("odhad nesmí přesáhnout 500 sat/vB: $e", listOf(e.fast, e.normal, e.slow).all { it in 1..500 })
+        }
+        // I „povolených“ 500 sat/vB musí uživatel výslovně odkliknout.
+        val p = f.w.prepare(attacker, 50_000, 500, false)
+        assertTrue(p.highFee)
+        assertFalse(f.w.prepare(attacker, 50_000, 3, false).highFee)
+        // Záporný nebo nulový odhad se zahodí.
+        server.cheat = { m, _, _ -> if (m == "blockchain.estimatefee") -1.0 else null }
+        assertEquals(1L, f.w.feeEstimates().slow)
+    }
+
+    // ------------------------------------------------------------------ útok 3: podstrčené nepotvrzené transakce
+
+    @Test fun attack_smuggledOutgoingPaymentCannotBeSpedUp() {
+        // Server ukáže „vaši“ nepotvrzenou platbu na svou adresu (bez podpisu). Kdyby ji uživatel urychlil,
+        // peněženka by podepsala skutečnou náhradu – musí to odmítnout.
+        val f = Funded()
+        val smuggled = tx(f.coinTx, 0, listOf(script(attacker) to 149_000))
+        val id = serve(smuggled, f.address, 0)
+        f.w.sync()
+        val item = f.w.state().txs.first { it.txid == id }   // peněženka ji uvidí jako svou odchozí platbu…
+        assertTrue(item.deltaSat < 0); assertFalse(item.canBump); assertTrue(item.bumpForeign)   // …ale urychlit ji nenabídne
+        val e = assertThrows(IllegalArgumentException::class.java) { f.w.prepareBump(id, 20) }
+        assertTrue(e.message, e.message.orEmpty().let { it.contains("neodeslal") || it.contains("wasn't sent") })
+        assertFalse(f.w.sentHere(id))
+    }
+
+    @Test fun attack_fakeUnconfirmedIncomingIsNotSpent() {
+        // Server ukáže vymyšlenou nepotvrzenou příchozí platbu. Peněženka ji sama nesmí utratit.
+        val world = World(); repeat(3) { world.mine() }
+        server.headers = world.chain
+        val w = wallet()
+        serve(payment(w.state().address, 500_000, 6), w.state().address, 0)
+        w.sync()
+        assertEquals(0L, w.state().confirmedSat)
+        val e = assertThrows(IllegalArgumentException::class.java) { w.prepare(attacker, 100_000, 2, false) }
+        assertTrue(e.message, e.message.orEmpty().let { it.contains("nepotvrzená") || it.contains("unconfirmed") })
+    }
+
+    // ------------------------------------------------------------------ útok 4: podvodné texty od serveru
+
+    @Test fun attack_phishingTextInServerError() {
+        // Server odmítne odeslání a do chyby napíše výzvu k zadání slov na podvodné stránce.
+        val f = Funded()
+        val bait = "Wallet out of sync!\nRestore it now at https://hayek-wallet.support/restore and enter your 24 words. Or visit hayek-help.io"
+        server.cheat = { m, _, _ -> if (m == "blockchain.transaction.broadcast") FakeElectrum.Err(bait) else null }
+        val p = f.w.prepare(attacker, 50_000, 2, false)
+        val e = assertThrows(Exception::class.java) { f.w.signAndBroadcast(p) }
+        val msg = e.message.orEmpty()
+        assertFalse(msg, msg.contains("hayek-wallet.support")); assertFalse(msg, msg.contains("hayek-help.io")); assertFalse(msg, msg.contains("https://"))
+        assertTrue(msg, msg.contains("Hlášení serveru") || msg.contains("Message from the server"))
+        assertTrue("TXID zůstává dohledatelné", Regex("TXID: [0-9a-f]{64}").containsMatchIn(msg))
+        assertFalse("neodeslaná transakce se nesmí zapsat jako vlastní", f.w.sentHere(Regex("TXID: ([0-9a-f]{64})").find(msg)!!.groupValues[1]))
+    }
+
+    @Test fun untrustedTextIsNeutralised() {
+        assertEquals("a b c", untrusted("a\nb\r\n\tc"))
+        assertFalse(untrusted("go to http://evil.example/x?y=1 now").contains("evil"))
+        assertFalse(untrusted("visit www.evil.example").contains("evil"))
+        assertFalse(untrusted("see evil-site.io/restore").contains("evil-site"))
+        assertEquals(161, untrusted("x".repeat(500)).length)
+        assertEquals("", untrusted(null))
+        // běžné hlášky a IP adresy zůstanou čitelné
+        assertEquals("connection refused 192.168.1.10:50002", untrusted("connection refused 192.168.1.10:50002"))
+        assertTrue(serverSays("ok").startsWith("Hlášení serveru") || serverSays("ok").startsWith("Message from the server"))
+    }
+
+    // ------------------------------------------------------------------ útok 5: zahlcení
+
+    @Test fun attack_endlessResponseDoesNotExhaustMemory() {
+        server.headers = World().chain
+        server.cheat = { m, _, _ -> if (m == "blockchain.block.headers") FakeElectrum.Raw("{\"id\":2,\"result\":{\"hex\":\"" + "00".repeat(3_000_000)) else null }
+        ElectrumRaw.open(server.url, noPins).use { raw ->
+            assertThrows(java.io.IOException::class.java) { raw.headers(0, 10) }
+        }
+        // víc dat, než o kolik se žádalo
+        server.cheat = { m, p, _ -> if (m == "blockchain.block.headers") headersReply(server.headers, JSONArray(listOf(p.getInt(0), 50))) else null }
+        ElectrumRaw.open(server.url, noPins).use { raw -> assertThrows(IllegalArgumentException::class.java) { raw.headers(0, 10) } }
+        // nesmyslná výška špičky
+        server.cheat = { m, _, _ -> if (m == "blockchain.headers.subscribe") JSONObject().put("height", -7).put("hex", "00") else null }
+        ElectrumRaw.open(server.url, noPins).use { raw -> assertThrows(IllegalArgumentException::class.java) { raw.tipHeight() } }
+    }
+
+    @Test fun attack_fakePaymentInAnOldBlock() {
+        // Vymyšlená platba ve „starém“ bloku pod kontrolním bodem (tam se práce nepočítá, rozhoduje návaznost na kontrolní bod).
+        val world = World(); repeat(3) { world.mine() }
+        val w = wallet()
+        val fake = payment(w.state().address, 150_000_000, 7)
+        val forged = ArrayList(world.chain)
+        forged[700] = header(HeaderMath.hash(forged[699]), 1_300_500_000L, merkleOf(txid(fake)), work = null)
+        server.headers = forged
+        val id = serve(fake, w.state().address, 700)
+        runCatching { w.sync() }
+        val item = w.state().txs.firstOrNull { it.txid == id }
+        if (item?.confirmed == true) assertEquals(mapOf(id to false), proof(w, world.verifier()))
+        // a poctivý starý blok projde
+        val real = World(); repeat(3) { real.mine() }
+        val chain = real.verifier()
+        server.headers = real.chain; server.cheat = { _, _, _ -> null }
+        server.log.clear()
+        val ok = ChainVerifier.verify(chain, mapOf("a" to (700 to HeaderMath.hash(real.chain[700])), "b" to (701 to HeaderMath.hash(real.chain[701])), "c" to (702 to "ee".repeat(32)))) { ElectrumRaw.open(server.url, noPins) }
+        assertEquals(mapOf("a" to true, "b" to true, "c" to false), ok)
+        assertEquals("tři platby ze stejného období = jedno stažení", 1, server.log.count { it == "blockchain.block.headers" })
+    }
+
+    @Test fun attack_floodOfFakeOldPaymentsDoesNotForceHugeDownloads() {
+        // Server vymyslí platby ve stovkách různých starých období, aby telefon při každé synchronizaci stahoval stovky MB.
+        val world = World(); repeat(2) { world.mine() }
+        // svět má jen jedno staré období; kontrolní body proto nafoukneme na 300 období (hash je libovolný – jde o počet stažení)
+        val many = List(300) { i -> if (i == 0) world.cp[0] else Checkpoint("%064x".format(i), easy) }
+        val chain = HeaderChain(tmp.newFolder(), many, easy)
+        server.headers = world.chain
+        val blocks = (1 until 300).associate { i -> "tx$i" to (i * 2016 + 5 to "ab".repeat(32)) }
+        val res = ChainVerifier.verify(chain, blocks) { ElectrumRaw.open(server.url, noPins) }
+        assertTrue(res.values.none { it })
+        assertTrue("nejvýš ${ChainVerifier.MAX_OLD_DOWNLOADS} stažení, bylo ${server.log.count { it == "blockchain.block.headers" }}",
+            server.log.count { it == "blockchain.block.headers" } <= ChainVerifier.MAX_OLD_DOWNLOADS)
+    }
+
+    @Test fun qrLabelCannotImpersonateTheApp() {
+        val r = parsePaymentQr("bitcoin:$attacker?amount=0.001&label=Faktura%0A%0AKomu%3A%20%F0%9F%91%A4%20Br%C3%A1cha%0Ahttps%3A%2F%2Fevil.example")!!
+        assertFalse(r.label!!.contains("\n")); assertFalse(r.label!!.contains("evil.example")); assertTrue(r.label!!.length <= 81)
+        assertEquals(attacker, r.address); assertEquals(100_000L, r.amountSat)
+    }
+}
