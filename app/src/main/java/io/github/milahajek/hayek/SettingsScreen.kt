@@ -217,6 +217,23 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
             if (!vm.watchOnly) GlassButton(onClick = { vm.screen = Screen.Seed }, Modifier.fillMaxWidth()) { Text(L("Zobrazit obnovovací frázi", "Show recovery phrase")) }
             GlassButton(onClick = { vm.screen = Screen.Export }, Modifier.fillMaxWidth()) { Text(L("Veřejný klíč pro sledování (export)", "Public key for watching (export)")) }
             GlassButton(onClick = { vm.lockApp() }, Modifier.fillMaxWidth()) { Text(L("Zamknout teď", "Lock now")) }
+            var askShots by remember { mutableStateOf(false) }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(L("Povolit snímky obrazovky", "Allow screenshots"), fontWeight = FontWeight.SemiBold)
+                    Text(L("Slova, hody kostkou a přístupové klíče zůstávají chráněné vždy.", "Words, dice rolls and access keys always stay protected."),
+                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = vm.allowScreenshots, onCheckedChange = { on -> if (on) askShots = true else vm.setScreenshots(false) })
+            }
+            if (askShots) AlertDialog(
+                onDismissRequest = { askShots = false },
+                title = { Text(L("Povolit snímky obrazovky?", "Allow screenshots?")) },
+                text = { Text(L("Na snímcích a nahrávkách obrazovky pak bude vidět váš zůstatek, adresy a transakce. Uvidí je i aplikace, které obrazovku nahrávají nebo sdílejí, a náhled v přehledu spuštěných aplikací.\n\nObrazovky se slovy, hody kostkou a klíči zůstanou chráněné.",
+                    "Your balance, addresses and transactions will then be visible in screenshots and screen recordings. Apps that record or share the screen will see them too, as will the preview in recent apps.\n\nScreens with words, dice rolls and keys stay protected.")) },
+                confirmButton = { TextButton(onClick = { askShots = false; act.auth(vm, L("Povolit snímky obrazovky", "Allow screenshots"), strong = true) { vm.setScreenshots(true) } }) { Text(L("Povolit", "Allow")) } },
+                dismissButton = { TextButton(onClick = { askShots = false }) { Text(L("Zrušit", "Cancel")) } },
+            )
             Spacer(Modifier.height(20.dp))
             GlassButton(onClick = { confirmDelete = true }, Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) {

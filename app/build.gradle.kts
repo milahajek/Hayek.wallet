@@ -12,8 +12,8 @@ android {
         applicationId = "io.github.milahajek.hayek"
         minSdk = 30
         targetSdk = 36
-        versionCode = 55
-        versionName = "1.24.0"
+        versionCode = 56
+        versionName = "1.25.0"
         // Sestavení pro Google Play (./gradlew bundleRelease -Pplay): sekce „Podpořit vývoj“ jen s QR kódem
         // a adresou, bez tlačítka „Přispět“ (pravidla Play pro platby v aplikacích). Verze z GitHubu ho má dál.
         buildConfigField("boolean", "PLAY", project.hasProperty("play").toString())

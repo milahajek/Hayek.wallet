@@ -231,6 +231,11 @@ fun FragmentActivity.sealWallets(vm: WalletViewModel) {
 fun App(vm: WalletViewModel, act: FragmentActivity) {
     val ctx = LocalContext.current
     val screen = vm.screen
+    // Zákaz snímků obrazovky: vždy na obrazovkách se slovy a klíči, jinde podle volby uživatele.
+    val protect = vm.screenProtected
+    SideEffect {
+        if (protect) act.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else act.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }
     val inWallet = listOf(Screen.Receive, Screen.Send, Screen.Seed, Screen.Settings, Screen.Coins, Screen.Export,
         Screen.Lightning, Screen.LnPay, Screen.LnReceive, Screen.LnSetup)
     val setup = screen == Screen.Dice || screen == Screen.Restore || screen == Screen.WatchImport || screen is Screen.ShowSeed || screen is Screen.Verify

@@ -61,4 +61,11 @@ class HardeningTest {
         val bad = rec.clone().also { it[it.size - 1] = (it[it.size - 1] + 1).toByte() }
         assertThrows(Exception::class.java) { SealBox.decrypt(k, "seed", bad) }
     }
+
+    @Test fun secretScreensAlwaysBlockScreenshots() {
+        val w = "abandon ".repeat(23) + "art"
+        listOf(Screen.Dice, Screen.Restore, Screen.ShowSeed(w), Screen.Verify(w), Screen.Seed, Screen.LnSetup).forEach { assertTrue(it.toString(), isSecretScreen(it)) }
+        listOf(Screen.Home, Screen.Receive, Screen.Send, Screen.Settings, Screen.Coins, Screen.Network, Screen.History(), Screen.Lightning, Screen.Locked, Screen.Welcome)
+            .forEach { assertFalse(it.toString(), isSecretScreen(it)) }
+    }
 }

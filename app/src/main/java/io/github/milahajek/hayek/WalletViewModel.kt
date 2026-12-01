@@ -719,6 +719,13 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setThemeMode(t: Int) { theme = t; prefs.edit().putInt("theme", t).apply() }
 
+    /** Uživatel povolil snímky obrazovky (mimo obrazovky se slovy a klíči – tam jsou zakázané vždy). */
+    var allowScreenshots by mutableStateOf(prefs.getBoolean("allow_screenshots", false))
+        private set
+    fun setScreenshots(on: Boolean) { allowScreenshots = on; prefs.edit().putBoolean("allow_screenshots", on).apply() }
+    /** Má být okno právě chráněné proti snímkům a nahrávání? */
+    val screenProtected: Boolean get() = !allowScreenshots || isSecretScreen(screen) || fingerprintCheck != null
+
     private fun run(block: suspend () -> Unit) {
         viewModelScope.launch {
             busy = true
@@ -1421,3 +1428,10 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 }
+
+/**
+ * Obrazovky, na kterých jsou vidět slova, hody kostkou nebo přístupové klíče. Snímky obrazovky jsou na nich
+ * zakázané vždy, i když je uživatel jinde povolil.
+ */
+fun isSecretScreen(s: Screen): Boolean =
+    s == Screen.Dice || s == Screen.Restore || s is Screen.ShowSeed || s is Screen.Verify || s == Screen.Seed || s == Screen.LnSetup

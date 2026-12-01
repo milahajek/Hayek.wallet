@@ -1,0 +1,1 @@
+• Optional screenshots: you can allow them in ⚙ Settings → Security (with a warning and fingerprint confirmation). Screens with words, dice rolls and access keys always stay protected.
