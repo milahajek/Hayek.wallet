@@ -46,15 +46,18 @@ class SecureStore(context: Context) {
         return found ?: if (prefs.contains("seed")) "seed_key_v1" else "seed_key_sb1"
     }
 
-    private fun hasAnySecret() = prefs.contains("seed") || prefs.all.keys.any { it.startsWith("x_") }
+    private fun hasAnySecret() = prefs.contains("seed") || prefs.all.keys.any { it.startsWith("x_") || it.startsWith("s2_") }
 
     /** Názvy doplňkových zašifrovaných záznamů (další peněženky, Lightning). */
     fun extraNames(): List<String> = prefs.all.keys.filter { it.startsWith("x_") && !it.endsWith("_iv") }.map { it.removePrefix("x_") }
 
-    fun hasSeed() = prefs.contains("seed")
+    fun hasSeed() = prefs.contains("seed") || prefs.contains("s2_seed")
+    private fun hasLegacySeed() = prefs.contains("seed")
 
     /** Odstraní hlavní slot (když se maže peněženka, která v něm byla, a jiné zůstávají). */
-    fun removeSeed() { prefs.edit().remove("seed").remove("iv").commit(); cancelRemoval("seed") }
+    fun removeSeed() {
+        prefs.edit().remove("seed").remove("iv").remove("s2_seed").remove("x_pub_seed").remove("x_pub_seed_iv").commit(); cancelRemoval("seed")
+    }
 
     // Mazání peněženky ve dvou krocích (záměr → smazání), aby se po pádu uprostřed dalo bezpečně dokončit.
     fun pendingRemovals(): Set<String> = prefs.getStringSet("pending_removal", emptySet())!!.toSet()
@@ -145,8 +148,8 @@ class SecureStore(context: Context) {
      */
     fun migrateToStrongBox(hasStrongBox: Boolean): Boolean {
         val names = prefs.all.keys.filter { it.startsWith("x_") && !it.endsWith("_iv") }.map { it.removePrefix("x_") }
-        if (!hasStrongBox || (!hasSeed() && names.isEmpty()) || keyLevel() == "STRONGBOX") return false
-        val seed = if (hasSeed()) loadSeed() else null
+        if (!hasStrongBox || (!hasLegacySeed() && names.isEmpty()) || keyLevel() == "STRONGBOX") return false
+        val seed = if (hasLegacySeed()) loadSeed() else null
         val extras = names.associateWith { loadExtra(it) }
         val newAlias = if (alias == "seed_key_sb1") "seed_key_sb2" else "seed_key_sb1"
         keyStore().deleteEntry(newAlias)
@@ -211,9 +214,105 @@ class SecureStore(context: Context) {
     }
 
     fun removeExtra(name: String) {
-        prefs.edit().remove("x_$name").remove("x_${name}_iv").commit()
+        prefs.edit().remove("x_$name").remove("x_${name}_iv").remove("s2_$name").remove("x_pub_$name").remove("x_pub_${name}_iv").commit()
         cancelRemoval(name)
     }
+
+    // ---- Zapečetěná slova: rozšifrují se jen přímo při ověření, na jeden podpis ----
+    // Slova šifruje datový klíč (viz SealBox). Ten je zabalený klíčem „sign_key_v1“ v čipu telefonu, který nemá
+    // žádné časové okno: každé použití musí projít ověřením přímo v systémovém dialogu (CryptoObject).
+    // Po odemčení aplikace tak slova v paměti nejsou – peněženka se otevře jen z veřejných klíčů (záznam „pub_<slot>“).
+    private val signAlias = "sign_key_v1"
+
+    fun hasDek() = prefs.contains("s2_dek")
+    fun isSealed(slot: String) = prefs.contains("s2_$slot")
+    fun pubName(slot: String) = "pub_$slot"
+
+    private fun signKey(create: Boolean): SecretKey {
+        (keyStore().getKey(signAlias, null) as? SecretKey)?.let { return it }
+        if (!create) throw KeyLostException()
+        fun gen(strongBox: Boolean): SecretKey {
+            val spec = KeyGenParameterSpec.Builder(signAlias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .setUserAuthenticationRequired(true)
+                // 0 = bez časového okna: ověření platí jen pro tu jednu operaci.
+                .setUserAuthenticationParameters(0, KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL)
+                // Přidání otisku peněženku nezamkne navždy; změnu otisků hlídá zvlášť „hlídač“ a kontrola slov.
+                .setInvalidatedByBiometricEnrollment(false)
+                .setIsStrongBoxBacked(strongBox)
+                .build()
+            return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply { init(spec) }.generateKey()
+        }
+        return try { gen(true) } catch (_: StrongBoxUnavailableException) { gen(false) }
+    }
+
+    /** Šifra pro první zabalení datového klíče (použije se až po ověření v dialogu). */
+    fun wrapCipher(): Cipher {
+        // Zbytek po nedokončeném pokusu: klíč, kterým ještě není nic zabaleno, se založí znovu.
+        if (!hasDek()) runCatching { keyStore().deleteEntry(signAlias) }
+        return Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, signKey(true)) }
+    }
+
+    /** Uloží zabalený datový klíč zatím jen „na zkoušku“ – platit začne až po ověření, že jde zase rozbalit. */
+    fun storePendingDek(c: Cipher, dek: ByteArray) {
+        val ct = c.doFinal(dek)
+        check(prefs.edit().putString("s2_dek_p", Base64.encodeToString(ct, Base64.NO_WRAP))
+            .putString("s2_dek_p_iv", Base64.encodeToString(c.iv, Base64.NO_WRAP)).commit())
+    }
+
+    private fun dekKey(pending: Boolean) = if (pending) "s2_dek_p" else "s2_dek"
+
+    /** Šifra pro rozbalení datového klíče (použije se až po ověření v dialogu). */
+    fun unwrapCipher(pending: Boolean = false): Cipher {
+        val iv = Base64.decode(prefs.getString(dekKey(pending) + "_iv", null) ?: throw KeyLostException(), Base64.NO_WRAP)
+        return Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, signKey(false), GCMParameterSpec(128, iv)) }
+    }
+
+    fun unwrapDek(c: Cipher, pending: Boolean = false): ByteArray =
+        c.doFinal(Base64.decode(prefs.getString(dekKey(pending), null) ?: throw KeyLostException(), Base64.NO_WRAP))
+
+    fun clearPendingDek() { prefs.edit().remove("s2_dek_p").remove("s2_dek_p_iv").commit() }
+
+    /**
+     * Zapečetí slova datovým klíčem a teprve potom smaže jejich starý záznam – vše jedním zápisem.
+     * Každý záznam se před zápisem zkusí znovu otevřít. [promote] = datový klíč „na zkoušku“ začne platit.
+     */
+    fun sealSeeds(dek: ByteArray, seeds: Map<String, String>, promote: Boolean) {
+        val e = prefs.edit()
+        seeds.forEach { (slot, seed) ->
+            val rec = SealBox.encrypt(dek, slot, seed)
+            check(SealBox.decrypt(dek, slot, rec) == seed)
+            e.putString("s2_$slot", Base64.encodeToString(rec, Base64.NO_WRAP))
+            if (slot == "seed") e.remove("seed").remove("iv") else e.remove("x_$slot").remove("x_${slot}_iv")
+        }
+        if (promote) {
+            e.putString("s2_dek", prefs.getString("s2_dek_p", null) ?: throw KeyLostException())
+                .putString("s2_dek_iv", prefs.getString("s2_dek_p_iv", null) ?: throw KeyLostException())
+                .remove("s2_dek_p").remove("s2_dek_p_iv")
+        }
+        check(e.commit())
+    }
+
+    fun openSealed(dek: ByteArray, slot: String): String =
+        SealBox.decrypt(dek, slot, Base64.decode(prefs.getString("s2_$slot", null) ?: throw KeyLostException(), Base64.NO_WRAP))
+
+    /** Kde je klíč ke slovům: STRONGBOX, TEE, SOFTWARE, nebo null. */
+    fun signKeyLevel(): String? = try {
+        val k = keyStore().getKey(signAlias, null) as? SecretKey ?: return null
+        val info = SecretKeyFactory.getInstance(k.algorithm, "AndroidKeyStore").getKeySpec(k, KeyInfo::class.java) as KeyInfo
+        if (Build.VERSION.SDK_INT >= 31) when (info.securityLevel) {
+            KeyProperties.SECURITY_LEVEL_STRONGBOX -> "STRONGBOX"
+            KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT -> "TEE"
+            else -> "SOFTWARE"
+        } else @Suppress("DEPRECATION") if (info.isInsideSecureHardware) "TEE" else "SOFTWARE"
+    } catch (_: Exception) { null }
+
+    /** Poslední chyba při zapínání ochrany slov (zobrazí se v Nastavení), nebo null. */
+    var sealError: String?
+        get() = prefs.getString("seal_error", null)
+        set(v) { prefs.edit().apply { if (v == null) remove("seal_error") else putString("seal_error", v.take(200)) }.apply() }
 
     // ---- Hlídač otisků: pozná, že do telefonu někdo přidal nový otisk prstu ----
     private val canaryAlias = "bio_canary_v1"
@@ -279,7 +378,7 @@ class SecureStore(context: Context) {
     fun wipe() {
         prefs.edit().clear().commit()
         try {
-            KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.apply { deleteEntry(alias); deleteEntry("seed_key_v1"); deleteEntry("seed_key_sb1"); deleteEntry("seed_key_sb2"); deleteEntry(canaryAlias); deleteEntry(bgAlias) }
+            KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.apply { deleteEntry(alias); deleteEntry("seed_key_v1"); deleteEntry("seed_key_sb1"); deleteEntry("seed_key_sb2"); deleteEntry(canaryAlias); deleteEntry(bgAlias); deleteEntry(signAlias) }
         } catch (_: Exception) {}
     }
 }
@@ -316,6 +415,34 @@ fun authenticate(activity: FragmentActivity, title: String, strong: Boolean, onO
         b.setSubtitle(L("Ověřte se otiskem prstu nebo PINem", "Verify with fingerprint or PIN")).setAllowedAuthenticators(AUTHENTICATORS)
     }
     prompt.authenticate(b.build())
+}
+
+/**
+ * Ověření svázané s jednou kryptografickou operací: [cipher] začne fungovat jen pro tento jeden úspěšný dialog.
+ * @param strong true = jen otisk prstu, má-li ho telefon (jako u [authenticate]).
+ */
+fun authenticateCrypto(activity: FragmentActivity, title: String, strong: Boolean, cipher: Cipher, onOk: (Cipher) -> Unit, onFail: (String) -> Unit) {
+    val prompt = BiometricPrompt(activity, ContextCompat.getMainExecutor(activity),
+        object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                val c = result.cryptoObject?.cipher
+                if (c == null) onFail(L("telefon nevrátil ověřenou šifru", "the phone returned no verified cipher")) else onOk(c)
+            }
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                if (errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON && errorCode != BiometricPrompt.ERROR_USER_CANCELED)
+                    onFail(errString.toString())
+            }
+        })
+    val fingerprintOnly = strong && hasStrongBiometric(activity)
+    val b = BiometricPrompt.PromptInfo.Builder().setTitle(title)
+    if (fingerprintOnly) {
+        b.setSubtitle(L("Potvrďte otiskem prstu", "Confirm with your fingerprint"))
+            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+            .setNegativeButtonText(L("Zrušit", "Cancel"))
+    } else {
+        b.setSubtitle(L("Ověřte se otiskem prstu nebo PINem", "Verify with fingerprint or PIN")).setAllowedAuthenticators(AUTHENTICATORS)
+    }
+    try { prompt.authenticate(b.build(), BiometricPrompt.CryptoObject(cipher)) } catch (e: Exception) { onFail(e.message ?: e.javaClass.simpleName) }
 }
 
 /** Šifrovací klíč peněženky v telefonu chybí, ačkoli jsou jím zašifrovaná uložená data. */

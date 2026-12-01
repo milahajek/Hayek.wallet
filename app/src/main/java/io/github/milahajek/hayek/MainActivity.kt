@@ -147,10 +147,83 @@ fun FragmentActivity.auth(vm: WalletViewModel, title: String, strong: Boolean = 
     val tampered = if (hasStrongBiometric(this)) vm.store.fingerprintsChanged() else vm.store.bioSeen()
     if (strong && tampered) {
         // Než otisku (nebo samotnému PINu) znovu uvěříme, ověříme slova ze zálohy.
-        vm.fingerprintCheck = { authenticate(this, title, strong, ok) { err -> vm.message = L("Ověření se nezdařilo: $err", "Verification failed: $err") } }
+        startFingerprintCheck(vm) { authenticate(this, title, strong, ok) { err -> vm.message = L("Ověření se nezdařilo: $err", "Verification failed: $err") } }
         return
     }
     authenticate(this, title, strong, ok) { err -> vm.message = L("Ověření se nezdařilo: $err", "Verification failed: $err") }
+}
+
+private fun failed(err: String) = L("Ověření se nezdařilo: $err", "Verification failed: $err")
+
+private fun sealProblem(e: Exception): String =
+    if (e is KeyLostException || e is android.security.keystore.KeyPermanentlyInvalidatedException)
+        L("Klíč ke slovům v čipu telefonu už neplatí (obvykle po zrušení zámku obrazovky). Slova v telefonu nejdou přečíst – peněženku odeberte v ⚙ Nastavení a obnovte ji ze svých slov. Peníze jsou v pořádku.",
+            "The key to the words in the phone's chip is no longer valid (usually after the screen lock was removed). The words can't be read on this phone – remove the wallet in ⚙ Settings and restore it from your words. Your money is safe.")
+    else failed(e.message ?: e.javaClass.simpleName)
+
+/** Kontrola slov po změně otisků. U zapečetěné peněženky se slova pro kontrolu nejdřív rozšifrují (čip to dovolí i PINem). */
+private fun FragmentActivity.startFingerprintCheck(vm: WalletViewModel, next: () -> Unit) {
+    val id = vm.checkWalletId
+    if (id != null && vm.isSealed(id)) unseal(vm, L("Kontrola po změně otisků", "Check after a fingerprint change"), strong = false, listOf(id)) { m ->
+        vm.checkSeedTemp = m[id]?.let { Passphrase.words(it) }
+        vm.fingerprintCheck = next
+    } else vm.fingerprintCheck = next
+}
+
+/** Jedno ověření = jedno rozbalení klíče: vrátí slova žádaných zapečetěných peněženek. */
+private fun FragmentActivity.unseal(vm: WalletViewModel, title: String, strong: Boolean, ids: List<String>, ok: (Map<String, String>) -> Unit) {
+    val cipher = try { vm.store.unwrapCipher() } catch (e: Exception) { vm.message = sealProblem(e); return }
+    authenticateCrypto(this, title, strong, cipher,
+        onOk = { c -> try { ok(vm.unsealSeeds(c, ids)) } catch (e: Exception) { vm.message = sealProblem(e) } },
+        onFail = { vm.message = failed(it) })
+}
+
+/**
+ * Akce, která potřebuje slova zobrazené peněženky (podpis platby, zobrazení slov). Vždy jen otiskem (má-li ho telefon).
+ * Zapečetěná peněženka: slova vydá čip až po ověření a [block] je dostane jen pro tuto jednu akci.
+ * Peněženka uložená postaru: [block] dostane null (slova má peněženka v paměti sama).
+ */
+fun FragmentActivity.withSeed(vm: WalletViewModel, title: String, block: (String?) -> Unit) {
+    val id = vm.activeId
+    if (!vm.isSealed(id)) { auth(vm, title, strong = true) { block(null) }; return }
+    if (!canAuthenticate(this)) {
+        vm.message = L("Nejdřív si v telefonu nastavte zámek obrazovky (PIN nebo otisk prstu). Bez něj peněženka nemůže bezpečně uložit klíče.", "First set a screen lock on your phone (PIN or fingerprint). Without it the wallet can't store the keys securely.")
+        return
+    }
+    val go = { unseal(vm, title, strong = true, listOf(id)) { m -> block(m[id] ?: error("seed")) } }
+    val tampered = if (hasStrongBiometric(this)) vm.store.fingerprintsChanged() else vm.store.bioSeen()
+    if (tampered) startFingerprintCheck(vm) { go() } else go()
+}
+
+/**
+ * Zapne ochranu slov čipem: slova se zapečetí klíčem, který jde použít jen přímo při ověření.
+ * Poprvé dvě ověření (zabalení klíče a hned kontrola, že jde rozbalit – teprve pak se starý záznam smaže), příště jedno.
+ */
+fun FragmentActivity.sealWallets(vm: WalletViewModel) {
+    val fail = { err: String -> vm.sealFailed(err) }
+    try {
+        if (vm.store.hasDek()) {
+            authenticateCrypto(this, L("Zamknout slova do čipu", "Lock the words in the chip"), true, vm.store.unwrapCipher(),
+                onOk = { c -> try { vm.finishSeal(vm.store.unwrapDek(c), promote = false) } catch (e: Exception) { fail(e.message ?: e.javaClass.simpleName) } }, onFail = fail)
+            return
+        }
+        val dek = SealBox.newKey()
+        authenticateCrypto(this, L("Zamknout slova do čipu (1/2)", "Lock the words in the chip (1/2)"), true, vm.store.wrapCipher(), onOk = { c1 ->
+            try {
+                vm.store.storePendingDek(c1, dek)
+                val c2 = vm.store.unwrapCipher(pending = true)
+                // Druhý dialog až poté, co první zmizí.
+                android.os.Handler(mainLooper).postDelayed({
+                    authenticateCrypto(this, L("Kontrola zámku (2/2)", "Checking the lock (2/2)"), true, c2, onOk = { c ->
+                        try {
+                            check(vm.store.unwrapDek(c, pending = true).contentEquals(dek)) { "round trip" }
+                            vm.finishSeal(dek, promote = true)
+                        } catch (e: Exception) { dek.fill(0); fail(e.message ?: e.javaClass.simpleName) }
+                    }, onFail = { dek.fill(0); fail(it) })
+                }, 500)
+            } catch (e: Exception) { dek.fill(0); fail(e.message ?: e.javaClass.simpleName) }
+        }, onFail = { dek.fill(0); fail(it) })
+    } catch (e: Exception) { fail(e.message ?: e.javaClass.simpleName) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -169,9 +242,9 @@ fun App(vm: WalletViewModel, act: FragmentActivity) {
             screen == Screen.Coins -> vm.screen = vm.coinsReturn
             screen is Screen.History -> vm.screen = Screen.Home
             screen == Screen.Network -> vm.screen = vm.networkReturn
-            screen == Screen.Export || screen == Screen.Seed || screen == Screen.LnSetup -> { vm.revealSeed = false; vm.screen = Screen.Settings }
+            screen == Screen.Export || screen == Screen.Seed || screen == Screen.LnSetup -> { vm.hideSeed(); vm.screen = Screen.Settings }
             screen == Screen.LnPay || screen == Screen.LnReceive -> vm.openLightning()
-            screen in inWallet -> { vm.revealSeed = false; vm.screen = if (vm.isOpen) Screen.Home else if (vm.hasWallet) Screen.Locked else Screen.Welcome }
+            screen in inWallet -> { vm.hideSeed(); vm.screen = if (vm.isOpen) Screen.Home else if (vm.hasWallet) Screen.Locked else Screen.Welcome }
             screen is Screen.Verify -> vm.screen = Screen.ShowSeed(screen.words)
             screen == Screen.ServerSetup -> vm.skipServerSetup()
             setup -> vm.screen = Screen.Welcome
@@ -278,6 +351,7 @@ fun App(vm: WalletViewModel, act: FragmentActivity) {
     DisposableEffect(keepOn) { view.keepScreenOn = keepOn; onDispose { view.keepScreenOn = false } }
 
     vm.fingerprintCheck?.let { FingerprintCheckDialog(vm, act) }
+    if (vm.sealPending && vm.message == null && vm.success == null && vm.fingerprintCheck == null && vm.pinNotice == null && vm.screen == Screen.Home) SealOfferDialog(vm, act)
 
     if (vm.message == null && vm.success == null && vm.fingerprintCheck == null) vm.pinNotice?.let { (hostPort, fp) -> PinNoticeDialog(vm, hostPort, fp) }
 

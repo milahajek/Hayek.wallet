@@ -1,0 +1,1 @@
+• Stronger protection of the recovery words: they are locked with a key in the phone's security chip and decrypted only for the moment of signing a payment or showing the words – no longer kept in memory after unlocking. The app offers it after unlock (two verifications, once); also in ⚙ Settings → Security.

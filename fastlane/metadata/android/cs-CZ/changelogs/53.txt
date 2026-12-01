@@ -1,0 +1,1 @@
+• Silnější ochrana slov: zamknou se klíčem v bezpečnostním čipu telefonu a rozšifrují se jen na okamžik podpisu platby nebo zobrazení slov – po odemčení aplikace už nejsou v paměti. Aplikace ochranu nabídne po odemčení (jednorázově dvě ověření); najdete ji i v ⚙ Nastavení → Bezpečnost.

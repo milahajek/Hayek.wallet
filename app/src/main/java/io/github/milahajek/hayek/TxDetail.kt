@@ -136,7 +136,7 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
                     }
                     Spacer(Modifier.height(8.dp))
                     HayekButton(
-                        onClick = { vm.setNote(tx.txid, note); act.auth(vm, L("Urychlit transakci", "Speed up transaction"), strong = true) { vm.broadcastBump() } },
+                        onClick = { vm.setNote(tx.txid, note); act.withSeed(vm, L("Urychlit transakci", "Speed up transaction")) { vm.broadcastBump(it) } },
                         enabled = !vm.busy, modifier = Modifier.fillMaxWidth().height(52.dp)
                     ) { Icon(Icons.Default.Fingerprint, null); Spacer(Modifier.width(6.dp)); Text(L("Podepsat a odeslat", "Sign and send")) }
                     TextButton(onClick = { vm.bumpPrepared = null }, Modifier.fillMaxWidth()) { Text(L("Změnit poplatek", "Change fee")) }

@@ -176,4 +176,35 @@ class SendCheckTest {
         assertEquals(0, next.untrustedInputs)
         assertTrue(inputs(next.psbt).all { it.startsWith(txid(mine)) })
     }
+
+    @Test fun sealedWalletSignsOnlyWithItsOwnWords() {
+        // S1: po odemčení se peněženka otevře jen z veřejných klíčů; slova dostane až na jeden podpis.
+        val db = tmp.newFile()
+        val full = WalletCore(db, words, "", noPins)
+        val fund = funding(full.state().address, listOf(100_000), 7)
+        full.injectUnconfirmed(fund, sentByUs = true)
+        val addr = full.state().address
+        val sealedSecret = full.sealedSecret()
+        assertFalse(sealedSecret.contains("prv")); assertFalse(sealedSecret.contains("few educate"))
+
+        val w = WalletCore(db, sealedSecret, "", noPins)
+        assertFalse("databáze se nesmí zahodit", w.dbReset)
+        assertTrue(w.sealed); assertFalse(w.watchOnly); assertNull(w.mnemonicWords)
+        assertEquals(addr, w.state().address)
+        assertEquals(100_000L, w.state().pendingSat)
+        assertEquals(full.publicDescriptor(), w.publicDescriptor())
+        assertTrue(w.matchesSeed(words)); assertFalse(w.matchesSeed(words + "\nheslo"))
+
+        // bez slov nepodepíše
+        assertThrows(IllegalArgumentException::class.java) { w.signAndBroadcast(w.prepare(dest, 30_000, 2, false)) }
+        // s cizími slovy nepodepíše
+        val other = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+        val e = assertThrows(IllegalStateException::class.java) { w.signAndBroadcast(w.prepare(dest, 30_000, 2, false), other) }
+        assertTrue(e.message, e.message.orEmpty().let { it.contains("nepatří") || it.contains("don't belong") })
+        // se správnými slovy podepíše a selže až na odeslání (uzel není) – ne na podpisu
+        val p = w.prepare(dest, 30_000, 2, false)
+        val sent = assertThrows(Exception::class.java) { w.signAndBroadcast(p, words) }
+        assertFalse(sent.message, sent.message.orEmpty().let { it.contains("podepsat") || it.contains("sign") || it.contains("nepatří") })
+        assertEquals(1, p.psbt.extractTx().input().size)   // podpis je hotový, transakce jde vytáhnout
+    }
 }

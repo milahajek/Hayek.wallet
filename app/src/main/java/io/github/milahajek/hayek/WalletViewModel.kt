@@ -166,7 +166,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         dustIds = wPrefs.getStringSet("dust_ids", emptySet())!!.toSet()
         labelChanges = wPrefs.getInt("label_changes", 0)
         selected = emptySet(); prepared = null; payFrom = null; ownTarget = null
-        txDetail = null; bumpPrepared = null; revealSeed = false; offerLabelsImport = false
+        txDetail = null; bumpPrepared = null; hideSeed(); offerLabelsImport = false
     }
 
     private fun remember(id: String, s: WalletState) {
@@ -541,10 +541,10 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Volat až po ověření otiskem. */
-    fun broadcastBump() = run {
+    fun broadcastBump(seed: String? = null) = run {
         val c = core ?: return@run
         val b = bumpPrepared ?: return@run
-        val newId = lock.withLock { withContext(Dispatchers.IO) { c.signAndBroadcastBump(b) } }
+        val newId = lock.withLock { withContext(Dispatchers.IO) { c.signAndBroadcastBump(b, seed) } }
         note(b.oldTxid).takeIf { it.isNotBlank() }?.let { setNote(newId, it) }
         // Drobné zdědí značku původní platby; když se musely přibrat mince jiné skupiny, platí značka směsi.
         val tags = listOf(CoinTag.of(tagRaw("t:${b.oldTxid}"))) + b.mixedInputIds.map { id -> coins.find { it.id == id }?.let { coinTag(it) } }
@@ -642,8 +642,63 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     }
     var pinVersion by mutableIntStateOf(0)
 
-    val seedWords: String? get() = core?.mnemonicWords
-    val seedPassphrase: String? get() = core?.passphrase
+    /** Slova rozšifrovaná jen pro zobrazení (zapečetěná peněženka); mizí se zavřením obrazovky i se zamčením. */
+    var shownSecret by mutableStateOf<String?>(null)
+    fun showSeed(seed: String?) { shownSecret = seed; revealSeed = true }
+    fun hideSeed() { revealSeed = false; shownSecret = null }
+    val seedWords: String? get() = shownSecret?.let { Passphrase.words(it) } ?: core?.mnemonicWords
+    val seedPassphrase: String? get() = if (shownSecret != null) Passphrase.of(shownSecret!!) else core?.passphrase
+
+    // ---------- Zapečetěná slova (rozšifrují se jen na jeden podpis) ----------
+    private fun slotOf(id: String) = wallets.find { it.id == id }?.slot
+    /** true = slova téhle peněženky nejsou v paměti; k podpisu je vydá až čip telefonu po ověření. */
+    fun isSealed(id: String = activeId) = cores[id]?.sealed == true
+    /** Kapesní peněženky, jejichž slova jsou ještě uložená postaru (po odemčení jsou celou dobu v paměti). */
+    private fun legacyHot() = wallets.filter { cores[it.id]?.let { c -> !c.watchOnly && !c.sealed } == true }
+    val allSealed get() = legacyHot().isEmpty()
+    /** Nabídnout zapnutí ochrany slov čipem (jednou po odemčení / po založení peněženky). */
+    var sealPending by mutableStateOf(false)
+    private fun offerSeal() { sealPending = legacyHot().isNotEmpty() && store.sealError == null }
+
+    /** Po ověření v dialogu: rozbalí datový klíč a vrátí slova žádaných peněženek (id → slova). */
+    fun unsealSeeds(cipher: javax.crypto.Cipher, ids: List<String>): Map<String, String> {
+        val dek = store.unwrapDek(cipher)
+        try { return ids.mapNotNull { id -> slotOf(id)?.let { id to store.openSealed(dek, it) } }.toMap() } finally { dek.fill(0) }
+    }
+
+    /** Zapečetí slova všech kapesních peněženek datovým klíčem [dek] a otevře je znovu už jen z veřejných klíčů. */
+    fun finishSeal(dek: ByteArray, promote: Boolean) = run {
+        try {
+            val todo = legacyHot().filter { store.hasExtra(store.pubName(it.slot)) }
+            if (todo.isEmpty()) { sealPending = false; return@run }
+            var failure: String? = null
+            lock.withLock {
+                withContext(Dispatchers.IO) {
+                    try { store.sealSeeds(dek, todo.associate { it.slot to cores[it.id]!!.secret }, promote) }
+                    catch (e: Exception) { failure = e.message ?: e.javaClass.simpleName; return@withContext }
+                    todo.forEach { w ->
+                        val old = cores[w.id]!!
+                        runCatching { WalletCore(dbFile(w.id), old.sealedSecret(), serverUrl, pins).also { it.state() } }.getOrNull()?.let { cores[w.id] = it }
+                    }
+                }
+            }
+            core = cores[activeId]
+            failure?.let { sealFailed(it); return@run }
+            store.sealError = null
+            keyLevel = withContext(Dispatchers.IO) { store.keyLevel() }
+            sealPending = false
+            message = L("🔐 Hotovo. Slova jsou teď zamčená klíčem v čipu telefonu a rozšifrují se jen na okamžik podpisu – po odemčení aplikace už nejsou v paměti.",
+                "🔐 Done. The words are now locked with a key in the phone's chip and are decrypted only for the moment of signing – after unlocking the app they are no longer in memory.")
+        } finally { dek.fill(0) }
+    }
+
+    /** Ochranu se nepodařilo zapnout – peněženka funguje dál postaru, chyba se ukáže v Nastavení. */
+    fun sealFailed(detail: String) {
+        runCatching { if (!store.hasDek()) store.clearPendingDek() }
+        store.sealError = detail; sealPending = false
+        message = L("Ochranu slov čipem se v tomto telefonu nepodařilo zapnout. Peněženka funguje dál jako dosud, o nic jste nepřišli.\n\nDetail: $detail",
+            "Couldn't turn on chip protection of the words on this phone. The wallet keeps working as before, nothing is lost.\n\nDetail: $detail")
+    }
     /** Otisk zobrazené peněženky (u hesla se podle něj pozná, že je zadané správně). */
     val walletFingerprint: String? get() = Passphrase.fingerprint(runCatching { core?.publicDescriptor() }.getOrNull())
     /** Heslo navíc pro právě zakládanou peněženku z kostek (jen v paměti do uložení). */
@@ -652,8 +707,11 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
      * Peněženka, jejíž slova se ověřují po změně otisků: vždy NEJSTARŠÍ kapesní. Ne zobrazená – jinak by si zloděj
      * se znalostí PINu přidal vlastní peněženku a „prokázal se“ jejími slovy.
      */
-    val checkWalletId: String? get() = wallets.firstOrNull { cores[it.id]?.mnemonicWords != null }?.id
-    val checkWords: String? get() = checkWalletId?.let { cores[it]?.mnemonicWords }
+    val checkWalletId: String? get() = wallets.firstOrNull { cores[it.id]?.let { c -> !c.watchOnly } == true }?.id
+    /** Slova zapečetěné peněženky rozšifrovaná jen pro kontrolu po změně otisků. */
+    var checkSeedTemp: String? = null
+    val checkWords: String? get() = checkWalletId?.let { cores[it]?.mnemonicWords ?: checkSeedTemp }
+    fun cancelFingerprintCheck() { fingerprintCheck = null; checkSeedTemp = null }
     val isOpen get() = core != null
     val watchOnly get() = core?.watchOnly == true
     val publicDescriptor: String? get() = core?.publicDescriptor()
@@ -713,7 +771,11 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         // Všechna tajemství se dešifrují hned v 60s okně po ověření; přepínání je pak okamžité.
         val secrets = withContext(Dispatchers.IO) {
             wallets.mapNotNull { w ->
-                val sec = runCatching { if (w.slot == WalletRegistry.SLOT_SEED) store.loadSeed() else store.loadExtra(w.slot) }.getOrNull()
+                val sec = runCatching {
+                    // Zapečetěná peněženka: načtou se jen veřejné klíče, slova zůstávají zamčená v čipu.
+                    if (store.isSealed(w.slot)) store.loadExtra(store.pubName(w.slot))
+                    else if (w.slot == WalletRegistry.SLOT_SEED) store.loadSeed() else store.loadExtra(w.slot)
+                }.getOrNull()
                 sec?.let { w.id to it }
             }.toMap()
         }
@@ -726,6 +788,10 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         lnConfig = withContext(Dispatchers.IO) { runCatching { store.loadExtra(LND_KEY)?.let(::decodeLndSecret) }.getOrNull() }
         // Typ peněženky podle skutečného obsahu (u převedené staré instalace ho předem neznáme).
         val fixed = wallets.map { w -> secrets[w.id]?.let { sec -> w.copy(kind = if (sec.startsWith(WalletCore.WATCH_PREFIX)) "watch" else "hot") } ?: w }
+        fun savePubs() = legacyHot().forEach { w ->
+            // Veřejné klíče pro pozdější otevření bez slov (jsme v okně po ověření, kdy jde ukládat).
+            if (!store.hasExtra(store.pubName(w.slot))) runCatching { store.saveExtra(store.pubName(w.slot), cores[w.id]!!.sealedSecret()) }
+        }
         if (fixed != wallets || !prefs.contains("wallets")) saveWallets(fixed)
         // Úklid po nedokončeném mazání (pád mezi uložením seznamu a smazáním tajemství): záznamy, které už žádné peněžence nepatří.
         // Maže se jen to, co bylo výslovně určeno ke smazání a co už v seznamu peněženek není – nikdy „cokoli navíc“.
@@ -760,6 +826,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             }
             throw IllegalStateException(L("Peněženku se nepodařilo otevřít. Zkuste aplikaci zavřít a odemknout znovu.", "Couldn't open the wallet. Try closing the app and unlocking again."))
         }
+        withContext(Dispatchers.IO) { savePubs() }
+        offerSeal()
         if (cores.size < wallets.size) message = L("⚠ Peněženku „${wallets.filter { it.id !in cores }.joinToString { walletName(it) }}“ se nepodařilo otevřít. Ostatní fungují; nefunkční můžete odebrat v ⚙ Nastavení → Peněženky.",
             "⚠ Couldn't open wallet „${wallets.filter { it.id !in cores }.joinToString { walletName(it) }}“. The others work; you can remove it in ⚙ Settings → Wallets.")
         else resetNote?.let { message = it }
@@ -830,6 +898,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         else listOf(WalletRegistry.notesPrefs(id), WalletRegistry.tagPrefs(id), WalletRegistry.walletPrefs(id)).forEach { sp(it).edit().clear().apply() }
         saveWallets((if (first) emptyList() else wallets.filter { it.id != id }) + WalletInfo(id, name, slot, kind))
         cores[id] = c
+        if (kind == "hot") withContext(Dispatchers.IO) { runCatching { store.saveExtra(store.pubName(slot), c.sealedSecret()) } }
         remember(id, withContext(Dispatchers.IO) { c.state() })
         adding = false
         activate(id)
@@ -837,6 +906,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         if (restored) offerLabelsImport = true
         refreshNotifyList()
         newPassphrase = null
+        offerSeal()
         if (Passphrase.of(words) != null) {
             val fp = Passphrase.fingerprint(withContext(Dispatchers.IO) { c.publicDescriptor() }) ?: "?"
             message = L("🔑 Peněženka s heslem (passphrase) je uložená.\n\nOtisk peněženky: $fp\nZapište si ho k heslu. Když později zadáte heslo s překlepem, uvidíte jiný otisk a prázdnou peněženku – to je znamení, že heslo nesedí.",
@@ -956,10 +1026,10 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Volat až po ověření. */
-    fun broadcast() = run {
+    fun broadcast(seed: String? = null) = run {
         val c = core ?: return@run
         val p = prepared ?: return@run
-        sendWith(p) { lock.withLock { withContext(Dispatchers.IO) { c.signAndBroadcast(p) } } }
+        sendWith(p) { lock.withLock { withContext(Dispatchers.IO) { c.signAndBroadcast(p, seed) } } }
     }
 
     /** Odeslání transakce podepsané hardwarovou peněženkou (Coldcard) – ověří se, že je to přesně připravená platba. */
@@ -1023,7 +1093,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         if (ok) {
             store.resetBioCanary()
             val next = fingerprintCheck
-            fingerprintCheck = null
+            fingerprintCheck = null; checkSeedTemp = null
             next?.invoke()
         }
         return ok
@@ -1069,7 +1139,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         newPassphrase = null
         coins = emptyList(); selected = emptySet()
         state = null
-        revealSeed = false
+        hideSeed(); checkSeedTemp = null; sealPending = false
         prepared = null
         // Nic citlivého nesmí zůstat vidět nad zámkem ani se po odemčení vrátit.
         message = null; txDetail = null; bumpPrepared = null; rolls = ""; fingerprintCheck = null; pinNotice = null

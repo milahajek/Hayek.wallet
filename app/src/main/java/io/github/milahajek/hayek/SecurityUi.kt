@@ -22,7 +22,7 @@ fun FingerprintCheckDialog(vm: WalletViewModel, act: FragmentActivity) {
     val answers = remember { mutableStateMapOf<Int, String>() }
     var wrong by remember { mutableStateOf(false) }
     AlertDialog(
-        onDismissRequest = { vm.fingerprintCheck = null },
+        onDismissRequest = { vm.cancelFingerprintCheck() },
         icon = { Icon(Icons.Default.Fingerprint, null) },
         title = { Text(L("V telefonu se změnily otisky prstů", "The fingerprints on this phone changed")) },
         text = {
@@ -61,7 +61,7 @@ fun FingerprintCheckDialog(vm: WalletViewModel, act: FragmentActivity) {
                 }
             }, enabled = words == null || idx.all { !answers[it].isNullOrBlank() }) { Text(L("Potvrdit", "Confirm")) }
         },
-        dismissButton = { TextButton(onClick = { vm.fingerprintCheck = null }) { Text(L("Zrušit", "Cancel")) } }
+        dismissButton = { TextButton(onClick = { vm.cancelFingerprintCheck() }) { Text(L("Zrušit", "Cancel")) } }
     )
 }
 
@@ -92,5 +92,26 @@ fun PinNoticeDialog(vm: WalletViewModel, hostPort: String, fingerprint: String) 
         },
         confirmButton = { TextButton(onClick = { vm.acceptPin(hostPort, fingerprint) }) { Text(L("Důvěřovat a připojit", "Trust and connect")) } },
         dismissButton = { TextButton(onClick = { vm.rejectPin(hostPort) }) { Text(L("Nepřipojovat", "Don't connect")) } }
+    )
+}
+
+/** Jednorázová nabídka: zamknout slova klíčem v čipu, aby po odemčení aplikace nebyla v paměti. */
+@Composable
+fun SealOfferDialog(vm: WalletViewModel, act: FragmentActivity) {
+    AlertDialog(
+        onDismissRequest = { vm.sealPending = false },
+        icon = { Icon(Icons.Default.Fingerprint, null) },
+        title = { Text(L("Silnější ochrana slov", "Stronger protection of the words")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(L("Slova peněženky se zamknou klíčem v bezpečnostním čipu telefonu. Rozšifrují se pak jen na okamžik podpisu platby nebo zobrazení slov – ne už při každém odemčení aplikace.",
+                    "The wallet's words get locked with a key in the phone's security chip. They are then decrypted only for the moment of signing a payment or showing the words – no longer on every unlock of the app."), fontSize = 14.sp)
+                Text(if (vm.store.hasDek()) L("Potvrdíte to jedním ověřením.", "You confirm it with one verification.")
+                    else L("Potvrdíte to dvěma ověřeními hned po sobě (zamčení a kontrola).", "You confirm it with two verifications in a row (locking and a check)."), fontSize = 14.sp)
+                Text(L("Mějte po ruce zálohu slov na papíře – jako vždy.", "Keep your paper backup of the words at hand – as always."), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = { TextButton(onClick = { vm.sealPending = false; act.sealWallets(vm) }) { Text(L("Zapnout", "Turn on")) } },
+        dismissButton = { TextButton(onClick = { vm.sealPending = false }) { Text(L("Později", "Later")) } }
     )
 }

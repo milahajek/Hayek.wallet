@@ -375,7 +375,7 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
                     enabled = !vm.busy && (!mixesNoKyc(inputTags) || mixAck) && (!highFee || feeAck), modifier = Modifier.fillMaxWidth().height(52.dp)) {
                     Icon(Icons.Default.Contactless, null); Spacer(Modifier.width(6.dp)); Text(L("Podepsat Coldcardem", "Sign with Coldcard"))
                 }
-            } else HayekButton(onClick = { act.auth(vm, L("Potvrdit platbu ${formatSat(p.amountSat)}", "Confirm payment ${formatSat(p.amountSat)}"), strong = true) { vm.broadcast() } },
+            } else HayekButton(onClick = { act.withSeed(vm, L("Potvrdit platbu ${formatSat(p.amountSat)}", "Confirm payment ${formatSat(p.amountSat)}")) { vm.broadcast(it) } },
                 enabled = !vm.busy && (!mixesNoKyc(inputTags) || mixAck) && (!highFee || feeAck), modifier = Modifier.fillMaxWidth().height(52.dp)) {
                 Icon(Icons.Default.Fingerprint, null); Spacer(Modifier.width(6.dp)); Text(L("Podepsat a odeslat", "Sign and send"))
             }
@@ -413,7 +413,7 @@ fun SeedScreen(vm: WalletViewModel, act: FragmentActivity) {
                     fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        else HayekButton(onClick = { act.auth(vm, L("Zobrazit obnovovací frázi", "Show recovery phrase"), strong = true) { vm.revealSeed = true } }, Modifier.fillMaxWidth()) {
+        else HayekButton(onClick = { act.withSeed(vm, L("Zobrazit obnovovací frázi", "Show recovery phrase")) { vm.showSeed(it) } }, Modifier.fillMaxWidth()) {
             Icon(Icons.Default.Fingerprint, null); Spacer(Modifier.width(6.dp)); Text(L("Zobrazit slova", "Show words"))
         }
     }

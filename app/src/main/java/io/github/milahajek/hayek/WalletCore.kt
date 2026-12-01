@@ -311,6 +311,11 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
 
     companion object {
         const val WATCH_PREFIX = "watch:"
+        /**
+         * Kapesní peněženka otevřená jen z veřejných klíčů („hot:<vnější deskriptor>\n<vnitřní deskriptor>“).
+         * Slova v paměti nejsou; k podpisu se předají jednorázově (viz [signAndBroadcast]).
+         */
+        const val HOT_PREFIX = "hot:"
 
         /** Všechny soubory jedné peněženky (databáze BDK + seznam vlastních odeslaných transakcí) – pro mazání. */
         fun files(db: File) = listOf(db, File(db.path + "-wal"), File(db.path + "-shm"), sentFile(db))
@@ -334,9 +339,11 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
 
     /** true = jen sledování, nemá soukromé klíče, nemůže podepisovat. */
     val watchOnly = secret.startsWith(WATCH_PREFIX)
-    val mnemonicWords: String? = if (watchOnly) null else Passphrase.words(secret)
+    /** true = kapesní peněženka bez slov v paměti; podpis potřebuje slova předaná zvenku. */
+    val sealed = secret.startsWith(HOT_PREFIX)
+    val mnemonicWords: String? = if (watchOnly || sealed) null else Passphrase.words(secret)
     /** Heslo navíc (passphrase), nebo null. */
-    val passphrase: String? = if (watchOnly) null else Passphrase.of(secret)
+    val passphrase: String? = if (watchOnly || sealed) null else Passphrase.of(secret)
 
     private val external: Descriptor
     private val internal: Descriptor
@@ -346,6 +353,12 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
             val (e, i) = WatchOnly.descriptors(secret.removePrefix(WATCH_PREFIX))
             external = Descriptor(e, NetworkKind.MAIN)
             internal = Descriptor(i, NetworkKind.MAIN)
+            WatchOnly.requirePublic(external); WatchOnly.requirePublic(internal)
+        } else if (sealed) {
+            val d = secret.removePrefix(HOT_PREFIX).split("\n")
+            require(d.size == 2) { "Poškozený záznam peněženky" }
+            external = Descriptor(d[0], NetworkKind.MAIN)
+            internal = Descriptor(d[1], NetworkKind.MAIN)
             WatchOnly.requirePublic(external); WatchOnly.requirePublic(internal)
         } else {
             val secretKey = DescriptorSecretKey(NetworkKind.MAIN, Mnemonic.fromString(mnemonicWords!!), passphrase)
@@ -410,6 +423,35 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
 
     /** Veřejný deskriptor – lze vložit do jiné peněženky (Sparrow…) nebo sem jako sledovací. */
     fun publicDescriptor(): String = wallet.publicDescriptor(KeychainKind.EXTERNAL)
+
+    /** Záznam, ze kterého jde tutéž peněženku otevřít bez slov (jen veřejné klíče). */
+    fun sealedSecret(): String = HOT_PREFIX + wallet.publicDescriptor(KeychainKind.EXTERNAL) + "\n" + wallet.publicDescriptor(KeychainKind.INTERNAL)
+
+    /**
+     * Podepíše transakci. Peněženka se slovy v paměti podepisuje sama; zapečetěná dostane slova [seed] jen na tento
+     * jeden podpis: vytvoří se z nich dočasný podpisovač a ověří se, že patří k téhle peněžence.
+     */
+    private fun signPsbt(psbt: Psbt, seed: String?) {
+        check(!watchOnly) { L("Sledovací peněženka nemůže podepisovat.", "A watch-only wallet can't sign.") }
+        val failed = L("Transakci se nepodařilo podepsat", "Couldn't sign the transaction")
+        if (!sealed) { check(wallet.sign(psbt)) { failed }; return }
+        requireNotNull(seed) { failed }
+        val key = DescriptorSecretKey(NetworkKind.MAIN, Mnemonic.fromString(Passphrase.words(seed)), Passphrase.of(seed))
+        val signer = Wallet(
+            Descriptor.newBip84(key, KeychainKind.EXTERNAL, NetworkKind.MAIN), Descriptor.newBip84(key, KeychainKind.INTERNAL, NetworkKind.MAIN),
+            NETWORK, Persister.newInMemory())
+        check(signer.publicDescriptor(KeychainKind.EXTERNAL) == wallet.publicDescriptor(KeychainKind.EXTERNAL)) {
+            L("Slova nepatří k této peněžence.", "The words don't belong to this wallet.")
+        }
+        check(signer.sign(psbt)) { failed }
+    }
+
+    /** Patří slova [seed] k téhle peněžence? */
+    fun matchesSeed(seed: String): Boolean = runCatching {
+        val key = DescriptorSecretKey(NetworkKind.MAIN, Mnemonic.fromString(Passphrase.words(seed)), Passphrase.of(seed))
+        val w = Wallet(Descriptor.newBip84(key, KeychainKind.EXTERNAL, NetworkKind.MAIN), Descriptor.newBip84(key, KeychainKind.INTERNAL, NetworkKind.MAIN), NETWORK, Persister.newInMemory())
+        w.publicDescriptor(KeychainKind.EXTERNAL) == wallet.publicDescriptor(KeychainKind.EXTERNAL)
+    }.getOrDefault(false)
 
     fun coins(): List<CoinItem> = wallet.listUnspent().map { u ->
         val pos = u.chainPosition
@@ -544,9 +586,8 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         return PreparedTx(psbt, amount, fee, to.trim(), feeRateSatVb, tx.input().size, inputIds, untrustedInputs = inputIds.count { it in untrusted })
     }
 
-    fun signAndBroadcast(p: PreparedTx): String {
-        check(!watchOnly) { L("Sledovací peněženka nemůže podepisovat.", "A watch-only wallet can't sign.") }
-        check(wallet.sign(p.psbt)) { L("Transakci se nepodařilo podepsat", "Couldn't sign the transaction") }
+    fun signAndBroadcast(p: PreparedTx, seed: String? = null): String {
+        signPsbt(p.psbt, seed)
         val tx = p.psbt.extractTx()
         return broadcastAndApply(tx)
     }
@@ -690,10 +731,10 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         )
     }
 
-    fun signAndBroadcastBump(b: PreparedBump): String {
+    fun signAndBroadcastBump(b: PreparedBump, seed: String? = null): String {
         check(!watchOnly) { L("Sledovací peněženka nemůže podepisovat.", "A watch-only wallet can't sign.") }
         require(sentHere(b.oldTxid)) { FOREIGN_BUMP }
-        check(wallet.sign(b.psbt)) { L("Transakci se nepodařilo podepsat", "Couldn't sign the transaction") }
+        signPsbt(b.psbt, seed)
         // Peněženka hned uvidí náhradu (původní transakce zmizí, nečeká se na další synchronizaci).
         return broadcastAndApply(b.psbt.extractTx())
     }

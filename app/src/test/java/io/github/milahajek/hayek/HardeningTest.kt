@@ -47,4 +47,18 @@ class HardeningTest {
         val back = Contacts.fromJson(Contacts.toJson(listOf(fresh, old)))
         assertEquals(setOf(fresh, old), back.toSet())
     }
+
+    @Test fun sealBoxRoundTripAndBinding() {
+        val k = SealBox.newKey(); val seed = "few educate sugar bless\nheslo ž"
+        val rec = SealBox.encrypt(k, "seed", seed)
+        assertEquals(seed, SealBox.decrypt(k, "seed", rec))
+        assertFalse(String(rec, Charsets.ISO_8859_1).contains("educate"))
+        // pokaždé jiný záznam (náhodný IV)
+        assertFalse(rec.contentEquals(SealBox.encrypt(k, "seed", seed)))
+        // záznam nejde přenést do jiného slotu, otevřít jiným klíčem ani pozměnit
+        assertThrows(Exception::class.java) { SealBox.decrypt(k, "wallet_w2", rec) }
+        assertThrows(Exception::class.java) { SealBox.decrypt(SealBox.newKey(), "seed", rec) }
+        val bad = rec.clone().also { it[it.size - 1] = (it[it.size - 1] + 1).toByte() }
+        assertThrows(Exception::class.java) { SealBox.decrypt(k, "seed", bad) }
+    }
 }

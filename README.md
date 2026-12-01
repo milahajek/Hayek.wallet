@@ -21,7 +21,7 @@ Aplikace nemá žádnou analytiku, reklamy ani telemetrii a komunikuje jen se se
 
 ## Známá omezení
 
-- **Slova jsou po odemčení v paměti telefonu**, dokud se peněženka nezamkne (30 s na pozadí, zhasnutí displeje, 5 minut nečinnosti). Pravidlo „odeslání jen otiskem“ vynucuje aplikace, ne bezpečnostní čip – kdo by ovládl telefon (root, exploit), po odemčení PINem se ke slovům dostane. Přestavba na klíč vázaný na otisk je v plánu.
+- **Slova jsou zamčená klíčem v čipu telefonu** a rozšifrují se jen na okamžik podpisu nebo zobrazení (od verze 1.22.0; ochranu aplikace nabídne po odemčení, do té doby jsou slova po odemčení v paměti jako dřív). Klíč v čipu přijme otisk i PIN telefonu – pravidlo „jen otiskem“ a kontrolu slov po změně otisků dál vynucuje aplikace, aby přidání otisku nezamklo peněženku navždy. Přístupový klíč k Lightning uzlu zůstává po odemčení v paměti.
 - **Stavu blockchainu peněženka věří serveru** (Electrum protokol, bez ověřování proof-of-work). Vlastnímu uzlu přes `ssl://` s potvrzeným certifikátem se věří záměrně; cizí server může ukázat platbu, která neexistuje. Velké příchozí platby proto ověřujte na vlastním uzlu.
 - Experimentální software bez profesionálního auditu. Nezávislá analýza (prosinec 2026) nenašla kritickou ani vysokou chybu; její nálezy střední a nízké závažnosti řeší verze 1.21.0 a další.
 
@@ -82,7 +82,7 @@ GNU General Public License v3.0 nebo novější – viz [`LICENSE`](LICENSE). Li
 
 **Build:** `./gradlew assembleRelease` (unsigned without the author's keystore). Requires JDK 21 and Android SDK platform 36; tests also need glibc 2.38+. Dependencies and the Gradle distribution are verified by SHA-256.
 
-**Known limitations:** after unlocking, the recovery words stay in the phone's memory until the wallet locks (30 s in background, screen off, 5 min idle); "send only with fingerprint" is enforced by the app, not by hardware. The wallet trusts its Electrum server about chain state (no proof-of-work verification) – use your own node over `ssl://` for anything that matters.
+**Known limitations:** since 1.22.0 the recovery words are sealed with a key in the phone's chip and decrypted only for the moment of signing or showing them (offered after unlock; until accepted they stay in memory while unlocked, as before). The chip key accepts fingerprint or phone PIN; "fingerprint only" is still enforced by the app. The wallet trusts its Electrum server about chain state (no proof-of-work verification) – use your own node over `ssl://` for anything that matters.
 
 **Donate (Bitcoin):** `bc1qwnqafccacrx0cnfuqdr5sr0scjzeacpw8srt8a`
 

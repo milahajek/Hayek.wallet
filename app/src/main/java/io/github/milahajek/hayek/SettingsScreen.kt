@@ -200,6 +200,15 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
                     }, fontSize = 13.sp)
                 }
             }
+            if (vm.wallets.any { !it.isWatch }) {
+                if (vm.allSealed) Text(L("🔐 Slova jsou zamčená klíčem v čipu telefonu – rozšifrují se jen na okamžik podpisu nebo zobrazení.",
+                    "🔐 The words are locked with a key in the phone's chip – decrypted only for the moment of signing or showing them."),
+                    fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
+                else {
+                    vm.store.sealError?.let { Text(L("Zamčení slov do čipu se minule nepovedlo: $it", "Locking the words in the chip failed last time: $it"), fontSize = 13.sp, color = MaterialTheme.colorScheme.error) }
+                    GlassButton(onClick = { act.sealWallets(vm) }, Modifier.fillMaxWidth()) { Text(L("Zamknout slova do čipu (silnější ochrana)", "Lock the words in the chip (stronger protection)")) }
+                }
+            }
             vm.store.canaryProblem()?.let { err ->
                 Text(L("⚠ Hlídání změny otisků prstů v tomhle telefonu nefunguje ($err). Odeslání stále chce otisk, ale přidaný cizí otisk appka nepozná.",
                     "⚠ Fingerprint-change detection doesn't work on this phone ($err). Sending still needs a fingerprint, but the app won't notice an added foreign fingerprint."),
