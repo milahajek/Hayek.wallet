@@ -1,0 +1,3 @@
+• Security: the wallet no longer spends unconfirmed incoming payments from others on its own – the sender can still cancel them and a malicious server could even make them up. You can still pick them manually, with a warning.
+• Security: label import (BIP329) won't add a contact with a name you already have but a different address, and can only freeze coins, never unfreeze them. New contacts are listed for review.
+• Warning for unusually high fees on large payments too.

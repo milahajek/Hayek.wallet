@@ -351,6 +351,8 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
                     MixWarning(inputTags, mixAck) { mixAck = it }
                     Text(L("Celkem: ${formatSat(p.amountSat + p.feeSat)}", "Total: ${formatSat(p.amountSat + p.feeSat)}"), fontWeight = FontWeight.Bold)
                     if (p.feeSat > p.amountSat / 10) Text(L("⚠ Poplatek je přes 10 % částky.", "⚠ The fee is over 10 % of the amount."), color = MaterialTheme.colorScheme.error)
+                    else if (p.feeSat > 100_000) Text(L("⚠ Poplatek je nezvykle vysoký (${formatSat(p.feeSat)}). Zkontrolujte ho.", "⚠ The fee is unusually high (${formatSat(p.feeSat)}). Please check it."), color = MaterialTheme.colorScheme.error)
+                    if (p.untrustedInputs > 0) Text(L("⚠ Platíte i z nepotvrzené příchozí platby. Když ji odesílatel zruší, zmizí i tahle platba.", "⚠ You're also paying from an unconfirmed incoming payment. If the sender cancels it, this payment disappears too."), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                 }
             }
             Spacer(Modifier.height(12.dp))

@@ -1,0 +1,3 @@
+• Bezpečnost: nepotvrzené příchozí platby od cizích peněženka sama neutratí – odesílatel je ještě může zrušit a zlý server je může i vymyslet. Ručně vybrat je jde, s varováním.
+• Bezpečnost: import štítků (BIP329) nepřidá kontakt se jménem, které už máte, s jinou adresou, a mince umí jen zmrazit, ne rozmrazit. Nové kontakty se vypíšou ke kontrole.
+• Varování u nezvykle vysokého poplatku i u velkých plateb.

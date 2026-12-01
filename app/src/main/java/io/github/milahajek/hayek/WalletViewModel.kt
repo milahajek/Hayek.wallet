@@ -469,8 +469,22 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         val l = Bip329.parse(text)
         require(l.size > 0) { L("V souboru nejsou žádné štítky, které by Hayek Wallet znala.", "The file contains no labels Hayek Wallet understands.") }
         notesPrefs.edit().apply { l.notes.forEach { (k, v) -> putString(k, v) } }.apply(); notesVersion++
+        // Kontakty ze souboru nesmí podvrhnout adresu známému jménu („Brácha“ s cizí adresou) ani přejmenovat
+        // existující kontakt – takové se přeskočí. Nové kontakty se vypíšou, aby je šlo zkontrolovat.
+        val added = mutableListOf<String>(); var skipped = 0
         if (l.contacts.isNotEmpty()) {
-            val merged = l.contacts.entries.fold(contacts) { acc, (a, n) -> Contacts.normalize(a)?.let { Contacts.upsert(acc, Contact(n.take(60), it)) } ?: acc }
+            val ownAddrs = coins.map { it.address }.toSet() + listOfNotNull(state?.address)
+            val merged = l.contacts.entries.fold(contacts) { acc, (a, n) ->
+                val addr = Contacts.normalize(a) ?: return@fold acc
+                val name = n.trim().take(60)
+                val existing = acc.find { it.address == addr }
+                when {
+                    name.isEmpty() || addr in ownAddrs -> { skipped++; acc }
+                    existing != null -> { if (existing.name != name) skipped++; acc }
+                    acc.any { it.name.trim().equals(name, ignoreCase = true) } -> { skipped++; acc }
+                    else -> { added += name; Contacts.upsert(acc, Contact(name, addr)) }
+                }
+            }
             contacts = merged; prefs.edit().putString("contacts", Contacts.toJson(merged)).apply()
         }
         tagPrefs.edit().apply {
@@ -479,17 +493,20 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         }.apply(); tagsVersion++
         var frozen = 0
         val c = core
-        if (c != null) l.outputs.filter { it.value.spendable != null }.forEach { (id, o) ->
+        // Soubor smí mince jen zmrazit, nikdy rozmrazit – rozmrazit třeba prachovou minci (dust útok) jde jen ručně.
+        if (c != null) l.outputs.filter { it.value.spendable == false }.forEach { (id, _) ->
             val coin = coins.find { it.id == id } ?: return@forEach
-            if (coin.frozen != (o.spendable == false)) {
-                lock.withLock { withContext(Dispatchers.IO) { c.setFrozen(coin.txid, coin.vout, o.spendable == false) } }
+            if (!coin.frozen) {
+                lock.withLock { withContext(Dispatchers.IO) { c.setFrozen(coin.txid, coin.vout, true) } }
                 frozen++
             }
         }
         if (frozen > 0 && c != null) coins = lock.withLock { withContext(Dispatchers.IO) { c.coins() } }
         prepared = null
         message = L("Štítky načteny ✔\nPoznámky: ${l.notes.size} · značky mincí: ${l.outputs.count { it.value.tag != null }} · značky adres: ${l.addresses.size} · kontakty: ${l.contacts.size}", "Labels imported ✔\nNotes: ${l.notes.size} · coin tags: ${l.outputs.count { it.value.tag != null }} · address tags: ${l.addresses.size} · contacts: ${l.contacts.size}") +
-            if (frozen > 0) L(" · změněno zmrazení: $frozen", " · frozen state changed: $frozen") else ""
+            (if (frozen > 0) L(" · zmrazeno mincí: $frozen", " · coins frozen: $frozen") else "") +
+            (if (added.isNotEmpty()) L("\n\nNové kontakty – zkontrolujte jejich adresy: ", "\n\nNew contacts – check their addresses: ") + added.joinToString(", ") else "") +
+            (if (skipped > 0) L("\n⚠ Přeskočeno kontaktů: $skipped (stejné jméno s jinou adresou, nebo by přejmenovaly existující kontakt).", "\n⚠ Contacts skipped: $skipped (same name with a different address, or they would rename an existing contact).") else "")
     }
 
     // ---------- Detail transakce a urychlení (RBF) ----------

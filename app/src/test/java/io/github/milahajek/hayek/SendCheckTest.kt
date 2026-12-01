@@ -62,7 +62,7 @@ class SendCheckTest {
 
     @Test fun signedTransactionMustBeExactlyThePreparedOne() {
         val w = WalletCore(tmp.newFile(), words, "", noPins)
-        w.injectUnconfirmed(funding(w.state().address, listOf(100_000, 60_000), 1))
+        w.injectUnconfirmed(funding(w.state().address, listOf(100_000, 60_000), 1), sentByUs = true)
         val signer = Wallet(Descriptor.newBip84(key, KeychainKind.EXTERNAL, NetworkKind.MAIN), Descriptor.newBip84(key, KeychainKind.INTERNAL, NetworkKind.MAIN), Network.BITCOIN, Persister.newInMemory())
 
         val p = w.prepare(dest, 30_000, 2, false)
@@ -86,7 +86,7 @@ class SendCheckTest {
         val w = WalletCore(tmp.newFile(), WalletCore.WATCH_PREFIX + "sh(wpkh($pub/0/*))", "", noPins)
         val addr = w.state().address
         assertTrue(addr, addr.startsWith("3"))
-        w.injectUnconfirmed(funding(addr, listOf(100_000), 2))
+        w.injectUnconfirmed(funding(addr, listOf(100_000), 2), sentByUs = true)
         val signer = Wallet(Descriptor("sh(wpkh($prv/0/*))", NetworkKind.MAIN), Descriptor("sh(wpkh($prv/1/*))", NetworkKind.MAIN), Network.BITCOIN, Persister.newInMemory())
 
         val p = w.prepare(dest, 30_000, 2, false)
@@ -135,7 +135,7 @@ class SendCheckTest {
         // Urychlení by ji jinak podepsalo skutečnými klíči – musí být zakázané.
         val w = WalletCore(tmp.newFile(), words, "", noPins)
         val fund = funding(w.state().address, listOf(100_000), 4)
-        w.injectUnconfirmed(fund)
+        w.injectUnconfirmed(fund, sentByUs = true)
         val signer = Wallet(Descriptor.newBip84(key, KeychainKind.EXTERNAL, NetworkKind.MAIN), Descriptor.newBip84(key, KeychainKind.INTERNAL, NetworkKind.MAIN), Network.BITCOIN, Persister.newInMemory())
         val fake = sign(signer, w.prepare(dest, 90_000, 1, false).psbt)
         w.injectUnconfirmed(fake)   // přišlo „ze serveru“
@@ -154,5 +154,26 @@ class SendCheckTest {
         assertTrue(again.sentHere(txid(fake)))
         assertTrue(again.state().txs.first { it.txid == txid(fake) }.canBump)
         assertTrue(WalletCore.files(db).any { it.name.endsWith(".sent") && it.exists() })
+    }
+
+    @Test fun unconfirmedIncomingIsNotSpentAutomatically() {
+        // Cizí nepotvrzená platba (může ji odesílatel zrušit, nebo ji vymyslel server) se sama neutratí.
+        val w = WalletCore(tmp.newFile(), words, "", noPins)
+        val fund = funding(w.state().address, listOf(100_000), 5)
+        w.injectUnconfirmed(fund)
+        val e = assertThrows(IllegalArgumentException::class.java) { w.prepare(dest, 30_000, 2, false) }
+        assertTrue(e.message, e.message.orEmpty().let { it.contains("nepotvrzená") || it.contains("unconfirmed") })
+        val all = assertThrows(IllegalArgumentException::class.java) { w.prepare(dest, 0, 2, true) }
+        assertTrue(all.message, all.message.orEmpty().let { it.contains("nepotvrzená") || it.contains("unconfirmed") })
+        // ručně vybraná jde, ale s příznakem pro varování
+        val p = w.prepare(dest, 30_000, 2, false, selected = setOf("${txid(fund)}:0"))
+        assertEquals(1, p.untrustedInputs)
+        // drobné z vlastní odeslané platby jsou v pořádku
+        val signer = Wallet(Descriptor.newBip84(key, KeychainKind.EXTERNAL, NetworkKind.MAIN), Descriptor.newBip84(key, KeychainKind.INTERNAL, NetworkKind.MAIN), Network.BITCOIN, Persister.newInMemory())
+        val mine = sign(signer, p.psbt)
+        w.injectUnconfirmed(mine, sentByUs = true)
+        val next = w.prepare(dest, 10_000, 2, false)
+        assertEquals(0, next.untrustedInputs)
+        assertTrue(inputs(next.psbt).all { it.startsWith(txid(mine)) })
     }
 }

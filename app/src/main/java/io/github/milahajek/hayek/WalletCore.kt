@@ -114,6 +114,10 @@ data class PreparedBump(
     val highFee: Boolean get() = newFeeSat - oldFeeSat > 100_000 || newFeeSat * 10 > recipientSat
 }
 
+val UNCONFIRMED_WAIT get() = L(
+    "Část zůstatku je zatím nepotvrzená příchozí platba. Tu peněženka sama neutratí – odesílatel ji ještě může zrušit. Počkejte na potvrzení, nebo ji vyberte ručně v Mincích.",
+    "Part of the balance is a still unconfirmed incoming payment. The wallet won't spend it automatically – the sender can still cancel it. Wait for confirmation, or pick it manually in Coins.")
+
 val FOREIGN_BUMP get() = L(
     "Tuto platbu neodeslal tento telefon (nebo peněženka), proto ji z bezpečnostních důvodů nelze urychlit.",
     "This payment wasn't sent from this phone (wallet), so for security reasons it can't be sped up.")
@@ -133,6 +137,8 @@ data class PreparedTx(
     val psbt: Psbt, val amountSat: Long, val feeSat: Long, val to: String, val feeRate: Long, val inputs: Int,
     /** Použité mince (txid:vout) – pro značky KYC / bez KYC. */
     val inputIds: List<String> = emptyList(),
+    /** Kolik použitých mincí je nepotvrzených a nepochází z vlastní platby (ručně vybrané). */
+    val untrustedInputs: Int = 0,
 )
 
 data class CoinItem(
@@ -501,24 +507,33 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         }
         require(feeRateSatVb in 1..500) { L("Poplatek musí být 1–500 sat/vB", "The fee must be 1–500 sat/vB") }
         var builder = TxBuilder().feeRate(FeeRate.fromSatPerVb(feeRateSatVb.toULong()))
-        val available = coins().filter { !it.frozen && (selected.isNotEmpty() || it.id !in avoid) }
+        val all = coins()
+        // Nepotvrzené mince, které nevznikly z naší vlastní platby, automaticky neutrácíme: odesílatel je může
+        // ještě zrušit (RBF) a zlý server je může i vymyslet. Ručně vybrat je jde (Mince), s varováním.
+        val untrusted = all.filter { !it.confirmed && it.txid !in sent }.map { it.id }.toSet()
+        val autoAvoid = avoid + untrusted
+        val available = all.filter { !it.frozen && (selected.isNotEmpty() || it.id !in autoAvoid) }
         val chosen = if (selected.isNotEmpty()) available.filter { it.id in selected } else emptyList()
         require(selected.isEmpty() || chosen.size == selected.size) { L("Některá vybraná mince už není k dispozici nebo je zmrazená.", "A selected coin is no longer available or is frozen.") }
         if (chosen.isNotEmpty()) {
             builder = builder.addUtxos(chosen.map { OutPoint(Txid.fromString(it.txid), it.vout.toUInt()) }).manuallySelectedOnly()
-        } else if (avoid.isNotEmpty()) {
-            builder = builder.unspendable(avoid.map { id -> OutPoint(Txid.fromString(id.substringBefore(':')), id.substringAfter(':').toUInt()) })
+        } else if (autoAvoid.isNotEmpty()) {
+            builder = builder.unspendable(autoAvoid.map { id -> OutPoint(Txid.fromString(id.substringBefore(':')), id.substringAfter(':').toUInt()) })
         }
         builder = if (sendAll) {
             val spend = chosen.ifEmpty { available }
-            require(spend.isNotEmpty()) { if (avoid.isNotEmpty()) L("Ve zvolené skupině nejsou žádné mince.", "There are no coins in the chosen group.") else L("Nemáte žádné nezmrazené mince.", "You have no unfrozen coins.") }
+            require(spend.isNotEmpty()) { if (untrusted.isNotEmpty()) UNCONFIRMED_WAIT else if (avoid.isNotEmpty()) L("Ve zvolené skupině nejsou žádné mince.", "There are no coins in the chosen group.") else L("Nemáte žádné nezmrazené mince.", "You have no unfrozen coins.") }
             if (chosen.isEmpty()) builder = builder.addUtxos(spend.map { OutPoint(Txid.fromString(it.txid), it.vout.toUInt()) }).manuallySelectedOnly()
             builder.drainTo(address.scriptPubkey())
         } else {
             require(amountSat > 0) { L("Zadejte částku", "Enter an amount") }
             builder.addRecipient(address.scriptPubkey(), Amount.fromSat(amountSat.toULong()))
         }
-        val psbt = builder.finish(wallet)
+        val psbt = try { builder.finish(wallet) } catch (e: CreateTxException) {
+            if (untrusted.isNotEmpty() && selected.isEmpty() && (e is CreateTxException.InsufficientFunds || e is CreateTxException.CoinSelection))
+                throw IllegalArgumentException(UNCONFIRMED_WAIT)
+            throw e
+        }
         val fee = psbt.fee().toLong()
         val tx = psbt.extractTxUncheckedFeeRate()
         val target = address.scriptPubkey().toBytes()
@@ -526,7 +541,7 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
             .filter { it.scriptPubkey.toBytes().contentEquals(target) }
             .sumOf { it.value.toSat().toLong() }
         val inputIds = tx.input().map { "${it.previousOutput.txid}:${it.previousOutput.vout}" }
-        return PreparedTx(psbt, amount, fee, to.trim(), feeRateSatVb, tx.input().size, inputIds)
+        return PreparedTx(psbt, amount, fee, to.trim(), feeRateSatVb, tx.input().size, inputIds, untrustedInputs = inputIds.count { it in untrusted })
     }
 
     fun signAndBroadcast(p: PreparedTx): String {
