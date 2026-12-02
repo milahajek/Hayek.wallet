@@ -29,7 +29,8 @@ object Bip39Words {
 
     fun load(ctx: android.content.Context): List<String> {
         if (words.isEmpty()) words = runCatching {
-            ctx.assets.open("bip39_english.txt").bufferedReader().useLines { l -> l.map { it.trim() }.filter { it.isNotEmpty() }.toList() }
+            ctx.assets.open("bip39_english.txt").bufferedReader()
+                .useLines { l -> l.map { it.trim() }.filter { it.isNotEmpty() }.toList() }
         }.getOrDefault(emptyList())
         return words
     }
