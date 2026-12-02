@@ -33,9 +33,11 @@ import androidx.compose.ui.unit.sp
 /** Barva a ikona druhu peněženky: kapesní (klíče v telefonu) = oranžová, trezor (jen sledování) = modrá se zámkem. */
 val VaultBlue = Color(0xFF3B7DDD)
 fun walletColor(w: WalletInfo?): Color = if (w?.isWatch == true) VaultBlue else HayekOrange
-fun walletIcon(w: WalletInfo?): ImageVector = if (w?.isWatch == true) Icons.Default.Lock else Icons.Default.PhoneAndroid
+fun walletIcon(w: WalletInfo?): ImageVector =
+    if (w?.isWatch == true) Icons.Default.Lock else Icons.Default.PhoneAndroid
 fun walletKindText(w: WalletInfo): String =
-    if (w.isWatch) L("jen sledování · podpis Coldcardem", "watch-only · signed by Coldcard") else L("klíče v telefonu", "keys on this phone")
+    if (w.isWatch) L("jen sledování · podpis Coldcardem", "watch-only · signed by Coldcard")
+    else L("klíče v telefonu", "keys on this phone")
 
 /** Přepínač peněženek nahoře na hlavní obrazovce (jen když jich je víc). */
 @Composable
@@ -55,7 +57,10 @@ fun WalletSwitcher(vm: WalletViewModel) {
                 (if (many) Modifier.width(150.dp) else Modifier.weight(1f))
                     .clip(shape)
                     .background(if (active) c.copy(alpha = 0.16f) else Color.Transparent)
-                    .border(if (active) 2.dp else 1.dp, if (active) c else MaterialTheme.colorScheme.outlineVariant, shape)
+                    .border(
+                        if (active) 2.dp else 1.dp, if (active) c else MaterialTheme.colorScheme.outlineVariant,
+                        shape
+                    )
                     .clickable(role = Role.Tab) { vm.switchWallet(w.id) }
                     .semantics { selected = active; contentDescription = vm.walletName(w) }
                     .padding(horizontal = 12.dp, vertical = 10.dp)
@@ -63,16 +68,28 @@ fun WalletSwitcher(vm: WalletViewModel) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(walletIcon(w), null, Modifier.size(16.dp), tint = c)
                     Spacer(Modifier.width(6.dp))
-                    Text(vm.walletName(w), fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, fontSize = 14.sp,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        vm.walletName(w),
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, fontSize = 14.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
                 }
-                Text(vm.balances[w.id]?.let { vm.amount(it) } ?: if (vm.isBroken(w.id)) L("nejde otevřít", "can't open") else "…", fontSize = 13.sp,
-                    color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                Text(
+                    vm.balances[w.id]?.let { vm.amount(it) }
+                        ?: if (vm.isBroken(w.id)) L("nejde otevřít", "can't open") else "…",
+                    fontSize = 13.sp,
+                    color = if (active) MaterialTheme.colorScheme.onSurface
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
             }
         }
     }
-    Text(L("Celkem ve všech peněženkách: ", "Total in all wallets: ") + vm.amount(vm.totalAll),
-        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp, start = 4.dp))
+    Text(
+        L("Celkem ve všech peněženkách: ", "Total in all wallets: ") + vm.amount(vm.totalAll),
+        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 6.dp, start = 4.dp)
+    )
 }
 
 /** Malý štítek „ve které peněžence jsem“ – na obrazovkách Přijmout / Odeslat. */
@@ -98,7 +115,10 @@ fun OwnWalletChips(vm: WalletViewModel, onPick: (String) -> Unit) {
     val others = vm.wallets.filter { it.id != vm.activeId && vm.balances.containsKey(it.id) }
     if (others.isEmpty()) return
     Text(L("Do mé peněženky:", "To my wallet:"), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()).padding(top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         others.forEach { w ->
             val c = walletColor(w)
             AssistChip(
@@ -119,8 +139,13 @@ fun OwnWalletHint(vm: WalletViewModel, address: String) {
     Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(walletColor(w)))
         Spacer(Modifier.width(6.dp))
-        Text(L("Vaše peněženka „${vm.walletName(w)}“ – značka KYC / bez KYC i poznámka se přenesou.",
-            "Your wallet „${vm.walletName(w)}“ – the KYC / no-KYC tag and note will carry over."), fontSize = 13.sp)
+        Text(
+            L(
+                "Vaše peněženka „${vm.walletName(w)}“ – značka KYC / bez KYC i poznámka se přenesou.",
+                "Your wallet „${vm.walletName(w)}“ – the KYC / no-KYC tag and note will carry over."
+            ),
+            fontSize = 13.sp
+        )
     }
 }
 
@@ -131,8 +156,10 @@ fun WalletsSection(vm: WalletViewModel, act: androidx.fragment.app.FragmentActiv
     var remove by remember { mutableStateOf<WalletInfo?>(null) }
     Text(L("Peněženky", "Wallets"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
     Text(
-        L("Můžete mít víc peněženek – např. Kapesní na běžné placení a Chlaďák jen pro sledování úspor na Coldcardu. Každá má svá slova, adresy, poznámky i značky.",
-            "You can have several wallets – e.g. Pocket for everyday spending and a Cold storage that only watches savings on your Coldcard. Each has its own words, addresses, notes and tags."),
+        L(
+            "Můžete mít víc peněženek – např. Kapesní na běžné placení a Chlaďák jen pro sledování úspor na Coldcardu. Každá má svá slova, adresy, poznámky i značky.",
+            "You can have several wallets – e.g. Pocket for everyday spending and a Cold storage that only watches savings on your Coldcard. Each has its own words, addresses, notes and tags."
+        ),
         fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     Spacer(Modifier.height(8.dp))
@@ -147,24 +174,48 @@ fun WalletsSection(vm: WalletViewModel, act: androidx.fragment.app.FragmentActiv
             Icon(walletIcon(w), null, tint = walletColor(w))
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(vm.walletName(w) + if (active && vm.wallets.size > 1) L(" · zobrazená", " · shown") else "", fontWeight = FontWeight.SemiBold)
-                if (vm.isBroken(w.id)) Text(L("⚠ nejde otevřít", "⚠ can't be opened"), fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
-                else Text(walletKindText(w) + (vm.balances[w.id]?.let { " · " + vm.amount(it) } ?: ""), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    vm.walletName(w) + if (active && vm.wallets.size > 1) L(" · zobrazená", " · shown") else "",
+                    fontWeight = FontWeight.SemiBold
+                )
+                if (vm.isBroken(w.id)) Text(
+                    L("⚠ nejde otevřít", "⚠ can't be opened"), fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.error
+                )
+                else Text(
+                    walletKindText(w) + (vm.balances[w.id]?.let { " · " + vm.amount(it) } ?: ""),
+                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-            if (vm.isBroken(w.id)) IconButton(onClick = { remove = w }) { Icon(Icons.Default.Delete, L("Odebrat", "Remove"), tint = MaterialTheme.colorScheme.error) }
+            if (vm.isBroken(w.id)) IconButton(onClick = { remove = w }) {
+                Icon(Icons.Default.Delete, L("Odebrat", "Remove"), tint = MaterialTheme.colorScheme.error)
+            }
             else IconButton(onClick = { rename = w }) { Icon(Icons.Default.Edit, L("Přejmenovat", "Rename")) }
         }
     }
     GlassButton(onClick = { vm.startAddWallet() }, Modifier.fillMaxWidth().padding(top = 4.dp)) {
-        Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text(L("Přidat peněženku", "Add wallet"))
+        Icon(Icons.Default.Add, null)
+        Spacer(Modifier.width(6.dp))
+        Text(L("Přidat peněženku", "Add wallet"))
     }
     remove?.let { w ->
         AlertDialog(
             onDismissRequest = { remove = null },
             title = { Text(L("Odebrat „${vm.walletName(w)}“?", "Remove „${vm.walletName(w)}“?")) },
-            text = { Text(L("Peněženku nejde otevřít, a tak ji z telefonu odeberu. Peníze na ní zůstanou – obnovíte ji ze svých slov (u Chlaďáku novým načtením z Coldcardu).",
-                "The wallet can't be opened, so it will be removed from the phone. The funds stay – restore it from your words (for a Cold storage wallet, load it again from the Coldcard).")) },
-            confirmButton = { TextButton(onClick = { remove = null; act.auth(vm, L("Odebrat peněženku", "Remove wallet"), strong = true) { vm.removeWallet(w.id) } }) { Text(L("Odebrat", "Remove")) } },
+            text = {
+                Text(
+                    L(
+                        "Peněženku nejde otevřít, a tak ji z telefonu odeberu. Peníze na ní zůstanou – obnovíte ji ze svých slov (u Chlaďáku novým načtením z Coldcardu).",
+                        "The wallet can't be opened, so it will be removed from the phone. The funds stay – restore it from your words (for a Cold storage wallet, load it again from the Coldcard)."
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    remove = null
+                    act.auth(vm, L("Odebrat peněženku", "Remove wallet"), strong = true) { vm.removeWallet(w.id) }
+                }) { Text(L("Odebrat", "Remove")) }
+            },
             dismissButton = { TextButton(onClick = { remove = null }) { Text(L("Zrušit", "Cancel")) } }
         )
     }
@@ -175,11 +226,21 @@ fun WalletsSection(vm: WalletViewModel, act: androidx.fragment.app.FragmentActiv
             onDismissRequest = { rename = null },
             title = { Text(L("Název peněženky", "Wallet name")) },
             text = { Column {
-                OutlinedTextField(name, { name = it.take(30); err = null }, singleLine = true, label = { Text(L("Název", "Name")) })
+                OutlinedTextField(
+                    name,
+                    {
+                        name = it.take(30)
+                        err = null
+                    },
+                    singleLine = true, label = { Text(L("Název", "Name")) }
+                )
                 err?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
             } },
             confirmButton = { TextButton(onClick = {
-                act.auth(vm, L("Přejmenovat peněženku", "Rename wallet"), strong = true) { err = vm.renameWallet(w.id, name); if (err == null) rename = null }
+                act.auth(vm, L("Přejmenovat peněženku", "Rename wallet"), strong = true) {
+                    err = vm.renameWallet(w.id, name)
+                    if (err == null) rename = null
+                }
             }, enabled = name.isNotBlank()) { Text(L("Uložit", "Save")) } },
             dismissButton = { TextButton(onClick = { rename = null }) { Text(L("Zrušit", "Cancel")) } }
         )
