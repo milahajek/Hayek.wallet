@@ -88,15 +88,19 @@ object MinerMath {
     /** Odpověď AxeOS /api/system/info (Bitaxe, NerdAxe, NerdQAxe…). */
     fun fromAxeOs(host: String, json: String): MinerStats {
         val o = JSONObject(json)
-        fun d(vararg keys: String) = keys.firstNotNullOfOrNull { k -> if (o.has(k) && !o.isNull(k)) o.optDouble(k).takeIf { !it.isNaN() } else null }
-        val best = listOf("bestSessionDiff", "bestDiff").firstNotNullOfOrNull { k -> o.opt(k)?.let { parseDiff(it) }?.takeIf { it > 0 } } ?: 0.0
+        fun d(vararg keys: String) = keys.firstNotNullOfOrNull { k ->
+            if (o.has(k) && !o.isNull(k)) o.optDouble(k).takeIf { !it.isNaN() } else null
+        }
+        val best = listOf("bestSessionDiff", "bestDiff")
+            .firstNotNullOfOrNull { k -> o.opt(k)?.let { parseDiff(it) }?.takeIf { it > 0 } } ?: 0.0
         return MinerStats(
             host = host, online = true,
             // Jméno a model posílá zařízení v síti – zobrazí se jen krátce a bez odkazů.
             name = untrusted(o.optString("hostname"), 32).ifBlank { host },
             model = untrusted(o.optString("deviceModel").ifBlank { o.optString("ASICModel") }, 32),
             // Čísla posílá zařízení v síti: nesmysly (nekonečno, záporné, obří) se oříznou, ať nerozbijí výpočty.
-            hashrateGh = (d("hashRate", "hashRate_1m", "hashRate_10m") ?: 0.0).takeIf { it.isFinite() }?.coerceIn(0.0, 1e9) ?: 0.0,
+            hashrateGh = (d("hashRate", "hashRate_1m", "hashRate_10m") ?: 0.0).takeIf { it.isFinite() }
+                ?.coerceIn(0.0, 1e9) ?: 0.0,
             tempC = d("temp", "asicTemp", "chipTemp")?.takeIf { it > 0 },
             powerW = d("power")?.takeIf { it > 0 },
             accepted = o.optLong("sharesAccepted"),
@@ -109,11 +113,14 @@ object MinerMath {
     /** Odpověď cgminer API příkazu „summary“ (Avalon Nano a podobné). */
     fun fromCgminer(host: String, json: String): MinerStats {
         val s = JSONObject(json.trimEnd('\u0000')).getJSONArray("SUMMARY").getJSONObject(0)
-        fun first(vararg keys: String) = keys.firstNotNullOfOrNull { k -> s.optDouble(k).takeIf { !it.isNaN() && it > 0 } }
+        fun first(vararg keys: String) =
+            keys.firstNotNullOfOrNull { k -> s.optDouble(k).takeIf { !it.isNaN() && it > 0 } }
         // Avalon hlásí MHS, Antminer a Braiins OS hlásí GHS.
-        val gh = first("MHS 1m", "MHS 5m", "MHS 5s", "MHS av")?.let { it / 1000 } ?: first("GHS 5s", "GHS av", "GHS 30m") ?: 0.0
+        val gh = first("MHS 1m", "MHS 5m", "MHS 5s", "MHS av")?.let { it / 1000 }
+            ?: first("GHS 5s", "GHS av", "GHS 30m") ?: 0.0
         return MinerStats(
-            host = host, online = true, name = if (s.has("MHS 1m") || s.has("MHS av")) "Avalon" else "cgminer", model = "cgminer",
+            host = host, online = true, name = if (s.has("MHS 1m") || s.has("MHS av")) "Avalon" else "cgminer",
+            model = "cgminer",
             hashrateGh = gh.takeIf { it.isFinite() }?.coerceIn(0.0, 1e9) ?: 0.0,
             accepted = s.optLong("Accepted"), rejected = s.optLong("Rejected"),
             bestDiff = parseDiff(s.opt("Best Share")),
@@ -130,7 +137,8 @@ object MinerClient {
     private fun reason(e: Throwable): String = when (e) {
         is java.net.SocketTimeoutException -> L("neodpověděl včas", "no reply in time")
         is java.net.ConnectException -> L("spojení odmítnuto", "connection refused")
-        is java.net.NoRouteToHostException, is java.net.UnknownHostException -> L("adresa není dostupná", "address not reachable")
+        is java.net.NoRouteToHostException, is java.net.UnknownHostException ->
+            L("adresa není dostupná", "address not reachable")
         else -> (e.message ?: e.javaClass.simpleName).take(60)
     }
     private const val MAX_BYTES = 256 * 1024
@@ -144,11 +152,13 @@ object MinerClient {
         if (!MinerMath.isLanHost(host)) return MinerStats(host, online = false)
         val ip = host.substringBefore(':')
         val port = host.substringAfter(':', "80").toInt()
-        val web = runCatching { return MinerMath.fromAxeOs(host, httpGet(ip, port, "/api/system/info")) }.exceptionOrNull()
+        val web = runCatching { return MinerMath.fromAxeOs(host, httpGet(ip, port, "/api/system/info")) }
+            .exceptionOrNull()
         // Bez webového rozhraní AxeOS zkusíme cgminer API (Avalon, Antminer, Braiins OS).
         val cg = runCatching { return MinerMath.fromCgminer(host, cgminer(ip, 4028, "summary")) }.exceptionOrNull()
         // Web odpověděl, ale ne jako AxeOS → zařízení tam je, jen mu nerozumíme.
-        val why = if (web != null && web !is java.io.IOException) L("neznámý typ těžaře", "unknown miner type") + " (" + reason(web) + ")"
+        val why = if (web != null && web !is java.io.IOException) L("neznámý typ těžaře", "unknown miner type") +
+            " (" + reason(web) + ")"
             else reason(web ?: cg ?: Exception("?"))
         return MinerStats(host, online = false, error = why)
     }
@@ -162,12 +172,16 @@ object MinerClient {
             s.connect(InetSocketAddress(ip, port), TIMEOUT_MS)
             s.soTimeout = TIMEOUT_MS
             s.getOutputStream().apply {
-                write("GET $path HTTP/1.0\r\nHost: $ip\r\nAccept: application/json\r\nConnection: close\r\n\r\n".toByteArray())
+                write(
+                    "GET $path HTTP/1.0\r\nHost: $ip\r\nAccept: application/json\r\nConnection: close\r\n\r\n".toByteArray()
+                )
                 flush()
             }
             val raw = readHttp(s).toString(Charsets.UTF_8)
             val head = raw.substringBefore("\r\n\r\n")
-            require(head.startsWith("HTTP/") && head.substringAfter(' ').startsWith("200")) { "HTTP ${head.lineSequence().first()}" }
+            require(head.startsWith("HTTP/") && head.substringAfter(' ').startsWith("200")) {
+                "HTTP ${head.lineSequence().first()}"
+            }
             val body = raw.substringAfter("\r\n\r\n")
             return if (head.contains("transfer-encoding: chunked", ignoreCase = true)) dechunk(body) else body
         }
@@ -177,7 +191,10 @@ object MinerClient {
         Socket().use { s ->
             s.connect(InetSocketAddress(ip, port), TIMEOUT_MS)
             s.soTimeout = TIMEOUT_MS
-            s.getOutputStream().apply { write(JSONObject().put("command", command).toString().toByteArray()); flush() }
+            s.getOutputStream().apply {
+                write(JSONObject().put("command", command).toString().toByteArray())
+                flush()
+            }
             return readAll(s).toString(Charsets.UTF_8)
         }
     }
@@ -192,7 +209,11 @@ object MinerClient {
         val buf = ByteArray(8192)
         val input = s.getInputStream()
         while (true) {
-            val n = try { input.read(buf) } catch (e: java.net.SocketTimeoutException) { if (httpComplete(out.toByteArray(), lenient = true)) break else throw e }
+            val n = try {
+                input.read(buf)
+            } catch (e: java.net.SocketTimeoutException) {
+                if (httpComplete(out.toByteArray(), lenient = true)) break else throw e
+            }
             if (n < 0) break
             out.write(buf, 0, n)
             require(out.size() <= MAX_BYTES) { "too large" }
@@ -208,8 +229,10 @@ object MinerClient {
         if (split < 0) return false
         val head = text.substring(0, split)
         val bodyLen = data.size - (split + 4)
-        Regex("(?im)^content-length:\\s*(\\d{1,7})\\s*$").find(head)?.let { return bodyLen >= it.groupValues[1].toInt() }
-        if (head.contains("transfer-encoding: chunked", ignoreCase = true)) return text.endsWith("\r\n0\r\n\r\n") || text.substring(split + 4) == "0\r\n\r\n"
+        Regex("(?im)^content-length:\\s*(\\d{1,7})\\s*$").find(head)
+            ?.let { return bodyLen >= it.groupValues[1].toInt() }
+        if (head.contains("transfer-encoding: chunked", ignoreCase = true)) return text.endsWith("\r\n0\r\n\r\n") ||
+            text.substring(split + 4) == "0\r\n\r\n"
         return lenient && bodyLen > 0
     }
 
@@ -244,8 +267,10 @@ object MinerClient {
 /** Seznam těžařů (adresy v domácí síti) a poslední souhrn pro widget. */
 object MinerStore {
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
-    fun hosts(ctx: Context): List<String> = prefs(ctx).getString("miners", "").orEmpty().split('\n').map { it.trim() }.filter { it.isNotEmpty() }
-    fun setHosts(ctx: Context, hosts: List<String>) = prefs(ctx).edit().putString("miners", hosts.distinct().joinToString("\n")).apply()
+    fun hosts(ctx: Context): List<String> =
+        prefs(ctx).getString("miners", "").orEmpty().split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+    fun setHosts(ctx: Context, hosts: List<String>) =
+        prefs(ctx).edit().putString("miners", hosts.distinct().joinToString("\n")).apply()
 
     /** Souhrn pro widget: celkový výkon, kolik těží / kolik celkem, čas. */
     data class Summary(val totalGh: Double, val online: Int, val total: Int, val at: Long)
