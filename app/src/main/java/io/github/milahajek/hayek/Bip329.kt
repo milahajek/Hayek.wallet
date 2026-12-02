@@ -43,7 +43,9 @@ object Bip329 {
             appendLine(JSONObject().put("type", "addr").put("ref", a).put("label", tagLabel(t)).toString())
         }
         l.contacts.toSortedMap().forEach { (a, n) ->
-            appendLine(JSONObject().put("type", "addr").put("ref", a).put("label", n).put("hayek_contact", true).toString())
+            appendLine(
+                JSONObject().put("type", "addr").put("ref", a).put("label", n).put("hayek_contact", true).toString()
+            )
         }
         l.outputs.toSortedMap().forEach { (id, o) ->
             val j = JSONObject().put("type", "output").put("ref", id)
@@ -64,8 +66,11 @@ object Bip329 {
             val ref = j.optString("ref").trim().takeIf { it.isNotEmpty() && it.length <= 200 } ?: return@forEach
             val label = if (j.has("label") && !j.isNull("label")) j.optString("label").trim() else null
             when (j.optString("type")) {
-                "tx" -> if (!label.isNullOrBlank() && Regex("[0-9a-fA-F]{64}").matches(ref)) notes[ref.lowercase()] = label.take(200)
-                "addr" -> if (j.optBoolean("hayek_contact")) { if (!label.isNullOrBlank()) contacts[ref] = label.take(60) }
+                "tx" -> if (!label.isNullOrBlank() &&
+                    Regex("[0-9a-fA-F]{64}").matches(ref)) notes[ref.lowercase()] = label.take(200)
+                "addr" -> if (j.optBoolean("hayek_contact")) {
+                    if (!label.isNullOrBlank()) contacts[ref] = label.take(60)
+                }
                     else tagFromLabel(label)?.let { addrs[ref] = it }
                 "output" -> if (Regex("[0-9a-fA-F]{64}:\\d{1,6}").matches(ref)) {
                     val sp = if (j.has("spendable")) j.optBoolean("spendable", true) else null
@@ -84,23 +89,32 @@ object Bip329 {
     fun isEncrypted(data: ByteArray) = data.size > MAGIC.size && data.copyOfRange(0, MAGIC.size).contentEquals(MAGIC)
 
     private fun key(pw: String, salt: ByteArray) = SecretKeySpec(
-        SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(PBEKeySpec(pw.toCharArray(), salt, ITER, 256)).encoded, "AES")
+        SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+            .generateSecret(PBEKeySpec(pw.toCharArray(), salt, ITER, 256)).encoded, "AES")
 
     fun encrypt(text: String, password: String): ByteArray {
         val rnd = SecureRandom()
         val salt = ByteArray(16).also(rnd::nextBytes)
         val iv = ByteArray(12).also(rnd::nextBytes)
-        val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key(password, salt), GCMParameterSpec(128, iv)) }
+        val c = Cipher.getInstance("AES/GCM/NoPadding").apply {
+            init(Cipher.ENCRYPT_MODE, key(password, salt), GCMParameterSpec(128, iv))
+        }
         return MAGIC + salt + iv + c.doFinal(text.toByteArray(UTF_8))
     }
 
     fun decrypt(data: ByteArray, password: String): String {
-        require(isEncrypted(data) && data.size > MAGIC.size + 28) { L("Soubor není zašifrovaná záloha Hayek.", "The file is not an encrypted Hayek backup.") }
+        require(isEncrypted(data) && data.size > MAGIC.size + 28) {
+            L("Soubor není zašifrovaná záloha Hayek.", "The file is not an encrypted Hayek backup.")
+        }
         var p = MAGIC.size
         val salt = data.copyOfRange(p, p + 16); p += 16
         val iv = data.copyOfRange(p, p + 12); p += 12
-        val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, key(password, salt), GCMParameterSpec(128, iv)) }
+        val c = Cipher.getInstance("AES/GCM/NoPadding").apply {
+            init(Cipher.DECRYPT_MODE, key(password, salt), GCMParameterSpec(128, iv))
+        }
         return try { String(c.doFinal(data.copyOfRange(p, data.size)), UTF_8) }
-        catch (_: Exception) { throw IllegalArgumentException(L("Špatné heslo nebo poškozený soubor.", "Wrong password or damaged file.")) }
+        catch (_: Exception) {
+            throw IllegalArgumentException(L("Špatné heslo nebo poškozený soubor.", "Wrong password or damaged file."))
+        }
     }
 }
