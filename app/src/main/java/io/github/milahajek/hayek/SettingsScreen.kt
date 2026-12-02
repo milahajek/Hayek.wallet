@@ -32,22 +32,52 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
     var url by remember { mutableStateOf(vm.serverUrl) }
     var confirmDelete by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
-        Text(L("Server (váš uzel nebo veřejný)", "Server (your node or a public one)"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Text(L("Na RaspiBlitzu: Fulcrum ssl://IP:50022 (tcp 50021), ElectRS ssl://IP:50002 (tcp 50001).", "On RaspiBlitz: Fulcrum ssl://IP:50022 (tcp 50021), ElectRS ssl://IP:50002 (tcp 50001)."), fontSize = 14.sp)
+        Text(
+            L("Server (váš uzel nebo veřejný)", "Server (your node or a public one)"),
+            fontSize = 20.sp, fontWeight = FontWeight.Bold
+        )
+        Text(
+            L(
+                "Na RaspiBlitzu: Fulcrum ssl://IP:50022 (tcp 50021), ElectRS ssl://IP:50002 (tcp 50001).",
+                "On RaspiBlitz: Fulcrum ssl://IP:50022 (tcp 50021), ElectRS ssl://IP:50002 (tcp 50001)."
+            ),
+            fontSize = 14.sp
+        )
         Spacer(Modifier.height(8.dp))
-        OutlinedTextField(value = url, onValueChange = { url = it.trim() }, label = { Text(L("Adresa serveru", "Server address")) },
+        OutlinedTextField(
+            value = url, onValueChange = { url = it.trim() }, label = { Text(L("Adresa serveru", "Server address")) },
             placeholder = { Text("ssl://IP-uzlu:50002") },
-            trailingIcon = { if (url.isNotEmpty()) IconButton(onClick = { url = "" }) { Icon(Icons.Default.Close, L("Vymazat", "Clear")) } },
+            trailingIcon = {
+                if (url.isNotEmpty()) IconButton(onClick = { url = "" }) {
+                    Icon(Icons.Default.Close, L("Vymazat", "Clear"))
+                }
+            },
             singleLine = true, modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false))
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false)
+        )
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            GlassButton(onClick = { vm.testServer(url) }, enabled = !vm.busy, modifier = Modifier.weight(1f)) { Text(L("Vyzkoušet", "Test")) }
-            HayekButton(onClick = { if (vm.hasWallet) act.auth(vm, L("Změnit server", "Change server"), strong = true) { vm.saveServer(url) } else vm.saveServer(url) }, modifier = Modifier.weight(1f)) { Text(L("Uložit", "Save")) }
+            GlassButton(onClick = { vm.testServer(url) }, enabled = !vm.busy, modifier = Modifier.weight(1f)) {
+                Text(L("Vyzkoušet", "Test"))
+            }
+            HayekButton(
+                onClick = {
+                    if (vm.hasWallet) act.auth(vm, L("Změnit server", "Change server"), strong = true) {
+                        vm.saveServer(url)
+                    }
+                    else vm.saveServer(url)
+                },
+                modifier = Modifier.weight(1f)
+            ) { Text(L("Uložit", "Save")) }
         }
         Spacer(Modifier.height(8.dp))
-        if (!isPublicServer(url)) Text(L("Telefon musí být ve stejné síti jako uzel, nebo připojený domů přes VPN (např. WireGuard). Aplikace se sama od sebe nikdy nepřipojí k cizímu serveru.", "The phone must be on the same network as the node, or connected home via VPN (e.g. WireGuard). The app never connects to a foreign server on its own."),
-            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (!isPublicServer(url)) Text(
+            L(
+                "Telefon musí být ve stejné síti jako uzel, nebo připojený domů přes VPN (např. WireGuard). Aplikace se sama od sebe nikdy nepřipojí k cizímu serveru.",
+                "The phone must be on the same network as the node, or connected home via VPN (e.g. WireGuard). The app never connects to a foreign server on its own."
+            ),
+            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
 
         // Certifikát uzlu (připnutí)
         @Suppress("UNUSED_VARIABLE") val pv = vm.pinVersion
@@ -56,7 +86,9 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
         Spacer(Modifier.height(10.dp))
         var pickPublic by remember { mutableStateOf(false) }
         when {
-            isPublicServer(url) -> GlassCard(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = HayekOrange)) {
+            isPublicServer(url) -> GlassCard(
+                Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = HayekOrange)
+            ) {
                 Column(Modifier.padding(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Public, null, tint = HayekOrange)
@@ -65,14 +97,23 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        L("Provozovatel serveru vidí všechny adresy této peněženky, její zůstatek, historii a vaši IP adresu. ", "The server operator sees all addresses of this wallet, its balance, history and your IP address. ") +
-                            L("Ke klíčům se nedostane a nic utratit nemůže. Pro soukromí doporučujeme vlastní uzel.", "They can't reach the keys and can't spend anything. For privacy we recommend your own node."),
+                        L(
+                            "Provozovatel serveru vidí všechny adresy této peněženky, její zůstatek, historii a vaši IP adresu. ",
+                            "The server operator sees all addresses of this wallet, its balance, history and your IP address. "
+                        ) +
+                            L(
+                                "Ke klíčům se nedostane a nic utratit nemůže. Pro soukromí doporučujeme vlastní uzel.",
+                                "They can't reach the keys and can't spend anything. For privacy we recommend your own node."
+                            ),
                         fontSize = 12.sp
                     )
                 }
             }
             url.startsWith("tcp://") -> Text(
-                L("⚠ tcp:// je nešifrované spojení – kdokoli ve stejné síti vidí, na které adresy se peněženka ptá, a může podvrhnout i zůstatky a poplatky. Jde jen v domácí síti a na pozadí se přes něj nic nekontroluje. Doporučujeme ssl://.", "⚠ tcp:// is an unencrypted connection – anyone on the same network can see which addresses the wallet asks about and can also fake balances and fees. It only works on a home network and nothing is checked over it in the background. We recommend ssl://."),
+                L(
+                    "⚠ tcp:// je nešifrované spojení – kdokoli ve stejné síti vidí, na které adresy se peněženka ptá, a může podvrhnout i zůstatky a poplatky. Jde jen v domácí síti a na pozadí se přes něj nic nekontroluje. Doporučujeme ssl://.",
+                    "⚠ tcp:// is an unencrypted connection – anyone on the same network can see which addresses the wallet asks about and can also fake balances and fees. It only works on a home network and nothing is checked over it in the background. We recommend ssl://."
+                ),
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.error
             )
             fp != null -> GlassCard(Modifier.fillMaxWidth()) {
@@ -80,34 +121,64 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.VerifiedUser, null, tint = Color(0xFF2E9E4F))
                         Spacer(Modifier.width(8.dp))
-                        Text(L("Certifikát uzlu je připnutý", "The node certificate is pinned"), fontWeight = FontWeight.SemiBold)
+                        Text(
+                            L("Certifikát uzlu je připnutý", "The node certificate is pinned"),
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        L("Peněženka se připojí jen k serveru s tímto certifikátem. Kdyby se někdo vydával za váš uzel, spojení odmítne.", "The wallet only connects to a server with this certificate. If someone impersonated your node, the connection would be refused."),
+                        L(
+                            "Peněženka se připojí jen k serveru s tímto certifikátem. Kdyby se někdo vydával za váš uzel, spojení odmítne.",
+                            "The wallet only connects to a server with this certificate. If someone impersonated your node, the connection would be refused."
+                        ),
                         fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(6.dp))
-                    Text("SHA-256: " + fp.chunked(24).joinToString("\n"), fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+                    Text(
+                        "SHA-256: " + fp.chunked(24).joinToString("\n"),
+                        fontFamily = FontFamily.Monospace, fontSize = 11.sp
+                    )
                     Spacer(Modifier.height(8.dp))
-                    GlassButton(onClick = { confirmForget = true }, Modifier.fillMaxWidth()) { Text(L("Zapomenout certifikát", "Forget certificate")) }
+                    GlassButton(onClick = { confirmForget = true }, Modifier.fillMaxWidth()) {
+                        Text(L("Zapomenout certifikát", "Forget certificate"))
+                    }
                 }
             }
             url.startsWith("ssl://") -> Text(
-                L("Certifikát uzlu se uloží (připne) při prvním spojení. Pak už peněženka jiný nepřijme.", "The node certificate is saved (pinned) on the first connection. After that the wallet won't accept another one."),
+                L(
+                    "Certifikát uzlu se uloží (připne) při prvním spojení. Pak už peněženka jiný nepřijme.",
+                    "The node certificate is saved (pinned) on the first connection. After that the wallet won't accept another one."
+                ),
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         // Návrat k vlastnímu uzlu jedním klepnutím (např. po vyzkoušení veřejného serveru).
         vm.lastOwnServer?.takeIf { it != normalizeServerUrl(url) && it != vm.serverUrl }?.let { own ->
             Spacer(Modifier.height(8.dp))
-            HayekButton(onClick = { url = own; if (vm.hasWallet) act.auth(vm, L("Změnit server", "Change server"), strong = true) { vm.saveServer(own) } else vm.saveServer(own) }, Modifier.fillMaxWidth()) {
-                Text(L("Zpět na vlastní uzel (${own.substringAfter("://")})", "Back to my own node (${own.substringAfter("://")})"))
+            HayekButton(
+                onClick = {
+                    url = own
+                    if (vm.hasWallet) act.auth(vm, L("Změnit server", "Change server"), strong = true) {
+                        vm.saveServer(own)
+                    }
+                    else vm.saveServer(own)
+                },
+                Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    L(
+                        "Zpět na vlastní uzel (${own.substringAfter("://")})",
+                        "Back to my own node (${own.substringAfter("://")})"
+                    )
+                )
             }
         }
         Spacer(Modifier.height(8.dp))
         GlassButton(onClick = { pickPublic = true }, Modifier.fillMaxWidth()) {
-            Icon(Icons.Default.Public, null); Spacer(Modifier.width(6.dp)); Text(L("Nemám vlastní uzel – veřejný server", "I have no node – public server"))
+            Icon(Icons.Default.Public, null)
+            Spacer(Modifier.width(6.dp))
+            Text(L("Nemám vlastní uzel – veřejný server", "I have no node – public server"))
         }
         if (pickPublic) {
             AlertDialog(
@@ -116,8 +187,16 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
                 text = {
                     Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
                         PublicServerPicker(vm) { name, u ->
-                            url = u; pickPublic = false; if (vm.hasWallet) act.auth(vm, L("Změnit server", "Change server"), strong = true) { vm.saveServer(u) } else vm.saveServer(u)
-                            vm.message = L("Peněženka teď používá veřejný server $name.\nNa svůj uzel se vrátíte zadáním jeho adresy a Uložit.", "The wallet now uses the public server $name.\nTo return to your node, enter its address and Save.")
+                            url = u
+                            pickPublic = false
+                            if (vm.hasWallet) act.auth(vm, L("Změnit server", "Change server"), strong = true) {
+                                vm.saveServer(u)
+                            }
+                            else vm.saveServer(u)
+                            vm.message = L(
+                                "Peněženka teď používá veřejný server $name.\nNa svůj uzel se vrátíte zadáním jeho adresy a Uložit.",
+                                "The wallet now uses the public server $name.\nTo return to your node, enter its address and Save."
+                            )
                         }
                     }
                 },
@@ -127,8 +206,26 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
         if (confirmForget) AlertDialog(
             onDismissRequest = { confirmForget = false },
             title = { Text(L("Zapomenout certifikát?", "Forget certificate?")) },
-            text = { Text(L("Udělejte to jen tehdy, když jste certifikát na uzlu sami změnili (reinstalace, aktualizace). Při příštím spojení se uloží nový certifikát – ať je jakýkoli.", "Only do this if you changed the certificate on the node yourself (reinstall, update). On the next connection a new certificate will be saved – whatever it is.")) },
-            confirmButton = { TextButton(onClick = { confirmForget = false; if (vm.hasWallet) act.auth(vm, L("Zapomenout certifikát", "Forget certificate"), strong = true) { vm.forgetPin(url) } else vm.forgetPin(url) }) { Text(L("Zapomenout", "Forget")) } },
+            text = {
+                Text(
+                    L(
+                        "Udělejte to jen tehdy, když jste certifikát na uzlu sami změnili (reinstalace, aktualizace). Při příštím spojení se uloží nový certifikát – ať je jakýkoli.",
+                        "Only do this if you changed the certificate on the node yourself (reinstall, update). On the next connection a new certificate will be saved – whatever it is."
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmForget = false
+                        if (vm.hasWallet) act.auth(
+                            vm, L("Zapomenout certifikát", "Forget certificate"), strong = true
+                        ) {
+                            vm.forgetPin(url)
+                        } else vm.forgetPin(url)
+                    }
+                ) { Text(L("Zapomenout", "Forget")) }
+            },
             dismissButton = { TextButton(onClick = { confirmForget = false }) { Text(L("Zrušit", "Cancel")) } }
         )
 
@@ -138,42 +235,82 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
         }
 
         HorizontalDivider(Modifier.padding(vertical = 20.dp))
-        Text(L("Prohlížeč bloků (váš Mempool)", "Block explorer (your Mempool)"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Text(L("Klepnutí na transakci ji otevře v Mempoolu na vašem RaspiBlitzu – nikam jinam se nic neposílá. Prázdné pole = odkazy vypnuté.", "Tapping a transaction opens it in Mempool on your RaspiBlitz – nothing is sent anywhere else. Empty field = links off."), fontSize = 14.sp)
+        Text(
+            L("Prohlížeč bloků (váš Mempool)", "Block explorer (your Mempool)"),
+            fontSize = 20.sp, fontWeight = FontWeight.Bold
+        )
+        Text(
+            L(
+                "Klepnutí na transakci ji otevře v Mempoolu na vašem RaspiBlitzu – nikam jinam se nic neposílá. Prázdné pole = odkazy vypnuté.",
+                "Tapping a transaction opens it in Mempool on your RaspiBlitz – nothing is sent anywhere else. Empty field = links off."
+            ),
+            fontSize = 14.sp
+        )
         Spacer(Modifier.height(8.dp))
         var exp by remember { mutableStateOf(vm.explorerUrl) }
-        OutlinedTextField(value = exp, onValueChange = { exp = it.trim() }, label = { Text(L("Adresa Mempoolu", "Mempool address")) },
+        OutlinedTextField(
+            value = exp, onValueChange = { exp = it.trim() }, label = { Text(L("Adresa Mempoolu", "Mempool address")) },
             placeholder = { Text("http://IP-uzlu:4080") },
             singleLine = true, modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false))
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false)
+        )
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            GlassButton(onClick = { if (exp.isNotBlank()) openUrl(ctx, exp) }, enabled = exp.isNotBlank(), modifier = Modifier.weight(1f)) { Text(L("Otevřít", "Open")) }
+            GlassButton(
+                onClick = { if (exp.isNotBlank()) openUrl(ctx, exp) }, enabled = exp.isNotBlank(),
+                modifier = Modifier.weight(1f)
+            ) { Text(L("Otevřít", "Open")) }
             HayekButton(onClick = {
-                if (exp.isNotBlank() && !isWebUrl(exp)) { vm.message = L("Adresa musí začínat http:// nebo https://", "The address must start with http:// or https://"); return@HayekButton }
-                val save = { vm.setExplorer(exp); vm.message = if (exp.isBlank()) L("Odkazy na transakce vypnuty.", "Transaction links off.") else L("Uloženo.", "Saved.") }
-                if (vm.hasWallet) act.auth(vm, L("Změnit průzkumník", "Change explorer"), strong = true) { save() } else save()
+                if (exp.isNotBlank() && !isWebUrl(exp)) {
+                    vm.message = L(
+                        "Adresa musí začínat http:// nebo https://",
+                        "The address must start with http:// or https://"
+                    )
+                    return@HayekButton
+                }
+                val save = {
+                    vm.setExplorer(exp)
+                    vm.message = if (exp.isBlank()) L("Odkazy na transakce vypnuty.", "Transaction links off.")
+                    else L("Uloženo.", "Saved.")
+                }
+                if (vm.hasWallet) act.auth(vm, L("Změnit průzkumník", "Change explorer"), strong = true) {
+                    save()
+                } else save()
             }, modifier = Modifier.weight(1f)) { Text(L("Uložit", "Save")) }
         }
-        Text(L("RaspiBlitz: http://IP:4080, nebo https://IP:4081 (prohlížeč upozorní na vlastní certifikát).", "RaspiBlitz: http://IP:4080, or https://IP:4081 (the browser will warn about the self-signed certificate)."),
-            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            L(
+                "RaspiBlitz: http://IP:4080, nebo https://IP:4081 (prohlížeč upozorní na vlastní certifikát).",
+                "RaspiBlitz: http://IP:4080, or https://IP:4081 (the browser will warn about the self-signed certificate)."
+            ),
+            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
 
         HorizontalDivider(Modifier.padding(vertical = 20.dp))
         Text(L("Vzhled", "Appearance"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(L("Podle telefonu", "System"), L("Světlý", "Light"), L("Tmavý", "Dark")).forEachIndexed { i, label ->
-                FilterChip(selected = vm.theme == i, onClick = { vm.setThemeMode(i) }, label = { Text(label) },
-                    leadingIcon = if (vm.theme == i) { { Icon(Icons.Default.Check, null, Modifier.size(18.dp)) } } else null)
+                FilterChip(
+                    selected = vm.theme == i, onClick = { vm.setThemeMode(i) }, label = { Text(label) },
+                    leadingIcon = if (vm.theme == i) {
+                        { Icon(Icons.Default.Check, null, Modifier.size(18.dp)) }
+                    } else null
+                )
             }
         }
         Spacer(Modifier.height(12.dp))
         Text("Jazyk / Language", fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("auto" to L("Podle telefonu", "System"), "cs" to "Čeština", "en" to "English").forEach { (m, label) ->
-                FilterChip(selected = Lang.mode == m, onClick = { Lang.set(ctx, m) }, label = { Text(label) },
-                    leadingIcon = if (Lang.mode == m) { { Icon(Icons.Default.Check, null, Modifier.size(18.dp)) } } else null)
+            listOf("auto" to L("Podle telefonu", "System"), "cs" to "Čeština", "en" to "English").forEach {
+                    (m, label) ->
+                FilterChip(
+                    selected = Lang.mode == m, onClick = { Lang.set(ctx, m) }, label = { Text(label) },
+                    leadingIcon = if (Lang.mode == m) {
+                        { Icon(Icons.Default.Check, null, Modifier.size(18.dp)) }
+                    } else null
+                )
             }
         }
 
@@ -183,7 +320,9 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
             HorizontalDivider(Modifier.padding(vertical = 20.dp))
             var showContacts by remember { mutableStateOf(false) }
             GlassButton(onClick = { showContacts = true }, Modifier.fillMaxWidth()) {
-                Icon(Icons.Default.Person, null); Spacer(Modifier.width(6.dp)); Text(L("Adresář (${vm.contacts.size})", "Address book (${vm.contacts.size})"))
+                Icon(Icons.Default.Person, null)
+                Spacer(Modifier.width(6.dp))
+                Text(L("Adresář (${vm.contacts.size})", "Address book (${vm.contacts.size})"))
             }
             if (showContacts) ContactsDialog(vm, onDismiss = { showContacts = false })
             HorizontalDivider(Modifier.padding(vertical = 20.dp))
@@ -199,66 +338,141 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
             Spacer(Modifier.height(8.dp))
             vm.keyLevel?.let { lvl ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
-                    Icon(Icons.Default.Shield, null, tint = if (lvl == "STRONGBOX") Color(0xFF2E9E5B) else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(
+                        Icons.Default.Shield, null,
+                        tint = if (lvl == "STRONGBOX") Color(0xFF2E9E5B) else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     Spacer(Modifier.width(8.dp))
                     Text(when (lvl) {
-                        "STRONGBOX" -> L("Klíč peněženky je ve StrongBoxu – samostatném bezpečnostním čipu telefonu.", "The wallet key is in StrongBox – the phone's separate security chip.")
-                        "TEE" -> L("Klíč peněženky je v chráněné části procesoru (TEE). Telefon StrongBox nemá.", "The wallet key is in the processor's protected area (TEE). This phone has no StrongBox.")
-                        else -> L("Klíč peněženky je chráněn jen softwarově.", "The wallet key is protected by software only.")
+                        "STRONGBOX" -> L(
+                            "Klíč peněženky je ve StrongBoxu – samostatném bezpečnostním čipu telefonu.",
+                            "The wallet key is in StrongBox – the phone's separate security chip."
+                        )
+                        "TEE" -> L(
+                            "Klíč peněženky je v chráněné části procesoru (TEE). Telefon StrongBox nemá.",
+                            "The wallet key is in the processor's protected area (TEE). This phone has no StrongBox."
+                        )
+                        else -> L(
+                            "Klíč peněženky je chráněn jen softwarově.",
+                            "The wallet key is protected by software only."
+                        )
                     }, fontSize = 13.sp)
                 }
             }
             if (vm.wallets.any { !it.isWatch }) {
-                if (vm.allSealed) Text(L("🔐 Slova jsou zamčená klíčem v čipu telefonu – rozšifrují se jen na okamžik podpisu nebo zobrazení.",
-                    "🔐 The words are locked with a key in the phone's chip – decrypted only for the moment of signing or showing them."),
-                    fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
+                if (vm.allSealed) Text(
+                    L(
+                        "🔐 Slova jsou zamčená klíčem v čipu telefonu – rozšifrují se jen na okamžik podpisu nebo zobrazení.",
+                        "🔐 The words are locked with a key in the phone's chip – decrypted only for the moment of signing or showing them."
+                    ),
+                    fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp)
+                )
                 else {
-                    vm.store.sealError?.let { Text(L("Zamčení slov do čipu se minule nepovedlo: $it", "Locking the words in the chip failed last time: $it"), fontSize = 13.sp, color = MaterialTheme.colorScheme.error) }
-                    GlassButton(onClick = { act.sealWallets(vm) }, Modifier.fillMaxWidth()) { Text(L("Zamknout slova do čipu (silnější ochrana)", "Lock the words in the chip (stronger protection)")) }
+                    vm.store.sealError?.let {
+                        Text(
+                            L(
+                                "Zamčení slov do čipu se minule nepovedlo: $it",
+                                "Locking the words in the chip failed last time: $it"
+                            ),
+                            fontSize = 13.sp, color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    GlassButton(onClick = { act.sealWallets(vm) }, Modifier.fillMaxWidth()) {
+                        Text(
+                            L("Zamknout slova do čipu (silnější ochrana)", "Lock the words in the chip (stronger protection)")
+                        )
+                    }
                 }
             }
             vm.store.canaryProblem()?.let { err ->
-                Text(L("⚠ Hlídání změny otisků prstů v tomhle telefonu nefunguje ($err). Odeslání stále chce otisk, ale přidaný cizí otisk appka nepozná.",
-                    "⚠ Fingerprint-change detection doesn't work on this phone ($err). Sending still needs a fingerprint, but the app won't notice an added foreign fingerprint."),
-                    fontSize = 13.sp, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp))
+                Text(
+                    L(
+                        "⚠ Hlídání změny otisků prstů v tomhle telefonu nefunguje ($err). Odeslání stále chce otisk, ale přidaný cizí otisk appka nepozná.",
+                        "⚠ Fingerprint-change detection doesn't work on this phone ($err). Sending still needs a fingerprint, but the app won't notice an added foreign fingerprint."
+                    ),
+                    fontSize = 13.sp, color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
             }
-            if (!vm.watchOnly) GlassButton(onClick = { vm.screen = Screen.Seed }, Modifier.fillMaxWidth()) { Text(L("Zobrazit obnovovací frázi", "Show recovery phrase")) }
-            GlassButton(onClick = { act.auth(vm, L("Zobrazit veřejný klíč", "Show public key"), strong = true) { vm.screen = Screen.Export } }, Modifier.fillMaxWidth()) { Text(L("Veřejný klíč pro sledování (export)", "Public key for watching (export)")) }
+            if (!vm.watchOnly) GlassButton(onClick = { vm.screen = Screen.Seed }, Modifier.fillMaxWidth()) {
+                Text(L("Zobrazit obnovovací frázi", "Show recovery phrase"))
+            }
+            GlassButton(
+                onClick = {
+                    act.auth(vm, L("Zobrazit veřejný klíč", "Show public key"), strong = true) { vm.screen = Screen.Export }
+                },
+                Modifier.fillMaxWidth()
+            ) { Text(L("Veřejný klíč pro sledování (export)", "Public key for watching (export)")) }
             GlassButton(onClick = { vm.lockApp() }, Modifier.fillMaxWidth()) { Text(L("Zamknout teď", "Lock now")) }
             var askShots by remember { mutableStateOf(false) }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(L("Povolit snímky obrazovky", "Allow screenshots"), fontWeight = FontWeight.SemiBold)
-                    Text(L("Slova, hody kostkou a přístupové klíče zůstávají chráněné vždy.", "Words, dice rolls and access keys always stay protected."),
-                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        L(
+                            "Slova, hody kostkou a přístupové klíče zůstávají chráněné vždy.",
+                            "Words, dice rolls and access keys always stay protected."
+                        ),
+                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-                Switch(checked = vm.allowScreenshots, onCheckedChange = { on -> if (on) askShots = true else vm.setScreenshots(false) })
+                Switch(
+                    checked = vm.allowScreenshots,
+                    onCheckedChange = { on -> if (on) askShots = true else vm.setScreenshots(false) }
+                )
             }
             if (askShots) AlertDialog(
                 onDismissRequest = { askShots = false },
                 title = { Text(L("Povolit snímky obrazovky?", "Allow screenshots?")) },
-                text = { Text(L("Na snímcích a nahrávkách obrazovky pak bude vidět váš zůstatek, adresy a transakce. Uvidí je i aplikace, které obrazovku nahrávají nebo sdílejí, a náhled v přehledu spuštěných aplikací.\n\nObrazovky se slovy, hody kostkou a klíči zůstanou chráněné.",
-                    "Your balance, addresses and transactions will then be visible in screenshots and screen recordings. Apps that record or share the screen will see them too, as will the preview in recent apps.\n\nScreens with words, dice rolls and keys stay protected.")) },
-                confirmButton = { TextButton(onClick = { askShots = false; act.auth(vm, L("Povolit snímky obrazovky", "Allow screenshots"), strong = true) { vm.setScreenshots(true) } }) { Text(L("Povolit", "Allow")) } },
+                text = {
+                    Text(
+                        L(
+                            "Na snímcích a nahrávkách obrazovky pak bude vidět váš zůstatek, adresy a transakce. Uvidí je i aplikace, které obrazovku nahrávají nebo sdílejí, a náhled v přehledu spuštěných aplikací.\n\nObrazovky se slovy, hody kostkou a klíči zůstanou chráněné.",
+                            "Your balance, addresses and transactions will then be visible in screenshots and screen recordings. Apps that record or share the screen will see them too, as will the preview in recent apps.\n\nScreens with words, dice rolls and keys stay protected."
+                        )
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            askShots = false
+                            act.auth(vm, L("Povolit snímky obrazovky", "Allow screenshots"), strong = true) {
+                                vm.setScreenshots(true)
+                            }
+                        }
+                    ) { Text(L("Povolit", "Allow")) }
+                },
                 dismissButton = { TextButton(onClick = { askShots = false }) { Text(L("Zrušit", "Cancel")) } },
             )
             Spacer(Modifier.height(20.dp))
-            GlassButton(onClick = { confirmDelete = true }, Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                Text(if (vm.wallets.size > 1) L("Smazat peněženku „${vm.walletName(vm.activeId)}“ z telefonu", "Delete wallet „${vm.walletName(vm.activeId)}“ from phone") else L("Smazat peněženku z telefonu", "Delete wallet from phone"))
+            GlassButton(
+                onClick = { confirmDelete = true }, Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+            ) {
+                Text(
+                    if (vm.wallets.size > 1) L(
+                        "Smazat peněženku „${vm.walletName(vm.activeId)}“ z telefonu",
+                        "Delete wallet „${vm.walletName(vm.activeId)}“ from phone"
+                    ) else L("Smazat peněženku z telefonu", "Delete wallet from phone")
+                )
             }
         }
 
         HorizontalDivider(Modifier.padding(vertical = 20.dp))
         GlassButton(onClick = { vm.screen = Screen.Intro(Screen.Settings) }, Modifier.fillMaxWidth()) {
-            Icon(Icons.Default.School, null); Spacer(Modifier.width(6.dp)); Text(L("Průvodce: proč kostky, slova a vlastní uzel", "Guide: why dice, words and your own node"))
+            Icon(Icons.Default.School, null)
+            Spacer(Modifier.width(6.dp))
+            Text(L("Průvodce: proč kostky, slova a vlastní uzel", "Guide: why dice, words and your own node"))
         }
 
         // Podpora vývoje – adresa pro dary
         HorizontalDivider(Modifier.padding(vertical = 20.dp))
         Text(L("Podpořit vývoj", "Support development"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Text(
-            L("Hayek Wallet je zdarma a s otevřeným kódem. Pokud vám je užitečná, můžete přispět libovolnou částkou v bitcoinech.", "Hayek Wallet is free and open source. If you find it useful, you can contribute any amount in bitcoin."),
+            L(
+                "Hayek Wallet je zdarma a s otevřeným kódem. Pokud vám je užitečná, můžete přispět libovolnou částkou v bitcoinech.",
+                "Hayek Wallet is free and open source. If you find it useful, you can contribute any amount in bitcoin."
+            ),
             fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(12.dp))
@@ -267,39 +481,92 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
             Modifier.size(200.dp).align(Alignment.CenterHorizontally).background(Color.White).padding(6.dp))
         Spacer(Modifier.height(8.dp))
         androidx.compose.foundation.text.selection.SelectionContainer(Modifier.align(Alignment.CenterHorizontally)) {
-            Text(DONATION_ADDRESS.chunked(4).joinToString(" "), fontFamily = FontFamily.Monospace, fontSize = 13.sp, textAlign = TextAlign.Center)
+            Text(
+                DONATION_ADDRESS.chunked(4).joinToString(" "),
+                fontFamily = FontFamily.Monospace, fontSize = 13.sp, textAlign = TextAlign.Center
+            )
         }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            GlassButton(onClick = { copy(ctx, DONATION_ADDRESS); vm.message = L("Adresa pro dary zkopírována. Děkujeme!", "Donation address copied. Thank you!") }, Modifier.weight(1f)) {
-                Icon(Icons.Default.ContentCopy, null); Spacer(Modifier.width(6.dp)); Text(L("Kopírovat", "Copy"))
+            GlassButton(
+                onClick = {
+                    copy(ctx, DONATION_ADDRESS)
+                    vm.message = L("Adresa pro dary zkopírována. Děkujeme!", "Donation address copied. Thank you!")
+                },
+                Modifier.weight(1f)
+            ) {
+                Icon(Icons.Default.ContentCopy, null)
+                Spacer(Modifier.width(6.dp))
+                Text(L("Kopírovat", "Copy"))
             }
             // Na Google Play jen QR kód a adresa – tlačítko, které by platbu vývojáři rovnou připravilo, tam být nesmí.
-            if (!BuildConfig.PLAY && vm.isOpen && !vm.watchOnly) HayekButton(onClick = { vm.sendPrefill = DONATION_ADDRESS; vm.openSend() }, Modifier.weight(1f)) {
-                Icon(Icons.Default.Favorite, null); Spacer(Modifier.width(6.dp)); Text(L("Přispět", "Donate"))
+            if (!BuildConfig.PLAY && vm.isOpen && !vm.watchOnly) HayekButton(
+                onClick = {
+                    vm.sendPrefill = DONATION_ADDRESS
+                    vm.openSend()
+                },
+                Modifier.weight(1f)
+            ) {
+                Icon(Icons.Default.Favorite, null)
+                Spacer(Modifier.width(6.dp))
+                Text(L("Přispět", "Donate"))
             }
         }
         Spacer(Modifier.height(12.dp))
-        Text(L("Aplikace nesbírá žádné údaje – nemá účty, analytiku ani reklamy.", "The app collects no data – no accounts, analytics or ads."),
-            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterHorizontally), textAlign = TextAlign.Center)
+        Text(
+            L(
+                "Aplikace nesbírá žádné údaje – nemá účty, analytiku ani reklamy.",
+                "The app collects no data – no accounts, analytics or ads."
+            ),
+            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.align(Alignment.CenterHorizontally), textAlign = TextAlign.Center
+        )
         TextButton(onClick = { openUrl(ctx, PRIVACY_URL) }, Modifier.align(Alignment.CenterHorizontally)) {
-            Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text(L("Zásady ochrany soukromí", "Privacy policy"))
+            Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(L("Zásady ochrany soukromí", "Privacy policy"))
         }
         // Verze a původ instalace – hodí se při hlášení chyb.
-        Text("Hayek Wallet ${BuildConfig.VERSION_NAME} · " + if (BuildConfig.PLAY) "Google Play" else "GitHub",
-            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterHorizontally))
+        Text(
+            "Hayek Wallet ${BuildConfig.VERSION_NAME} · " + if (BuildConfig.PLAY) "Google Play" else "GitHub",
+            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        )
         Spacer(Modifier.height(24.dp))
     }
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text(if (vm.wallets.size > 1) L("Smazat peněženku „${vm.walletName(vm.activeId)}“?", "Delete wallet „${vm.walletName(vm.activeId)}“?") else L("Smazat peněženku?", "Delete wallet?")) },
+            title = {
+                Text(
+                    if (vm.wallets.size > 1) L(
+                        "Smazat peněženku „${vm.walletName(vm.activeId)}“?",
+                        "Delete wallet „${vm.walletName(vm.activeId)}“?"
+                    ) else L("Smazat peněženku?", "Delete wallet?")
+                )
+            },
             text = { Text(
-                (if (vm.watchOnly) L("Sledovací peněženka zmizí z telefonu. Klíče zůstávají na hardwarové peněžence (Coldcardu), sledování obnovíte novým načtením veřejného klíče.", "The watch-only wallet will disappear from the phone. The keys stay on the hardware wallet (Coldcard); you can watch it again by loading the public key.")
-                else L("Peněženka zmizí z telefonu. Bitcoiny zůstanou na blockchainu, ale dostanete se k nim JEN pomocí zapsaných slov. Máte je opravdu zapsaná?", "The wallet will disappear from the phone. The bitcoin stays on the blockchain, but you can reach it ONLY with the written words. Do you really have them written down?")) +
-                if (vm.wallets.size > 1) L("\n\nOstatní peněženky zůstanou beze změny.", "\n\nThe other wallets stay unchanged.") else ""
+                (if (vm.watchOnly) L(
+                    "Sledovací peněženka zmizí z telefonu. Klíče zůstávají na hardwarové peněžence (Coldcardu), sledování obnovíte novým načtením veřejného klíče.",
+                    "The watch-only wallet will disappear from the phone. The keys stay on the hardware wallet (Coldcard); you can watch it again by loading the public key."
+                )
+                else L(
+                    "Peněženka zmizí z telefonu. Bitcoiny zůstanou na blockchainu, ale dostanete se k nim JEN pomocí zapsaných slov. Máte je opravdu zapsaná?",
+                    "The wallet will disappear from the phone. The bitcoin stays on the blockchain, but you can reach it ONLY with the written words. Do you really have them written down?"
+                )) +
+                    if (vm.wallets.size > 1) L(
+                        "\n\nOstatní peněženky zůstanou beze změny.",
+                        "\n\nThe other wallets stay unchanged."
+                    ) else ""
             ) },
-            confirmButton = { TextButton(onClick = { confirmDelete = false; act.auth(vm, L("Smazat peněženku", "Delete wallet"), strong = true) { vm.deleteWallet() } }) { Text(L("Smazat", "Delete")) } },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmDelete = false
+                        act.auth(vm, L("Smazat peněženku", "Delete wallet"), strong = true) { vm.deleteWallet() }
+                    }
+                ) { Text(L("Smazat", "Delete")) }
+            },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(L("Zrušit", "Cancel")) } }
         )
     }
@@ -309,9 +576,13 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
 @Composable
 private fun MinersSection(vm: WalletViewModel) {
     Text(L("Těžaři", "Miners"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-    Text(L("Bitaxe, NerdAxe, NerdQAxe nebo Avalon v domácí síti (i přes VPN domů). Zadejte jejich IP adresu (v routeru jim nastavte pevnou). Hayek z nich jen čte výkon a teplotu, nic nemění a nic neposílá do internetu.",
-        "Bitaxe, NerdAxe, NerdQAxe or Avalon on your home network. Enter their IP address (give them a fixed one in your router). Hayek only reads hashrate and temperature, changes nothing and sends nothing to the internet."),
-        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+        L(
+            "Bitaxe, NerdAxe, NerdQAxe nebo Avalon v domácí síti (i přes VPN domů). Zadejte jejich IP adresu (v routeru jim nastavte pevnou). Hayek z nich jen čte výkon a teplotu, nic nemění a nic neposílá do internetu.",
+            "Bitaxe, NerdAxe, NerdQAxe or Avalon on your home network. Enter their IP address (give them a fixed one in your router). Hayek only reads hashrate and temperature, changes nothing and sends nothing to the internet."
+        ),
+        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
     Spacer(Modifier.height(8.dp))
     vm.minerHosts.forEach { h ->
         val m = vm.miners?.firstOrNull { it.host == h }
@@ -331,16 +602,27 @@ private fun MinersSection(vm: WalletViewModel) {
     var err by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
-            value = input, onValueChange = { input = it.filter { c -> c.isDigit() || c == '.' || c == ':' }; err = false },
+            value = input,
+            onValueChange = {
+                input = it.filter { c -> c.isDigit() || c == '.' || c == ':' }
+                err = false
+            },
             label = { Text(L("IP adresa těžaře", "Miner IP address")) }, placeholder = { Text("192.168.1.50") },
             singleLine = true, isError = err, modifier = Modifier.weight(1f),
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri
+            ),
         )
         Spacer(Modifier.width(8.dp))
         GlassButton(onClick = { if (vm.addMiner(input)) input = "" else err = true }) { Text(L("Přidat", "Add")) }
     }
-    if (err) Text(L("Zadejte adresu z domácí sítě, např. 192.168.1.50 (10.x, 172.16–31.x nebo 192.168.x).", "Enter a home-network address, e.g. 192.168.1.50 (10.x, 172.16–31.x or 192.168.x)."),
-        fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
+    if (err) Text(
+        L(
+            "Zadejte adresu z domácí sítě, např. 192.168.1.50 (10.x, 172.16–31.x nebo 192.168.x).",
+            "Enter a home-network address, e.g. 192.168.1.50 (10.x, 172.16–31.x or 192.168.x)."
+        ),
+        fontSize = 12.sp, color = MaterialTheme.colorScheme.error
+    )
     if (vm.minerHosts.isNotEmpty()) TextButton(onClick = { vm.refreshMiners() }) {
         Text(if (vm.minersLoading) L("Ptám se těžařů…", "Asking miners…") else L("Načíst stav těžařů", "Check miners"))
     }
