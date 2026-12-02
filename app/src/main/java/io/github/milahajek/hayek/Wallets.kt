@@ -17,7 +17,9 @@ object WalletRegistry {
     const val SLOT_SEED = "seed"
 
     fun toJson(list: List<WalletInfo>): String = JSONArray().apply {
-        list.forEach { put(JSONObject().put("id", it.id).put("name", it.name).put("slot", it.slot).put("kind", it.kind)) }
+        list.forEach {
+            put(JSONObject().put("id", it.id).put("name", it.name).put("slot", it.slot).put("kind", it.kind))
+        }
     }.toString()
 
     fun fromJson(text: String?): List<WalletInfo> = try {
@@ -25,7 +27,10 @@ object WalletRegistry {
         (0 until a.length()).mapNotNull { i ->
             val o = a.getJSONObject(i)
             val id = o.optString("id").takeIf { Regex("w[0-9a-z]{1,20}").matches(it) } ?: return@mapNotNull null
-            WalletInfo(id, o.optString("name").take(30), o.optString("slot").ifBlank { "wallet_$id" }, o.optString("kind", "hot"))
+            WalletInfo(
+                id, o.optString("name").take(30), o.optString("slot").ifBlank { "wallet_$id" },
+                o.optString("kind", "hot")
+            )
         }.distinctBy { it.id }
     } catch (_: Exception) { emptyList() }
 
