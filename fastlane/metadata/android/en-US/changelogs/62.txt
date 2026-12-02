@@ -1,0 +1,3 @@
+Clearer fee speed-up:
+• While a speed-up is in progress the bottom button says "Cancel speed-up" instead of "Done", and the wallet says the fee was not changed.
+• A line under "Sign and send" says nothing has changed yet.

@@ -1,0 +1,3 @@
+Srozumitelnější urychlení poplatku:
+• Při rozdělaném urychlení je dole místo „Hotovo“ tlačítko „Zrušit urychlení“ a peněženka napíše, že se poplatek nezměnil.
+• Pod tlačítkem „Podepsat a odeslat“ je napsáno, že se zatím nic nezměnilo.

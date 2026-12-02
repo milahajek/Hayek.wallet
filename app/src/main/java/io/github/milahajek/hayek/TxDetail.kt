@@ -154,6 +154,9 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
                         onClick = { vm.setNote(tx.txid, note); act.withSeed(vm, L("Urychlit transakci", "Speed up transaction")) { vm.broadcastBump(it) } },
                         enabled = !vm.busy, modifier = Modifier.fillMaxWidth().height(52.dp)
                     ) { Icon(Icons.Default.Fingerprint, null); Spacer(Modifier.width(6.dp)); Text(L("Podepsat a odeslat", "Sign and send")) }
+                    Text(L("Zatím se nic nezměnilo. Poplatek se zvýší až po podpisu.", "Nothing has changed yet. The fee is raised only after you sign."),
+                        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
                     TextButton(onClick = { vm.bumpPrepared = null }, Modifier.fillMaxWidth()) { Text(L("Změnit poplatek", "Change fee")) }
                 }
 
@@ -162,7 +165,11 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
                     GlassButton(onClick = { openTx(ctx, vm, vm.txLink(tx.txid)) }, Modifier.weight(1f)) {
                         Icon(Icons.AutoMirrored.Filled.OpenInNew, null); Spacer(Modifier.width(6.dp)); Text("Mempool")
                     }
-                    HayekButton(onClick = { close() }, Modifier.weight(1f)) { Text(L("Hotovo", "Done")) }
+                    // Rozdělané urychlení: oranžové „Hotovo“ vypadalo jako potvrzení, ale jen zavíralo okno a nic neodeslalo.
+                    if (bumping || b != null) GlassButton(onClick = {
+                        close(); vm.message = L("Urychlení zrušeno – poplatek se nezměnil.", "Speed-up cancelled – the fee was not changed.")
+                    }, Modifier.weight(1f)) { Text(L("Zrušit urychlení", "Cancel speed-up")) }
+                    else HayekButton(onClick = { close() }, Modifier.weight(1f)) { Text(L("Hotovo", "Done")) }
                 }
             }
         }
