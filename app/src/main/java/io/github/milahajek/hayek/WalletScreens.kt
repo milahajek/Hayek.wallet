@@ -352,9 +352,14 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
         )
         Spacer(Modifier.height(16.dp))
         if (p == null) {
+            val ready = to.isNotBlank() && (all || amount.isNotBlank())
             HayekButton(onClick = { vm.prepare(to, amount, all) },
-                enabled = to.isNotBlank() && (all || amount.isNotBlank()) && !vm.busy,
-                modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(L("Pokračovat", "Continue")) }
+                enabled = ready && !vm.busy,
+                modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(L("Zkontrolovat platbu", "Review payment")) }
+            Text(if (!ready) L("Nejdřív zadejte adresu a částku.", "Enter the address and amount first.")
+                else L("Zatím se nic neodešle – v dalším kroku platbu zkontrolujete a podepíšete.", "Nothing is sent yet – in the next step you check and sign the payment."),
+                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
         } else {
             @Suppress("UNUSED_VARIABLE") val tv = vm.tagsVersion
             val inputTags = remember(p, vm.tagsVersion) { vm.inputTags(p) }

@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /* ---------- Barvy aplikace ---------- */
 val HayekOrange = Color(0xFFF7931A)
@@ -124,14 +125,15 @@ fun HayekButton(
                 drawContent()
             }
             .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.12f))), shape)
-            .alpha(if (enabled) 1f else 0.45f)
+            .alpha(if (enabled) 1f else 0.6f)
             .clickable(src, ripple(color = Color.White), enabled = enabled, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CompositionLocalProvider(LocalContentColor provides HayekInk) {
-            ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)) { content() }
+        // Vypnuté tlačítko v tmavém režimu: tmavý text na ztlumené oranžové nebyl skoro vidět – text je tam bílý.
+        CompositionLocalProvider(LocalContentColor provides if (!enabled && isDark()) Color.White else HayekInk) {
+            ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)) { content() }
         }
     }
 }

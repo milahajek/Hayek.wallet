@@ -1,0 +1,5 @@
+Přehlednější odeslání platby:
+• Tlačítko se jmenuje „Zkontrolovat platbu“ a pod ním je napsáno, co bude následovat.
+• V tmavém režimu je čitelné, i když ještě není aktivní.
+
+Obsahuje i opravy z 1.26.1 po bezpečnostní kontrole.

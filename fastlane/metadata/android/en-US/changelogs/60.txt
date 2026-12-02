@@ -1,0 +1,5 @@
+Clearer payment flow:
+• The button is now called "Review payment" and a line below says what comes next.
+• Readable in dark mode even when not yet active.
+
+Includes the 1.26.1 fixes from the security review.
