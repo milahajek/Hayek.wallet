@@ -48,10 +48,17 @@ class MainActivity : FragmentActivity() {
         // Cizí překryvná okna (falešná tlačítka přes appku) se nad peněženkou nezobrazí.
         if (android.os.Build.VERSION.SDK_INT >= 31) runCatching { window.setHideOverlayWindows(true) }
         // Zhasnutí displeje = okamžité zamčení.
-        androidx.core.content.ContextCompat.registerReceiver(this, screenOff, android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+        androidx.core.content.ContextCompat.registerReceiver(
+            this, screenOff, android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF),
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+        )
         enableEdgeToEdge()
         setContent {
-            val dark = when (vm.theme) { 1 -> false; 2 -> true; else -> androidx.compose.foundation.isSystemInDarkTheme() }
+            val dark = when (vm.theme) {
+                1 -> false
+                2 -> true
+                else -> androidx.compose.foundation.isSystemInDarkTheme()
+            }
             val scheme = if (dark)
                 darkColorScheme(
                     primary = HayekOrange, onPrimary = Color.Black,
@@ -77,7 +84,8 @@ class MainActivity : FragmentActivity() {
             // Platí i při zakládání první peněženky: hody a slova nesmí zůstat na obrazovce bez dozoru.
             // Opisování 24 slov trvá a obrazovky se při něm nikdo nedotýká, proto má zakládání delší lhůtu.
             val limit = if (vm.isOpen) IDLE_LOCK_MS else 3 * IDLE_LOCK_MS
-            if ((vm.isOpen || vm.inSecretSetup) && !vm.busy && SystemClock.elapsedRealtime() - lastTouch > limit) vm.lockApp()
+            if ((vm.isOpen || vm.inSecretSetup) && !vm.busy &&
+                SystemClock.elapsedRealtime() - lastTouch > limit) vm.lockApp()
             idleHandler.postDelayed(this, 15_000)
         }
     }
@@ -101,11 +109,13 @@ class MainActivity : FragmentActivity() {
     // Zamčení na pozadí: neodkládá se až na návrat do appky (seed by mezitím zůstal v paměti klidně hodiny).
     // 30 s rezervy kvůli výběru souboru, fotoaparátu a podobně, kdy appka na chvíli „odejde“ do jiné obrazovky.
     /** Výběr souboru (záloha, PSBT pro Coldcard) a podpis na Coldcardu trvají déle – tam je lhůta 5 minut. */
-    private fun backgroundLimit() = if (vm.pickerOpen || (vm.watchOnly && vm.prepared != null)) 5 * 60_000L else BACKGROUND_LOCK_MS
+    private fun backgroundLimit() =
+        if (vm.pickerOpen || (vm.watchOnly && vm.prepared != null)) 5 * 60_000L else BACKGROUND_LOCK_MS
     private val backgroundLock = Runnable { if ((vm.isOpen || vm.inSecretSetup) && !vm.busy) vm.lockApp() }
     private val screenOff = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: android.content.Context?, i: android.content.Intent?) {
-            // Rozpracovaný podpis na Coldcardu (sledovací peněženka, v telefonu nejsou klíče) zhasnutí displeje nepřeruší.
+            // Rozpracovaný podpis na Coldcardu (sledovací peněženka, v telefonu nejsou klíče)
+            // zhasnutí displeje nepřeruší.
             if ((vm.isOpen || vm.inSecretSetup) && !(vm.watchOnly && vm.prepared != null)) vm.lockApp()
         }
     }
@@ -140,38 +150,54 @@ class MainActivity : FragmentActivity() {
 
 fun FragmentActivity.auth(vm: WalletViewModel, title: String, strong: Boolean = false, ok: () -> Unit) {
     if (!canAuthenticate(this)) {
-        vm.message = L("Nejdřív si v telefonu nastavte zámek obrazovky (PIN nebo otisk prstu). Bez něj peněženka nemůže bezpečně uložit klíče.", "First set a screen lock on your phone (PIN or fingerprint). Without it the wallet can't store the keys securely.")
+        vm.message = L(
+            "Nejdřív si v telefonu nastavte zámek obrazovky (PIN nebo otisk prstu). Bez něj peněženka nemůže bezpečně uložit klíče.",
+            "First set a screen lock on your phone (PIN or fingerprint). Without it the wallet can't store the keys securely."
+        )
         return
     }
-    // Otisky se změnily, nebo úplně zmizely (peněženka přitom otiskem chráněná byla): obojí jde udělat jen se znalostí PINu.
+    // Otisky se změnily, nebo úplně zmizely (peněženka přitom otiskem chráněná byla):
+    // obojí jde udělat jen se znalostí PINu.
     val tampered = if (hasStrongBiometric(this)) vm.store.fingerprintsChanged() else vm.store.bioSeen()
     if (strong && tampered) {
         // Než otisku (nebo samotnému PINu) znovu uvěříme, ověříme slova ze zálohy.
-        startFingerprintCheck(vm) { authenticate(this, title, strong, ok) { err -> vm.message = L("Ověření se nezdařilo: $err", "Verification failed: $err") } }
+        startFingerprintCheck(vm) {
+            authenticate(this, title, strong, ok) { err ->
+                vm.message = L("Ověření se nezdařilo: $err", "Verification failed: $err")
+            }
+        }
         return
     }
-    authenticate(this, title, strong, ok) { err -> vm.message = L("Ověření se nezdařilo: $err", "Verification failed: $err") }
+    authenticate(this, title, strong, ok) { err ->
+        vm.message = L("Ověření se nezdařilo: $err", "Verification failed: $err")
+    }
 }
 
 private fun failed(err: String) = L("Ověření se nezdařilo: $err", "Verification failed: $err")
 
 private fun sealProblem(e: Exception): String =
     if (e is KeyLostException || e is android.security.keystore.KeyPermanentlyInvalidatedException)
-        L("Klíč ke slovům v čipu telefonu už neplatí (obvykle po zrušení zámku obrazovky). Slova v telefonu nejdou přečíst – peněženku odeberte v ⚙ Nastavení a obnovte ji ze svých slov. Peníze jsou v pořádku.",
-            "The key to the words in the phone's chip is no longer valid (usually after the screen lock was removed). The words can't be read on this phone – remove the wallet in ⚙ Settings and restore it from your words. Your money is safe.")
+        L(
+            "Klíč ke slovům v čipu telefonu už neplatí (obvykle po zrušení zámku obrazovky). Slova v telefonu nejdou přečíst – peněženku odeberte v ⚙ Nastavení a obnovte ji ze svých slov. Peníze jsou v pořádku.",
+            "The key to the words in the phone's chip is no longer valid (usually after the screen lock was removed). The words can't be read on this phone – remove the wallet in ⚙ Settings and restore it from your words. Your money is safe."
+        )
     else failed(e.message ?: e.javaClass.simpleName)
 
 /** Kontrola slov po změně otisků. U zapečetěné peněženky se slova pro kontrolu nejdřív rozšifrují (čip to dovolí i PINem). */
 private fun FragmentActivity.startFingerprintCheck(vm: WalletViewModel, next: () -> Unit) {
     val id = vm.checkWalletId
-    if (id != null && vm.isSealed(id)) unseal(vm, L("Kontrola po změně otisků", "Check after a fingerprint change"), strong = false, listOf(id)) { m ->
+    if (id != null && vm.isSealed(id)) unseal(
+        vm, L("Kontrola po změně otisků", "Check after a fingerprint change"), strong = false, listOf(id)
+    ) { m ->
         vm.checkSeedTemp = m[id]?.let { Passphrase.words(it) }
         vm.fingerprintCheck = next
     } else vm.fingerprintCheck = next
 }
 
 /** Jedno ověření = jedno rozbalení klíče: vrátí slova žádaných zapečetěných peněženek. */
-private fun FragmentActivity.unseal(vm: WalletViewModel, title: String, strong: Boolean, ids: List<String>, ok: (Map<String, String>) -> Unit) {
+private fun FragmentActivity.unseal(
+    vm: WalletViewModel, title: String, strong: Boolean, ids: List<String>, ok: (Map<String, String>) -> Unit
+) {
     val cipher = try { vm.store.unwrapCipher() } catch (e: Exception) { vm.message = sealProblem(e); return }
     authenticateCrypto(this, title, strong, cipher,
         onOk = { c -> try { ok(vm.unsealSeeds(c, ids)) } catch (e: Exception) { vm.message = sealProblem(e) } },
@@ -187,7 +213,10 @@ fun FragmentActivity.withSeed(vm: WalletViewModel, title: String, block: (String
     val id = vm.activeId
     if (!vm.isSealed(id)) { auth(vm, title, strong = true) { block(null) }; return }
     if (!canAuthenticate(this)) {
-        vm.message = L("Nejdřív si v telefonu nastavte zámek obrazovky (PIN nebo otisk prstu). Bez něj peněženka nemůže bezpečně uložit klíče.", "First set a screen lock on your phone (PIN or fingerprint). Without it the wallet can't store the keys securely.")
+        vm.message = L(
+            "Nejdřív si v telefonu nastavte zámek obrazovky (PIN nebo otisk prstu). Bez něj peněženka nemůže bezpečně uložit klíče.",
+            "First set a screen lock on your phone (PIN or fingerprint). Without it the wallet can't store the keys securely."
+        )
         return
     }
     val go = { unseal(vm, title, strong = true, listOf(id)) { m -> block(m[id] ?: error("seed")) } }
@@ -203,18 +232,31 @@ fun FragmentActivity.sealWallets(vm: WalletViewModel) {
     val fail = { err: String -> vm.sealFailed(err) }
     try {
         if (vm.store.hasDek()) {
-            authenticateCrypto(this, L("Zamknout slova do čipu", "Lock the words in the chip"), true, vm.store.unwrapCipher(),
-                onOk = { c -> try { vm.finishSeal(vm.store.unwrapDek(c), promote = false) } catch (e: Exception) { fail(e.message ?: e.javaClass.simpleName) } }, onFail = fail)
+            authenticateCrypto(
+                this, L("Zamknout slova do čipu", "Lock the words in the chip"), true, vm.store.unwrapCipher(),
+                onOk = { c ->
+                    try {
+                        vm.finishSeal(vm.store.unwrapDek(c), promote = false)
+                    } catch (e: Exception) {
+                        fail(e.message ?: e.javaClass.simpleName)
+                    }
+                },
+                onFail = fail
+            )
             return
         }
         val dek = SealBox.newKey()
-        authenticateCrypto(this, L("Zamknout slova do čipu (1/2)", "Lock the words in the chip (1/2)"), true, vm.store.wrapCipher(), onOk = { c1 ->
+        authenticateCrypto(
+            this, L("Zamknout slova do čipu (1/2)", "Lock the words in the chip (1/2)"), true, vm.store.wrapCipher(),
+            onOk = { c1 ->
             try {
                 vm.store.storePendingDek(c1, dek)
                 val c2 = vm.store.unwrapCipher(pending = true)
                 // Druhý dialog až poté, co první zmizí.
                 android.os.Handler(mainLooper).postDelayed({
-                    authenticateCrypto(this, L("Kontrola zámku (2/2)", "Checking the lock (2/2)"), true, c2, onOk = { c ->
+                    authenticateCrypto(
+                        this, L("Kontrola zámku (2/2)", "Checking the lock (2/2)"), true, c2,
+                        onOk = { c ->
                         try {
                             check(vm.store.unwrapDek(c, pending = true).contentEquals(dek)) { "round trip" }
                             vm.finishSeal(dek, promote = true)
@@ -234,11 +276,13 @@ fun App(vm: WalletViewModel, act: FragmentActivity) {
     // Zákaz snímků obrazovky: vždy na obrazovkách se slovy a klíči, jinde podle volby uživatele.
     val protect = vm.screenProtected
     SideEffect {
-        if (protect) act.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else act.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        if (protect) act.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        else act.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
     val inWallet = listOf(Screen.Receive, Screen.Send, Screen.Seed, Screen.Settings, Screen.Coins, Screen.Export,
         Screen.Lightning, Screen.LnPay, Screen.LnReceive, Screen.LnSetup)
-    val setup = screen == Screen.Dice || screen == Screen.Restore || screen == Screen.WatchImport || screen is Screen.ShowSeed || screen is Screen.Verify
+    val setup = screen == Screen.Dice || screen == Screen.Restore || screen == Screen.WatchImport ||
+        screen is Screen.ShowSeed || screen is Screen.Verify
 
     fun back() {
         when {
@@ -247,15 +291,22 @@ fun App(vm: WalletViewModel, act: FragmentActivity) {
             screen == Screen.Coins -> vm.screen = vm.coinsReturn
             screen is Screen.History -> vm.screen = Screen.Home
             screen == Screen.Network -> vm.screen = vm.networkReturn
-            screen == Screen.Export || screen == Screen.Seed || screen == Screen.LnSetup -> { vm.hideSeed(); vm.screen = Screen.Settings }
+            screen == Screen.Export || screen == Screen.Seed || screen == Screen.LnSetup -> {
+                vm.hideSeed()
+                vm.screen = Screen.Settings
+            }
             screen == Screen.LnPay || screen == Screen.LnReceive -> vm.openLightning()
-            screen in inWallet -> { vm.hideSeed(); vm.screen = if (vm.isOpen) Screen.Home else if (vm.hasWallet) Screen.Locked else Screen.Welcome }
+            screen in inWallet -> {
+                vm.hideSeed()
+                vm.screen = if (vm.isOpen) Screen.Home else if (vm.hasWallet) Screen.Locked else Screen.Welcome
+            }
             screen is Screen.Verify -> vm.screen = Screen.ShowSeed(screen.words)
             screen == Screen.ServerSetup -> vm.skipServerSetup()
             setup -> vm.screen = Screen.Welcome
         }
     }
-    if (screen in inWallet || screen is Screen.History || screen == Screen.Network || setup || screen is Screen.Intro || screen == Screen.ServerSetup || (screen == Screen.Welcome && vm.adding)) BackHandler { back() }
+    if (screen in inWallet || screen is Screen.History || screen == Screen.Network || setup || screen is Screen.Intro ||
+        screen == Screen.ServerSetup || (screen == Screen.Welcome && vm.adding)) BackHandler { back() }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -266,7 +317,9 @@ fun App(vm: WalletViewModel, act: FragmentActivity) {
                     // Klepnutí na název aplikace otevře průvodce „proč a jak“ (návrat na stejné místo).
                     Column(
                         Modifier.clip(RoundedCornerShape(12.dp))
-                            .clickable(enabled = screen !is Screen.Intro, onClickLabel = L("O aplikaci", "About the app")) { vm.screen = Screen.Intro(screen) }
+                            .clickable(
+                                enabled = screen !is Screen.Intro, onClickLabel = L("O aplikaci", "About the app")
+                            ) { vm.screen = Screen.Intro(screen) }
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -278,29 +331,41 @@ fun App(vm: WalletViewModel, act: FragmentActivity) {
                                 Spacer(Modifier.width(7.dp))
                             }
                             Text(buildAnnotatedString {
-                                withStyle(SpanStyle(color = HayekOrange, fontWeight = FontWeight.ExtraBold)) { append("Hayek") }
+                                withStyle(SpanStyle(color = HayekOrange, fontWeight = FontWeight.ExtraBold)) {
+                                    append("Hayek")
+                                }
                                 withStyle(SpanStyle(fontWeight = FontWeight.Light)) { append(" Wallet") }
                             })
                         }
-                        val wName = if (vm.wallets.size > 1 && vm.isOpen && screen != Screen.Welcome) vm.activeWallet?.let { vm.walletName(it) + " · " } ?: "" else ""
+                        val wName = if (vm.wallets.size > 1 && vm.isOpen && screen != Screen.Welcome) vm.activeWallet
+                            ?.let { vm.walletName(it) + " · " } ?: "" else ""
                         // Veřejný server vidí adresy a zůstatek – proto se odlišuje od vlastního uzlu i barvou.
                         // Nešifrované tcp:// se nedá ověřit – ani zelená barva, ani „váš uzel“.
                         val public = isPublicServer(vm.serverUrl) || vm.serverUrl.startsWith("tcp://")
                         val sub = wName + when (vm.connected) {
-                            true -> if (vm.serverUrl.startsWith("tcp://")) L("● připojeno nešifrovaně (tcp)", "● connected unencrypted (tcp)")
-                                else if (public) L("● připojeno k veřejnému serveru", "● connected to a public server") else L("● připojeno k vašemu uzlu", "● connected to your node")
-                            false -> if (public) L("● veřejný server nedostupný", "● public server unreachable") else L("● uzel nedostupný", "● node unreachable")
+                            true -> if (vm.serverUrl.startsWith("tcp://")) L(
+                                "● připojeno nešifrovaně (tcp)",
+                                "● connected unencrypted (tcp)"
+                            )
+                                else if (public) L("● připojeno k veřejnému serveru", "● connected to a public server")
+                                else L("● připojeno k vašemu uzlu", "● connected to your node")
+                            false -> if (public) L("● veřejný server nedostupný", "● public server unreachable")
+                                else L("● uzel nedostupný", "● node unreachable")
                             null -> L("Bitcoin mainnet · skutečné peníze", "Bitcoin mainnet · real money")
                         } + if (vm.watchOnly && wName.isEmpty()) L(" · jen sledování", " · watch-only") else ""
                         // Klepnutím na stav připojení se otevře Stav sítě (jen v odemčené peněžence).
-                        val canOpenNet = vm.isOpen && vm.connected != null && !setup && screen != Screen.Locked && screen != Screen.Network
+                        val canOpenNet = vm.isOpen && vm.connected != null && !setup && screen != Screen.Locked &&
+                            screen != Screen.Network
                         Text(sub + if (canOpenNet) " ›" else "", fontSize = 12.sp, color = when (vm.connected) {
-                            true -> if (public) HayekOrange else Color(0xFF2E9E4F); false -> MaterialTheme.colorScheme.error; null -> HayekOrange
+                            true -> if (public) HayekOrange else Color(0xFF2E9E4F)
+                            false -> MaterialTheme.colorScheme.error
+                            null -> HayekOrange
                         }, modifier = if (canOpenNet) Modifier.clickable { vm.openNetwork() } else Modifier)
                     }
                 },
                 navigationIcon = {
-                    if (screen in inWallet || screen is Screen.History || screen == Screen.Network || setup) IconButton(onClick = { back() }) {
+                    if (screen in inWallet || screen is Screen.History || screen == Screen.Network ||
+                        setup) IconButton(onClick = { back() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, L("Zpět", "Back"))
                     }
                 },
@@ -308,12 +373,20 @@ fun App(vm: WalletViewModel, act: FragmentActivity) {
                     if (screen == Screen.Home) {
                         IconButton(onClick = { vm.screen = Screen.Settings }) {
                             BadgedBox(badge = { if (vm.labelChanges > 0) Badge(containerColor = HayekOrange) }) {
-                                Icon(Icons.Default.Settings, if (vm.labelChanges > 0) L("Nastavení – štítky nejsou zálohované", "Settings – labels not backed up") else L("Nastavení", "Settings"))
+                                Icon(
+                                    Icons.Default.Settings,
+                                    if (vm.labelChanges > 0) L(
+                                        "Nastavení – štítky nejsou zálohované",
+                                        "Settings – labels not backed up"
+                                    ) else L("Nastavení", "Settings")
+                                )
                             }
                         }
                     }
                     if (screen == Screen.Welcome) {
-                        IconButton(onClick = { vm.screen = Screen.Settings }) { Icon(Icons.Default.Settings, L("Nastavení", "Settings")) }
+                        IconButton(onClick = { vm.screen = Screen.Settings }) {
+                            Icon(Icons.Default.Settings, L("Nastavení", "Settings"))
+                        }
                     }
                 }
             )
@@ -356,9 +429,12 @@ fun App(vm: WalletViewModel, act: FragmentActivity) {
     DisposableEffect(keepOn) { view.keepScreenOn = keepOn; onDispose { view.keepScreenOn = false } }
 
     vm.fingerprintCheck?.let { FingerprintCheckDialog(vm, act) }
-    if (vm.sealPending && vm.message == null && vm.success == null && vm.fingerprintCheck == null && vm.pinNotice == null && vm.screen == Screen.Home) SealOfferDialog(vm, act)
+    if (vm.sealPending && vm.message == null && vm.success == null && vm.fingerprintCheck == null &&
+        vm.pinNotice == null && vm.screen == Screen.Home) SealOfferDialog(vm, act)
 
-    if (vm.message == null && vm.success == null && vm.fingerprintCheck == null) vm.pinNotice?.let { (hostPort, fp) -> PinNoticeDialog(vm, hostPort, fp) }
+    if (vm.message == null && vm.success == null && vm.fingerprintCheck == null) vm.pinNotice?.let { (hostPort, fp) ->
+        PinNoticeDialog(vm, hostPort, fp)
+    }
 
     vm.success?.let { SuccessOverlay(it) { vm.success = null } }
 
@@ -369,14 +445,25 @@ fun App(vm: WalletViewModel, act: FragmentActivity) {
             onDismissRequest = { vm.message = null },
             confirmButton = { TextButton(onClick = { vm.message = null }) { Text("OK") } },
             dismissButton = when {
-                txid.isNotEmpty() -> { { TextButton(onClick = { openTx(ctx, vm, vm.txLink(txid)) }) { Text(L("Zobrazit v Mempoolu", "Show in Mempool")) } } }
-                (msg.contains("Diagnostika") || msg.contains("Diagnostics")) -> { { TextButton(onClick = { copy(ctx, msg) }) { Text(L("Kopírovat", "Copy")) } } }
+                txid.isNotEmpty() -> {
+                    {
+                        TextButton(onClick = { openTx(ctx, vm, vm.txLink(txid)) }) {
+                            Text(L("Zobrazit v Mempoolu", "Show in Mempool"))
+                        }
+                    }
+                }
+                (msg.contains("Diagnostika") || msg.contains("Diagnostics")) -> {
+                    { TextButton(onClick = { copy(ctx, msg) }) { Text(L("Kopírovat", "Copy")) } }
+                }
                 else -> null
             },
             text = {
                 androidx.compose.foundation.text.selection.SelectionContainer {
                     Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
-                        Text(msg, fontSize = if (msg.contains("Diagnostika") || msg.contains("Diagnostics")) 13.sp else 14.sp)
+                        Text(
+                            msg,
+                            fontSize = if (msg.contains("Diagnostika") || msg.contains("Diagnostics")) 13.sp else 14.sp
+                        )
                     }
                 }
             }
