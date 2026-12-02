@@ -66,7 +66,9 @@ fun HayekBackground(content: @Composable BoxScope.() -> Unit) {
             },
     ) {
         // Text bez vlastní barvy bere barvu podle tématu (bílá v tmavém, tmavá ve světlém)
-        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { content() }
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+            content()
+        }
     }
 }
 
@@ -92,7 +94,10 @@ fun GlassCard(
     val tint = colors?.containerColor
     Column(
         modifier
-            .shadow(if (dark) 14.dp else 10.dp, shape, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
+            .shadow(
+                if (dark) 14.dp else 10.dp, shape,
+                ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f)
+            )
             .clip(shape)
             .background(glassFill(dark))
             .then(if (tint != null) Modifier.background(tint.copy(alpha = 0.35f)) else Modifier)
@@ -117,25 +122,42 @@ fun HayekButton(
         modifier
             .defaultMinSize(minHeight = 48.dp)
             .pressed3D(p, enabled)
-            .shadow(if (!enabled) 0.dp else 10.dp * (1 - p) + 1.dp, shape, ambientColor = HayekOrangeDeep, spotColor = HayekOrangeDeep)
+            .shadow(
+                if (!enabled) 0.dp else 10.dp * (1 - p) + 1.dp, shape,
+                ambientColor = HayekOrangeDeep, spotColor = HayekOrangeDeep
+            )
             .clip(shape)
-            // Vypnuté tlačítko je šedé (ne ztlumeně oranžové): je hned vidět, že ještě nejde stisknout, a text zůstává čitelný.
-            .background(if (enabled) Brush.verticalGradient(listOf(HayekOrangeLight, HayekOrange, HayekOrangeDeep))
-                else SolidColor(if (dark) Color(0xFF343944) else Color(0xFFDDD7CE)))
+            // Vypnuté tlačítko je šedé (ne ztlumeně oranžové): je hned vidět, že ještě nejde stisknout,
+            // a text zůstává čitelný.
+            .background(
+                if (enabled) Brush.verticalGradient(listOf(HayekOrangeLight, HayekOrange, HayekOrangeDeep))
+                else SolidColor(if (dark) Color(0xFF343944) else Color(0xFFDDD7CE))
+            )
             .drawWithContent {
                 // Lesk nahoře = vystouplý povrch; při stisku zmizí a dole přibude stín = tlačítko „zapadne“.
-                drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.28f * (1 - p)), 0.5f to Color.Transparent))
-                drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.18f * p), 0.4f to Color.Transparent))
+                drawRect(
+                    Brush.verticalGradient(0f to Color.White.copy(alpha = 0.28f * (1 - p)), 0.5f to Color.Transparent)
+                )
+                drawRect(
+                    Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.18f * p), 0.4f to Color.Transparent)
+                )
                 drawContent()
             }
-            .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.12f))), shape)
+            .border(
+                1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.12f))),
+                shape
+            )
             .clickable(src, ripple(color = Color.White), enabled = enabled, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CompositionLocalProvider(LocalContentColor provides if (enabled) HayekInk else if (dark) Color(0xFFC3C8D2) else Color(0xFF6F675B)) {
-            ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)) { content() }
+        CompositionLocalProvider(
+            LocalContentColor provides if (enabled) HayekInk else if (dark) Color(0xFFC3C8D2) else Color(0xFF6F675B)
+        ) {
+            ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)) {
+                content()
+            }
         }
     }
 }
@@ -159,7 +181,10 @@ fun GlassButton(
         modifier
             .defaultMinSize(minHeight = 48.dp)
             .scale(scale)
-            .shadow(if (enabled && !pressed) 5.dp else 0.dp, shape, ambientColor = Color.Black.copy(alpha = 0.3f), spotColor = Color.Black.copy(alpha = 0.3f))
+            .shadow(
+                if (enabled && !pressed) 5.dp else 0.dp, shape,
+                ambientColor = Color.Black.copy(alpha = 0.3f), spotColor = Color.Black.copy(alpha = 0.3f)
+            )
             .clip(shape)
             .background(glassFill(dark))
             .border(1.dp, glassEdge(dark), shape)
@@ -170,7 +195,9 @@ fun GlassButton(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalContentColor provides fg) {
-            ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium)) { content() }
+            ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium)) {
+                content()
+            }
         }
     }
 }
@@ -183,22 +210,27 @@ fun GlassButton(
 fun pressAnim(src: MutableInteractionSource, enabled: Boolean = true): Float {
     val pressed by src.collectIsPressedAsState()
     val view = androidx.compose.ui.platform.LocalView.current
-    LaunchedEffect(pressed) { if (pressed && enabled) view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY) }
+    LaunchedEffect(pressed) {
+        if (pressed && enabled) view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+    }
     val motion = motionEnabled()
     val p by animateFloatAsState(
         if (pressed && enabled) 1f else 0f,
-        if (motion) androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 900f) else androidx.compose.animation.core.snap(),
+        if (motion) androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 900f)
+        else androidx.compose.animation.core.snap(),
         label = "press",
     )
     return p
 }
 
 /** Při stisku se prvek zmenší a posune o kousek dolů – jako by se zamáčkl. */
-fun Modifier.pressed3D(p: Float, enabled: Boolean = true): Modifier = if (!enabled) this else this.graphicsLayer {
-    val s = 1f - 0.05f * p
-    scaleX = s; scaleY = s
-    translationY = 2.5f * density * p
-}
+fun Modifier.pressed3D(p: Float, enabled: Boolean = true): Modifier =
+    if (!enabled) this else this.graphicsLayer {
+        val s = 1f - 0.05f * p
+        scaleX = s
+        scaleY = s
+        translationY = 2.5f * density * p
+    }
 
 /**
  * Vystouplá dlaždice v barvě [tint] (Bez KYC / KYC…): přechod světlejší nahoře, lesklá horní hrana,
@@ -223,13 +255,30 @@ fun RaisedTile(
             .shadow(8.dp * (1 - p) + 1.dp, shape, ambientColor = tint, spotColor = tint)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface)
-            .background(Brush.verticalGradient(listOf(tint.copy(alpha = if (dark) 0.34f else 0.22f), tint.copy(alpha = if (dark) 0.14f else 0.08f))))
+            .background(
+                Brush.verticalGradient(
+                    listOf(tint.copy(alpha = if (dark) 0.34f else 0.22f), tint.copy(alpha = if (dark) 0.14f else 0.08f))
+                )
+            )
             .drawWithContent {
-                drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = (if (dark) 0.14f else 0.45f) * (1 - p)), 0.45f to Color.Transparent))
-                drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.16f * p), 0.4f to Color.Transparent))
+                drawRect(
+                    Brush.verticalGradient(
+                        0f to Color.White.copy(alpha = (if (dark) 0.14f else 0.45f) * (1 - p)),
+                        0.45f to Color.Transparent
+                    )
+                )
+                drawRect(
+                    Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.16f * p), 0.4f to Color.Transparent)
+                )
                 drawContent()
             }
-            .border(1.2.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.35f else 0.8f), tint.copy(alpha = 0.55f))), shape)
+            .border(
+                1.2.dp,
+                Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = if (dark) 0.35f else 0.8f), tint.copy(alpha = 0.55f))
+                ),
+                shape
+            )
             .clickable(src, ripple(color = tint), onClick = onClick)
             .padding(vertical = 12.dp, horizontal = 12.dp),
         horizontalAlignment = horizontalAlignment,
