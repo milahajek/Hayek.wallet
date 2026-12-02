@@ -55,26 +55,40 @@ fun parseLndConnect(raw: String, fallbackHost: String? = null): LndConfig {
         val params = rest.substringAfter("?", "").split("&").associate {
             it.substringBefore("=").lowercase() to urlDecode(it.substringAfter("=", ""))
         }
-        val mac = params["macaroon"] ?: throw IllegalArgumentException(L("V QR kódu chybí přístupový klíč (macaroon).", "The QR code is missing the access key (macaroon)."))
+        val mac = params["macaroon"] ?: throw IllegalArgumentException(
+            L("V QR kódu chybí přístupový klíč (macaroon).", "The QR code is missing the access key (macaroon).")
+        )
         val fp = params["certfp"]?.trim()?.uppercase()?.takeIf { it.matches(Regex("([0-9A-F]{2}:){31}[0-9A-F]{2}")) }
             ?: params["cert"]?.takeIf { it.isNotBlank() }?.let { certFingerprintFromBase64(it) }
         return LndConfig(normalizeLndHost(hostPort), macaroonToHex(mac), fp)
     }
     val host = fallbackHost?.takeIf { it.isNotBlank() }
-        ?: throw IllegalArgumentException(L("Zadejte adresu uzlu (např. 192.168.1.10:8080), nebo naskenujte QR kód lndconnect.", "Enter the node address (e.g. 192.168.1.10:8080), or scan an lndconnect QR code."))
+        ?: throw IllegalArgumentException(
+            L(
+                "Zadejte adresu uzlu (např. 192.168.1.10:8080), nebo naskenujte QR kód lndconnect.",
+                "Enter the node address (e.g. 192.168.1.10:8080), or scan an lndconnect QR code."
+            )
+        )
     return LndConfig(normalizeLndHost(host), macaroonToHex(text))
 }
 
 fun normalizeLndHost(input: String): String {
     val s = input.trim().removePrefix("https://").removePrefix("http://").trimEnd('/')
     if (s.isEmpty()) throw IllegalArgumentException(L("Chybí adresa uzlu.", "The node address is missing."))
-    if (s.contains(".onion")) throw IllegalArgumentException(L("Adresy přes Tor (.onion) zatím nepodporuji. Použijte IP adresu uzlu v domácí síti, např. 192.168.1.10:8080.", "Tor addresses (.onion) aren't supported yet. Use the node's IP address in your home network, e.g. 192.168.1.10:8080."))
+    if (s.contains(".onion")) throw IllegalArgumentException(
+        L(
+            "Adresy přes Tor (.onion) zatím nepodporuji. Použijte IP adresu uzlu v domácí síti, např. 192.168.1.10:8080.",
+            "Tor addresses (.onion) aren't supported yet. Use the node's IP address in your home network, e.g. 192.168.1.10:8080."
+        )
+    )
     val hasPort = s.substringAfterLast(":", "").toIntOrNull() != null && !s.endsWith("]")
     val hp = if (hasPort) s else "$s:8080"
     val host = hp.substringBeforeLast(":")
-    val port = hp.substringAfterLast(":").toIntOrNull() ?: throw IllegalArgumentException(L("Neplatný port.", "Invalid port."))
+    val port = hp.substringAfterLast(":").toIntOrNull()
+        ?: throw IllegalArgumentException(L("Neplatný port.", "Invalid port."))
     // Jen IP adresa nebo běžné jméno – žádné „@“, lomítka, uvozovky ani znaky pro příkazovou řádku.
-    val okHost = host.matches(Regex("[A-Za-z0-9]([A-Za-z0-9.-]{0,250}[A-Za-z0-9])?")) || host.matches(Regex("\\[[0-9A-Fa-f:.]+]"))
+    val okHost = host.matches(Regex("[A-Za-z0-9]([A-Za-z0-9.-]{0,250}[A-Za-z0-9])?")) ||
+        host.matches(Regex("\\[[0-9A-Fa-f:.]+]"))
     if (!okHost) throw IllegalArgumentException(L("Neplatná adresa uzlu: $host", "Invalid node address: $host"))
     if (port !in 1..65535) throw IllegalArgumentException(L("Neplatný port.", "Invalid port."))
     return "$host:$port"
@@ -88,14 +102,24 @@ fun certFingerprintFromBase64(b64: String): String? = runCatching {
 
 fun macaroonToHex(mac: String): String {
     val m = mac.trim().replace("\\s".toRegex(), "")
-    if (m.isEmpty()) throw IllegalArgumentException(L("Chybí přístupový klíč (macaroon).", "The access key (macaroon) is missing."))
+    if (m.isEmpty()) throw IllegalArgumentException(
+        L("Chybí přístupový klíč (macaroon).", "The access key (macaroon) is missing.")
+    )
     val hex = if (m.length % 2 == 0 && m.all { it in "0123456789abcdefABCDEF" }) m.lowercase()
     else try {
-        Base64.getUrlDecoder().decode(m.replace('+', '-').replace('/', '_').trimEnd('=')).joinToString("") { "%02x".format(it) }
+        Base64.getUrlDecoder().decode(m.replace('+', '-').replace('/', '_').trimEnd('='))
+            .joinToString("") { "%02x".format(it) }
     } catch (e: Exception) {
-        throw IllegalArgumentException(L("Přístupový klíč (macaroon) není ve správném formátu.", "The access key (macaroon) has the wrong format."))
+        throw IllegalArgumentException(
+            L(
+                "Přístupový klíč (macaroon) není ve správném formátu.",
+                "The access key (macaroon) has the wrong format."
+            )
+        )
     }
-    if (hex.length < 100) throw IllegalArgumentException(L("Přístupový klíč (macaroon) je neúplný.", "The access key (macaroon) is incomplete."))
+    if (hex.length < 100) throw IllegalArgumentException(
+        L("Přístupový klíč (macaroon) je neúplný.", "The access key (macaroon) is incomplete.")
+    )
     return hex
 }
 
@@ -104,7 +128,9 @@ class LndException(message: String, val code: Int = 0, val kind: Kind = Kind.OTH
     enum class Kind { AUTH, LOCKED, OTHER }
 }
 
-data class LnInfo(val alias: String, val pubkey: String, val activeChannels: Int, val syncedToChain: Boolean, val version: String)
+data class LnInfo(
+    val alias: String, val pubkey: String, val activeChannels: Int, val syncedToChain: Boolean, val version: String
+)
 data class LnBalance(val canSendSat: Long, val canReceiveSat: Long, val pendingSat: Long)
 data class LnDecoded(
     val paymentRequest: String, val amountSat: Long, val description: String, val destination: String,
@@ -139,7 +165,9 @@ data class LnChannel(
     val title get() = peerAlias?.takeIf { it.isNotBlank() && it != peerPubkey.take(20) } ?: (peerPubkey.take(10) + "…")
 }
 
-data class LnHistoryItem(val incoming: Boolean, val amountSat: Long, val feeSat: Long, val time: Long, val memo: String, val id: String)
+data class LnHistoryItem(
+    val incoming: Boolean, val amountSat: Long, val feeSat: Long, val time: Long, val memo: String, val id: String
+)
 
 class LndClient(val config: LndConfig, private val pins: PinStore) {
     private val pinKey = "ln:${config.hostPort}"
@@ -149,11 +177,16 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
      * (z QR kódu, nebo po potvrzení uživatelem) – přístupový klíč se nikdy nepošle neověřenému serveru.
      */
     private val trust = object : X509TrustManager {
-        override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) = throw CertificateException("not a server")
+        override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) =
+            throw CertificateException("not a server")
         override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String?) {
-            if (chain.isEmpty()) throw CertificateException(L("Uzel neposlal certifikát", "The node sent no certificate"))
+            if (chain.isEmpty()) throw CertificateException(
+                L("Uzel neposlal certifikát", "The node sent no certificate")
+            )
             val fp = sha256Fingerprint(chain[0])
-            val pinned = pins.get(pinKey) ?: throw CertificateException(L("Certifikát Lightning uzlu není ověřený", "The Lightning node certificate is not verified"))
+            val pinned = pins.get(pinKey) ?: throw CertificateException(
+                L("Certifikát Lightning uzlu není ověřený", "The Lightning node certificate is not verified")
+            )
             if (!pinned.equals(fp, ignoreCase = true)) throw CertificateException("PIN:" + pinned + "|" + fp)
         }
         override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
@@ -177,11 +210,13 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
                 conn.outputStream.use { it.write(body.toString().toByteArray()) }
             }
             val code = conn.responseCode
-            val text = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val text = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()
+                ?.use { it.readText() }.orEmpty()
             if (code !in 200..299) { val (msg, kind) = errorMessage(text, code); throw LndException(msg, code, kind) }
             return text
         } catch (e: javax.net.ssl.SSLException) {
-            val pin = generateSequence<Throwable>(e) { it.cause }.mapNotNull { it.message }.firstOrNull { it.startsWith("PIN:") }
+            val pin = generateSequence<Throwable>(e) { it.cause }.mapNotNull { it.message }
+                .firstOrNull { it.startsWith("PIN:") }
             if (pin != null) {
                 val (exp, act) = pin.removePrefix("PIN:").split("|")
                 throw CertMismatchException(config.hostPort, exp, act)
@@ -196,13 +231,21 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
         val msg = runCatching {
             val j = JSONObject(text)
             (j.optJSONObject("error") ?: j).optString("message")
-        }.getOrNull().orEmpty().ifBlank { text.take(200) }.let { untrusted(it, 160) }   // text od uzlu (může obsahovat i text protistrany)
+        }.getOrNull().orEmpty().ifBlank { text.take(200) }
+            .let { untrusted(it, 160) }   // text od uzlu (může obsahovat i text protistrany)
         return when {
             code == 401 || code == 403 || msg.contains("permission denied") || msg.contains("verification failed") ||
                 msg.contains("macaroon", true) || msg.contains("unmarshal", true) ->
-                L("Uzel odmítl přístupový klíč ($msg). Vytvořte na uzlu nový a připojte se znovu.", "The node rejected the access key ($msg). Create a new one on the node and connect again.") to LndException.Kind.AUTH
-            msg.contains("wallet locked", true) || msg.contains("not yet ready", true) || msg.contains("unlock", true) ->
-                L("LND na uzlu je zamčené. Odemkněte ho na RaspiBlitzu (menu → LND → UNLOCK, heslo C).", "LND on the node is locked. Unlock it on RaspiBlitz (menu → LND → UNLOCK, password C).") to LndException.Kind.LOCKED
+                L(
+                    "Uzel odmítl přístupový klíč ($msg). Vytvořte na uzlu nový a připojte se znovu.",
+                    "The node rejected the access key ($msg). Create a new one on the node and connect again."
+                ) to LndException.Kind.AUTH
+            msg.contains("wallet locked", true) || msg.contains("not yet ready", true) ||
+                msg.contains("unlock", true) ->
+                L(
+                    "LND na uzlu je zamčené. Odemkněte ho na RaspiBlitzu (menu → LND → UNLOCK, heslo C).",
+                    "LND on the node is locked. Unlock it on RaspiBlitz (menu → LND → UNLOCK, password C)."
+                ) to LndException.Kind.LOCKED
             else -> msg.ifBlank { L("Chyba LND (HTTP $code)", "LND error (HTTP $code)") } to LndException.Kind.OTHER
         }
     }
@@ -225,7 +268,8 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
     /** Jméno a barva uzlu z mapy sítě (null, pokud ho uzel ještě nezná). */
     fun nodeAlias(pubkey: String): Pair<String?, String?> = aliasCache[pubkey] ?: try {
         val n = JSONObject(request("GET", "/v1/graph/node/$pubkey?include_channels=false")).optJSONObject("node")
-        ((n?.optString("alias")?.let { untrusted(it, 40) }?.takeIf { it.isNotBlank() }) to n?.optString("color")?.takeIf { it.matches(Regex("#[0-9a-fA-F]{6}")) }).also { if (it.first != null) aliasCache[pubkey] = it }
+        ((n?.optString("alias")?.let { untrusted(it, 40) }?.takeIf { it.isNotBlank() }) to n?.optString("color")
+            ?.takeIf { it.matches(Regex("#[0-9a-fA-F]{6}")) }).also { if (it.first != null) aliasCache[pubkey] = it }
     } catch (e: LndException) {
         null to null
     }
@@ -243,7 +287,10 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
 
     /** Nechá uzel ověřit, že záloha je platná (dá se z ní obnovit). */
     fun verifyChannelBackup(data: ByteArray) {
-        val body = JSONObject().put("multi_chan_backup", JSONObject().put("multi_chan_backup", java.util.Base64.getEncoder().encodeToString(data)))
+        val body = JSONObject().put(
+            "multi_chan_backup",
+            JSONObject().put("multi_chan_backup", java.util.Base64.getEncoder().encodeToString(data))
+        )
         request("POST", "/v1/channels/backup/verify", body)
     }
 
@@ -323,7 +370,8 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
 
     fun addInvoice(amountSat: Long, memo: String, expirySec: Long = 3600): LnInvoice {
         val j = JSONObject(request("POST", "/v1/invoices", JSONObject()
-            .put("value", amountSat.toString()).put("memo", memo).put("expiry", expirySec.toString()).put("private", true)))
+            .put("value", amountSat.toString()).put("memo", memo).put("expiry", expirySec.toString())
+            .put("private", true)))
         val rHash = Base64.getDecoder().decode(j.getString("r_hash")).joinToString("") { "%02x".format(it) }
         return LnInvoice(j.getString("payment_request"), rHash, amountSat, memo)
     }
@@ -341,15 +389,20 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
             val p = pays!!.getJSONObject(i)
             if (p.optString("status") != "SUCCEEDED") continue
             val hash = p.optString("payment_hash")
-            out += LnHistoryItem(false, p.optString("value_sat").toLongOrNull() ?: 0, p.optString("fee_sat").toLongOrNull() ?: 0,
-                (p.optString("creation_time_ns").toLongOrNull() ?: 0) / 1_000_000_000, "", "p:$hash")
+            out += LnHistoryItem(
+                false, p.optString("value_sat").toLongOrNull() ?: 0, p.optString("fee_sat").toLongOrNull() ?: 0,
+                (p.optString("creation_time_ns").toLongOrNull() ?: 0) / 1_000_000_000, "", "p:$hash"
+            )
         }
-        val invs = JSONObject(request("GET", "/v1/invoices?reversed=true&num_max_invoices=$limit")).optJSONArray("invoices")
+        val invs = JSONObject(request("GET", "/v1/invoices?reversed=true&num_max_invoices=$limit"))
+            .optJSONArray("invoices")
         for (i in 0 until (invs?.length() ?: 0)) {
             val v = invs!!.getJSONObject(i)
             if (v.optString("state") != "SETTLED") continue
-            out += LnHistoryItem(true, v.optString("amt_paid_sat").toLongOrNull() ?: v.optString("value").toLongOrNull() ?: 0, 0,
-                v.optString("settle_date").toLongOrNull() ?: 0, v.optString("memo"), "i:${v.optString("add_index")}")
+            out += LnHistoryItem(
+                true, v.optString("amt_paid_sat").toLongOrNull() ?: v.optString("value").toLongOrNull() ?: 0, 0,
+                v.optString("settle_date").toLongOrNull() ?: 0, v.optString("memo"), "i:${v.optString("add_index")}"
+            )
         }
         return out.sortedByDescending { it.time }.take(limit)
     }
@@ -359,9 +412,12 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
         fun probeFingerprint(hostPort: String): String {
             var seen: String? = null
             val capture = object : X509TrustManager {
-                override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) = throw CertificateException("not a server")
+                override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) =
+                    throw CertificateException("not a server")
                 override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String?) {
-                    if (chain.isEmpty()) throw CertificateException(L("Uzel neposlal certifikát", "The node sent no certificate"))
+                    if (chain.isEmpty()) throw CertificateException(
+                        L("Uzel neposlal certifikát", "The node sent no certificate")
+                    )
                     seen = sha256Fingerprint(chain[0])
                 }
                 override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
@@ -372,9 +428,12 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
             java.net.Socket().use { raw ->
                 raw.connect(java.net.InetSocketAddress(host, port), 10_000)
                 raw.soTimeout = 10_000
-                (ctx.socketFactory.createSocket(raw, host, port, false) as javax.net.ssl.SSLSocket).use { it.startHandshake() }
+                (ctx.socketFactory.createSocket(raw, host, port, false) as javax.net.ssl.SSLSocket)
+                    .use { it.startHandshake() }
             }
-            return seen ?: throw IOException(L("Certifikát uzlu se nepodařilo přečíst", "Could not read the node certificate"))
+            return seen ?: throw IOException(
+                L("Certifikát uzlu se nepodařilo přečíst", "Could not read the node certificate")
+            )
         }
 
         /** Jména uzlů se mění zřídka – pamatujeme si je po dobu běhu aplikace. */
@@ -398,7 +457,9 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
         /** Výsledek /v2/router/send – po řádcích JSON, poslední obsahuje konečný stav. */
         fun parsePayStream(text: String): LnPayResult {
             val lines = text.lines().map { it.trim() }.filter { it.startsWith("{") }
-            if (lines.isEmpty()) throw IOException(L("Uzel nevrátil výsledek platby.", "The node returned no payment result."))
+            if (lines.isEmpty()) throw IOException(
+                L("Uzel nevrátil výsledek platby.", "The node returned no payment result.")
+            )
             val last = JSONObject(lines.last())
             last.optJSONObject("error")?.let { e ->
                 val m = e.optString("message")
@@ -406,20 +467,45 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
             }
             val r = last.optJSONObject("result") ?: last
             return when (r.optString("status")) {
-                "SUCCEEDED" -> LnPayResult(true, r.optString("fee_sat").toLongOrNull() ?: 0, r.optString("payment_preimage"), null)
+                "SUCCEEDED" -> LnPayResult(
+                    true, r.optString("fee_sat").toLongOrNull() ?: 0, r.optString("payment_preimage"), null
+                )
                 "FAILED" -> LnPayResult(false, 0, null, translateFailure(r.optString("failure_reason")))
-                else -> LnPayResult(false, 0, null, L("Platba zatím není dokončená (stav ${untrusted(r.optString("status"), 30)}). Zkontrolujte ji za chvíli v historii.", "The payment isn't finished yet (status ${untrusted(r.optString("status"), 30)}). Check it in the history in a moment."))
+                else -> LnPayResult(
+                    false, 0, null,
+                    L(
+                        "Platba zatím není dokončená (stav ${untrusted(r.optString("status"), 30)}). Zkontrolujte ji za chvíli v historii.",
+                        "The payment isn't finished yet (status ${untrusted(r.optString("status"), 30)}). Check it in the history in a moment."
+                    )
+                )
             }
         }
 
         fun translateFailure(reason: String): String = when {
-            reason.contains("NO_ROUTE") -> L("Nenašla se cesta k příjemci. Zkuste to za chvíli znovu, nebo zvyšte limit poplatku.", "No route to the recipient found. Try again in a moment, or raise the fee limit.")
-            reason.contains("INSUFFICIENT_BALANCE") -> L("Na kanálu není dost prostředků (včetně poplatku).", "Not enough funds in the channel (including the fee).")
-            reason.contains("TIMEOUT") -> L("Platba nestihla doběhnout. Peníze neodešly, zkuste to znovu.", "The payment timed out. No money was sent, try again.")
-            reason.contains("INCORRECT_PAYMENT_DETAILS") -> L("Příjemce platbu odmítl (faktura už je zaplacená, vypršela nebo nesedí částka).", "The recipient rejected the payment (invoice already paid, expired or the amount doesn't match).")
-            reason.contains("already paid", true) || reason.contains("ALREADY_PAID", true) -> L("Tahle faktura už je zaplacená.", "This invoice is already paid.")
-            reason.contains("self-payments", true) -> L("Nelze platit fakturu vlastního uzlu.", "You can't pay your own node's invoice.")
-            reason.contains("invoice expired", true) -> L("Faktura vypršela. Požádejte příjemce o novou.", "The invoice has expired. Ask the recipient for a new one.")
+            reason.contains("NO_ROUTE") -> L(
+                "Nenašla se cesta k příjemci. Zkuste to za chvíli znovu, nebo zvyšte limit poplatku.",
+                "No route to the recipient found. Try again in a moment, or raise the fee limit."
+            )
+            reason.contains("INSUFFICIENT_BALANCE") -> L(
+                "Na kanálu není dost prostředků (včetně poplatku).",
+                "Not enough funds in the channel (including the fee)."
+            )
+            reason.contains("TIMEOUT") -> L(
+                "Platba nestihla doběhnout. Peníze neodešly, zkuste to znovu.",
+                "The payment timed out. No money was sent, try again."
+            )
+            reason.contains("INCORRECT_PAYMENT_DETAILS") -> L(
+                "Příjemce platbu odmítl (faktura už je zaplacená, vypršela nebo nesedí částka).",
+                "The recipient rejected the payment (invoice already paid, expired or the amount doesn't match)."
+            )
+            reason.contains("already paid", true) || reason.contains("ALREADY_PAID", true) ->
+                L("Tahle faktura už je zaplacená.", "This invoice is already paid.")
+            reason.contains("self-payments", true) ->
+                L("Nelze platit fakturu vlastního uzlu.", "You can't pay your own node's invoice.")
+            reason.contains("invoice expired", true) -> L(
+                "Faktura vypršela. Požádejte příjemce o novou.",
+                "The invoice has expired. Ask the recipient for a new one."
+            )
             else -> untrusted(reason, 120).let { r -> L("Platba se nezdařila: $r", "The payment failed: $r") }
         }
     }
