@@ -20,7 +20,8 @@ fun parsePaymentQr(raw: String): PaymentRequest? {
     val address = body.substringBefore("?").filterNot { it.isWhitespace() }
     if (!looksLikeAddress(address)) return null
     // Bech32 se smíšenými velkými a malými písmeny je podle normy neplatná adresa.
-    if (address.lowercase().let { it.startsWith("bc1") || it.startsWith("tb1") } && address.any { it.isUpperCase() } && address.any { it.isLowerCase() }) return null
+    if (address.lowercase().let { it.startsWith("bc1") || it.startsWith("tb1") } && address.any { it.isUpperCase() } &&
+        address.any { it.isLowerCase() }) return null
     // Bech32 adresy jsou v QR často velkými písmeny, peněženky je chtějí malými.
     val addr = if (address.startsWith("BC1", ignoreCase = true) || address.startsWith("TB1", ignoreCase = true))
         address.lowercase() else address
@@ -52,7 +53,8 @@ fun parsePaymentQr(raw: String): PaymentRequest? {
 }
 
 /** Dekóduje %XX a +; neplatný zápis (např. „100%“ v popisu) nechá tak, jak je – QR kód nesmí aplikaci shodit. */
-fun urlDecode(s: String): String = try { java.net.URLDecoder.decode(s, "UTF-8") } catch (_: IllegalArgumentException) { s }
+fun urlDecode(s: String): String =
+    try { java.net.URLDecoder.decode(s, "UTF-8") } catch (_: IllegalArgumentException) { s }
 
 /** „0.0015“ BTC → 150 000 sat. Neplatné nebo záporné částky ignoruje (vrátí null). */
 fun btcToSat(btc: String): Long? = try {
@@ -68,7 +70,8 @@ private fun looksLikeAddress(a: String): Boolean {
     if (a.length !in 26..90) return false
     val lower = a.lowercase()
     return when {
-        lower.startsWith("bc1") || lower.startsWith("tb1") || lower.startsWith("bcrt1") -> lower.all { it.isLetterOrDigit() }
+        lower.startsWith("bc1") || lower.startsWith("tb1") || lower.startsWith("bcrt1") ->
+            lower.all { it.isLetterOrDigit() }
         a[0] in "13mn2" -> a.all { it.isLetterOrDigit() }
         else -> false
     }
@@ -81,7 +84,8 @@ fun satToBtcString(sat: Long): String = BigDecimal(sat).movePointLeft(8).stripTr
 fun buildPaymentUri(address: String, amountSat: Long? = null, label: String? = null): String {
     val params = buildList {
         if (amountSat != null && amountSat > 0) add("amount=" + satToBtcString(amountSat))
-        label?.trim()?.takeIf { it.isNotEmpty() }?.let { add("label=" + java.net.URLEncoder.encode(it, "UTF-8").replace("+", "%20")) }
+        label?.trim()?.takeIf { it.isNotEmpty() }
+            ?.let { add("label=" + java.net.URLEncoder.encode(it, "UTF-8").replace("+", "%20")) }
     }
     return "bitcoin:$address" + if (params.isEmpty()) "" else "?" + params.joinToString("&")
 }
