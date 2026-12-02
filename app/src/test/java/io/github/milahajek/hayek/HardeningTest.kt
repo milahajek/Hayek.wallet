@@ -69,4 +69,21 @@ class HardeningTest {
         listOf(Screen.Home, Screen.Receive, Screen.Send, Screen.Settings, Screen.Coins, Screen.Network, Screen.History(), Screen.Lightning, Screen.Locked, Screen.Welcome)
             .forEach { assertFalse(it.toString(), isSecretScreen(it)) }
     }
+
+    @Test fun sealBoxRecordLayoutAndKdfStrength() {
+        // Záznam = 12 B IV + text + 16 B ověřovací značka (128 bitů). Kratší značka by se zpětným čtením nepoznala.
+        val key = SealBox.newKey()
+        assertEquals(12 + 5 + 16, SealBox.encrypt(key, "s", "ahoj!").size)
+        assertThrows(IllegalArgumentException::class.java) { SealBox.encrypt(ByteArray(16), "s", "x") }
+        // Heslo k záloze štítků: počet kol odvození klíče nesmí potichu klesnout.
+        assertTrue(Bip329.ITER >= 310_000)
+    }
+
+    @Test fun incognitoKeyboardFlags() {
+        val info = android.view.inputmethod.EditorInfo()
+        applyIncognito(info)
+        assertTrue(info.imeOptions and android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0)
+        assertTrue(info.inputType and android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0)
+        assertEquals(android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, info.inputType and android.text.InputType.TYPE_MASK_VARIATION)
+    }
 }

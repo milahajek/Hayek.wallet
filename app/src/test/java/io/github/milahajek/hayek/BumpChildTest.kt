@@ -89,4 +89,10 @@ class BumpChildTest {
         val (w, _, t2) = chainOfTwoPayments(12)
         assertTrue("sazba nad 100 sat/vB se musí odkliknout", w.prepareBump(txid(t2), 150).highFee)
     }
+
+    @Test fun bumpRateOutsideRangeIsRefused() {
+        val (w, _, t2) = chainOfTwoPayments(13)
+        assertThrows(Exception::class.java) { w.prepareBump(txid(t2), 5000) }
+        assertThrows(Exception::class.java) { w.prepareBump(txid(t2), 0) }
+    }
 }

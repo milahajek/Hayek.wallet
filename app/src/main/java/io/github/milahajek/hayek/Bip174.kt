@@ -19,7 +19,11 @@ object Bip174 {
         }
     }
 
-    fun hex(s: String): ByteArray = s.trim().chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+    fun hex(s: String): ByteArray {
+        val t = s.trim()
+        require(t.length % 2 == 0 && t.all { it in "0123456789abcdefABCDEF" }) { "bad hex" }
+        return t.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+    }
 
     /** Base64 podoba PSBT (pro BDK), nebo null, když jde o hotovou transakci. */
     fun psbtBase64(data: ByteArray): String? = when (kind(data)) {

@@ -1,0 +1,6 @@
+Hlavně testy: 49 nových (celkem 247), převzatých z bezpečnostní kontroly. Hlídají, aby budoucí úprava potichu nevypnula některou ochranu.
+
+Drobné opravy, které testy odhalily:
+• Cizí texty: odstraňují se i neviditelné znaky a znaky měnící směr textu.
+• Platební odkaz (bitcoin:) se dvěma částkami nebo s nečitelnou částkou se odmítne.
+• Částka jen v běžném desetinném zápisu; adresa se smíšenými velkými a malými písmeny se odmítne.

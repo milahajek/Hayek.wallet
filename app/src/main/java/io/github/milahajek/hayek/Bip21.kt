@@ -19,18 +19,28 @@ fun parsePaymentQr(raw: String): PaymentRequest? {
     // Mezery uvnitř adresy (zobrazení po čtveřicích v jiných aplikacích) se zahodí.
     val address = body.substringBefore("?").filterNot { it.isWhitespace() }
     if (!looksLikeAddress(address)) return null
+    // Bech32 se smíšenými velkými a malými písmeny je podle normy neplatná adresa.
+    if (address.lowercase().let { it.startsWith("bc1") || it.startsWith("tb1") } && address.any { it.isUpperCase() } && address.any { it.isLowerCase() }) return null
     // Bech32 adresy jsou v QR často velkými písmeny, peněženky je chtějí malými.
     val addr = if (address.startsWith("BC1", ignoreCase = true) || address.startsWith("TB1", ignoreCase = true))
         address.lowercase() else address
     if (!hasScheme || !body.contains("?")) return PaymentRequest(addr)
 
     var amountSat: Long? = null
+    var amountSeen = false
     var label: String? = null
     for (pair in body.substringAfter("?").split("&")) {
         val key = pair.substringBefore("=").lowercase()
         val value = urlDecode(pair.substringAfter("=", ""))
         when (key) {
-            "amount" -> amountSat = btcToSat(value)
+            // Dvě částky nebo nečitelná částka = žádost odmítneme celou. Tiše zahozená částka by vypadala,
+            // jako by ji příjemce neurčil. Nula znamená „bez částky“.
+            "amount" -> {
+                if (amountSeen) return null
+                amountSeen = true
+                amountSat = btcToSat(value)
+                if (amountSat == null && runCatching { BigDecimal(value.trim()).signum() }.getOrNull() != 0) return null
+            }
             // Popis píše ten, kdo QR kód vyrobil: zobrazí se jen jako jeden krátký řádek bez odkazů,
             // aby se nedal vydávat za text aplikace (např. podvržené „Komu: …“ na dalším řádku).
             "label", "message" -> if (label == null && value.isNotBlank()) label = untrusted(value, 80).ifBlank { null }
@@ -46,7 +56,10 @@ fun urlDecode(s: String): String = try { java.net.URLDecoder.decode(s, "UTF-8") 
 
 /** „0.0015“ BTC → 150 000 sat. Neplatné nebo záporné částky ignoruje (vrátí null). */
 fun btcToSat(btc: String): Long? = try {
-    val v = BigDecimal(btc.trim())
+    // Jen obyčejný desetinný zápis: žádný exponent (1e3), znaménko ani cizí číslice.
+    val t = btc.trim()
+    if (!Regex("[0-9]*\\.?[0-9]*").matches(t) || t.none { it in '0'..'9' }) throw NumberFormatException()
+    val v = BigDecimal(t)
     if (v.signum() <= 0 || v.scale() > 8) null
     else v.movePointRight(8).longValueExact().takeIf { it <= 21_000_000L * 100_000_000L }
 } catch (e: Exception) { null }

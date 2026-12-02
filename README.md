@@ -31,7 +31,7 @@ Aplikace nemá žádnou analytiku, reklamy ani telemetrii a komunikuje jen se se
 - **Místní prostředník pro ověření certifikátu** (běží jen v telefonu na 127.0.0.1) neověřuje, která aplikace se k němu připojuje.
 - **Záznamy uložené postaru** (veřejné klíče, sledovací peněženky, přístupový klíč k Lightningu) jsou šifrované klíčem telefonu, ale nejsou svázané s konkrétní peněženkou. Zaměnit je může jen někdo s úplným přístupem k telefonu (root).
 - **Hlídání změny otisků** se na některých telefonech nemusí podařit zapnout. Aplikace to pak hlásí na hlavní obrazovce; kdo zná PIN telefonu, si v takovém případě může přidat vlastní otisk.
-- Vydání není zmenšené ani zamlžené (R8). Automatické testy na GitHubu zatím neběží – testy pouští autor ručně před každým vydáním.
+- Vydání není zmenšené ani zamlžené (R8). Automatické testy na GitHubu zatím neběží – testy (aktuálně 247) pouští autor ručně před každým vydáním. Část z nich vznikla tak, že se bezpečnostní kontroly v kódu schválně vypínaly a hledalo se, které vypnutí testy nepoznají.
 - Experimentální software bez profesionálního auditu. Kód prošel v prosinci 2026 dvěma kontrolami pomocí AI (nejsou to nezávislé audity); jejich nálezy řeší verze 1.20.1 až 1.27.0.
 
 ## Testy proti zlému serveru

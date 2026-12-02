@@ -70,7 +70,9 @@ fun paste(ctx: Context): String? {
  * bez odkazů a krátce.
  */
 fun untrusted(text: String?, max: Int = 160): String {
-    val oneLine = text.orEmpty().map { if (it.isISOControl() || it == '\u2028' || it == '\u2029') ' ' else it }.joinToString("")
+    // Neviditelné znaky a znaky pro směr textu (U+202E apod.) pryč: uměly by na obrazovce přeházet pořadí znaků.
+    val oneLine = text.orEmpty().filterNot { Character.getType(it) == Character.FORMAT.toInt() }
+        .map { if (it.isISOControl() || it == '\u2028' || it == '\u2029') ' ' else it }.joinToString("")
     val noLinks = oneLine
         .replace(Regex("""\S+://\S+"""), "[…]")
         .replace(Regex("""(?i)\b(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:[a-z]{2,10})(?:/\S*)?"""), "[…]")

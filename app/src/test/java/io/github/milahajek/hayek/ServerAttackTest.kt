@@ -337,6 +337,16 @@ class ServerAttackTest {
         f.w.prepare(attacker, 50_000, 2, false, selected = setOf(id), unverified = pending)
     }
 
+    @Test fun serverOnAnotherNetworkIsRefused() {
+        // Server, který se hlásí jako jiná síť (testnet), se odmítne dřív, než mu peněženka pošle adresy.
+        server.cheat = { m, _, _ -> if (m == "server.features") org.json.JSONObject().put("genesis_hash", "000000000933ea01ad0ee984209779baaec3ced90fa3f408719526f8d77f4943")
+            .put("hash_function", "sha256").put("server_version", "x").put("protocol_max", "1.4").put("protocol_min", "1.4").put("pruning", org.json.JSONObject.NULL).put("hosts", org.json.JSONObject()) else null }
+        val w = wallet()
+        server.log.clear()
+        assertThrows(Exception::class.java) { w.sync() }
+        assertFalse("adresy se cizí síti nesmí poslat", server.log.any { it.startsWith("blockchain.scripthash") })
+    }
+
     @Test fun untrustedTextIsNeutralised() {
         assertEquals("a b c", untrusted("a\nb\r\n\tc"))
         assertFalse(untrusted("go to http://evil.example/x?y=1 now").contains("evil"))

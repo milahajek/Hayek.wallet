@@ -79,7 +79,7 @@ object Bip329 {
 
     // ---------- Šifrování heslem (formát Hayek, ne součást BIP-329) ----------
     private val MAGIC = "HAYEK-LABELS-1\n".toByteArray(UTF_8)
-    private const val ITER = 310_000
+    internal const val ITER = 310_000
 
     fun isEncrypted(data: ByteArray) = data.size > MAGIC.size && data.copyOfRange(0, MAGIC.size).contentEquals(MAGIC)
 

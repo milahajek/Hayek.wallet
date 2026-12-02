@@ -1,0 +1,6 @@
+Mostly tests: 49 new ones (247 in total), taken from the security review. They make sure a future change can't silently switch off a protection.
+
+Small fixes the tests revealed:
+• Foreign text: invisible characters and text-direction characters are removed too.
+• A payment link (bitcoin:) with two amounts or an unreadable amount is rejected.
+• Amounts in plain decimal notation only; a mixed-case bech32 address is rejected.
