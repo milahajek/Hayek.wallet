@@ -1,0 +1,8 @@
+Fixes after the second part of the security review:
+• A coin from a payment in a block that failed chain verification is not used for paying.
+• Label import needs a fingerprint and no longer overwrites existing tags (KYC / No-KYC) or notes.
+• The public-key screen is protected against screenshots.
+• Text from the server and Lightning node is sanitised in the connection test and diagnostics too.
+• Fingerprint watchdog: if it starts working later, a seed-word check comes first.
+• Changing the explorer needs a fingerprint; warnings for tcp:// and for a pasted address.
+• A disabled button is grey and readable in dark mode.

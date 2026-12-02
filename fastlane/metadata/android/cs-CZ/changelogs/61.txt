@@ -1,0 +1,8 @@
+Opravy po druhé části bezpečnostní kontroly:
+• Mince z platby v bloku, který neprošel ověřením řetězu, se nepoužije k placení.
+• Import štítků chce otisk a nepřepíše existující značky (KYC / Bez KYC) ani poznámky.
+• Obrazovka s veřejným klíčem je chráněná proti snímkům.
+• Texty od serveru a Lightning uzlu se čistí i v testu spojení a diagnostice.
+• Hlídač otisků: když začne fungovat až později, vyžádá se nejdřív kontrola slov.
+• Změna průzkumníku chce otisk; varování u tcp:// a u adresy vložené ze schránky.
+• Vypnuté tlačítko je šedé a čitelné i v tmavém režimu.

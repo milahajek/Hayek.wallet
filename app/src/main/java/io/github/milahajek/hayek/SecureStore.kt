@@ -334,7 +334,9 @@ class SecureStore(context: Context) {
                 .build()
             KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply { init(spec) }.generateKey()
             markBioSeen()
-            prefs.edit().remove("canary_error").apply()
+            // Hlídač dřív vytvořit nešel a teď ano: mezitím mohl někdo přidat otisk a nový hlídač by ho už
+            // zahrnul. Varování proto nezmizí potichu – nejdřív kontrola slov (resetBioCanary příznak smaže).
+            if (prefs.contains("canary_error")) prefs.edit().putBoolean("canary_recheck", true).remove("canary_error").commit()
         } catch (e: java.security.InvalidAlgorithmParameterException) {
             // telefon bez otisku – hlídač nejde vytvořit, silné ověření pak stejně používá PIN
             prefs.edit().remove("canary_error").apply()
@@ -352,6 +354,7 @@ class SecureStore(context: Context) {
 
     /** true = od posledního ověření se změnily otisky prstů (někdo přidal / odebral otisk). */
     fun fingerprintsChanged(): Boolean = try {
+        if (prefs.getBoolean("canary_recheck", false)) return true
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         val k = ks.getKey(canaryAlias, null) as? SecretKey
         if (k == null) bioSeen() else { Cipher.getInstance("AES/GCM/NoPadding").init(Cipher.ENCRYPT_MODE, k); false }
@@ -371,7 +374,8 @@ class SecureStore(context: Context) {
     fun resetBioCanary() {
         try { KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(canaryAlias) } catch (_: Exception) {}
         // Majitel se prokázal slovy: stav bereme jako nový výchozí (bez otisku = PIN, s otiskem = nový hlídač).
-        prefs.edit().putBoolean("bio_seen", false).commit()
+        // canary_error se maže taky: jinak by čerstvě vytvořený hlídač hned znovu vyžádal kontrolu slov.
+        prefs.edit().putBoolean("bio_seen", false).remove("canary_recheck").remove("canary_error").commit()
         ensureBioCanary()
     }
 

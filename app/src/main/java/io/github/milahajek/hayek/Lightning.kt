@@ -196,7 +196,7 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
         val msg = runCatching {
             val j = JSONObject(text)
             (j.optJSONObject("error") ?: j).optString("message")
-        }.getOrNull().orEmpty().ifBlank { text.take(200) }
+        }.getOrNull().orEmpty().ifBlank { text.take(200) }.let { untrusted(it, 160) }   // text od uzlu (může obsahovat i text protistrany)
         return when {
             code == 401 || code == 403 || msg.contains("permission denied") || msg.contains("verification failed") ||
                 msg.contains("macaroon", true) || msg.contains("unmarshal", true) ->
@@ -210,9 +210,9 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
     fun info(): LnInfo {
         val j = JSONObject(request("GET", "/v1/getinfo"))
         return LnInfo(
-            alias = j.optString("alias"), pubkey = j.optString("identity_pubkey"),
+            alias = untrusted(j.optString("alias"), 40), pubkey = j.optString("identity_pubkey"),
             activeChannels = j.optInt("num_active_channels"), syncedToChain = j.optBoolean("synced_to_chain"),
-            version = j.optString("version").substringBefore(" "),
+            version = untrusted(j.optString("version").substringBefore(" "), 30),
         )
     }
 
@@ -408,7 +408,7 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
             return when (r.optString("status")) {
                 "SUCCEEDED" -> LnPayResult(true, r.optString("fee_sat").toLongOrNull() ?: 0, r.optString("payment_preimage"), null)
                 "FAILED" -> LnPayResult(false, 0, null, translateFailure(r.optString("failure_reason")))
-                else -> LnPayResult(false, 0, null, L("Platba zatím není dokončená (stav ${r.optString("status")}). Zkontrolujte ji za chvíli v historii.", "The payment isn't finished yet (status ${r.optString("status")}). Check it in the history in a moment."))
+                else -> LnPayResult(false, 0, null, L("Platba zatím není dokončená (stav ${untrusted(r.optString("status"), 30)}). Zkontrolujte ji za chvíli v historii.", "The payment isn't finished yet (status ${untrusted(r.optString("status"), 30)}). Check it in the history in a moment."))
             }
         }
 
@@ -420,7 +420,7 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
             reason.contains("already paid", true) || reason.contains("ALREADY_PAID", true) -> L("Tahle faktura už je zaplacená.", "This invoice is already paid.")
             reason.contains("self-payments", true) -> L("Nelze platit fakturu vlastního uzlu.", "You can't pay your own node's invoice.")
             reason.contains("invoice expired", true) -> L("Faktura vypršela. Požádejte příjemce o novou.", "The invoice has expired. Ask the recipient for a new one.")
-            else -> L("Platba se nezdařila: $reason", "The payment failed: $reason")
+            else -> untrusted(reason, 120).let { r -> L("Platba se nezdařila: $r", "The payment failed: $r") }
         }
     }
 }

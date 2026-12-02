@@ -314,6 +314,18 @@ class ServerAttackTest {
         assertEquals(1, "${a.host}:${a.port}".count { it == ':' })   // klíč Lightningu má dvě dvojtečky (ln:host:port)
     }
 
+    @Test fun coinFromBlockThatFailedVerificationIsNotSpent() {
+        // Mince z platby, jejíž blok neprošel ověřením řetězu, se nesmí použít automaticky ani ručně.
+        val f = Funded()
+        val bad = setOf(f.coinTx)
+        assertThrows(Exception::class.java) { f.w.prepare(attacker, 50_000, 2, false, distrusted = bad) }
+        assertThrows(Exception::class.java) { f.w.prepare(attacker, 0, 2, true, distrusted = bad) }
+        val id = f.w.coins().first { it.txid == f.coinTx }.id
+        val e = assertThrows(IllegalArgumentException::class.java) { f.w.prepare(attacker, 50_000, 2, false, selected = setOf(id), distrusted = bad) }
+        assertTrue(e.message, e.message.orEmpty().let { it.contains("řetězu") || it.contains("chain") })
+        f.w.prepare(attacker, 50_000, 2, false)   // bez podezření platba připravit jde
+    }
+
     @Test fun untrustedTextIsNeutralised() {
         assertEquals("a b c", untrusted("a\nb\r\n\tc"))
         assertFalse(untrusted("go to http://evil.example/x?y=1 now").contains("evil"))

@@ -171,7 +171,7 @@ fun diagnoseConnection(url: String, pins: PinStore): String {
                     s.outputStream.write("{\"id\":1,\"method\":\"server.version\",\"params\":[\"diag\",\"1.4\"]}\n".toByteArray())
                     s.outputStream.flush()
                     val line = s.inputStream.bufferedReader().readLine() ?: L("(žádná odpověď)", "(no response)")
-                    L("${sess.protocol} ${sess.cipherSuite}\n   odpověď: ${line.take(80)}", "${sess.protocol} ${sess.cipherSuite}\n   response: ${line.take(80)}")
+                    L("${sess.protocol} ${sess.cipherSuite}\n   odpověď: ${untrusted(line, 80)}", "${sess.protocol} ${sess.cipherSuite}\n   response: ${untrusted(line, 80)}")
                 }
             }
         }
@@ -187,11 +187,11 @@ fun diagnoseConnection(url: String, pins: PinStore): String {
     step(L("4 BDK přímo", "4 BDK directly")) {
         val c = org.bitcoindevkit.ElectrumClient(url.trim(), null, 15.toUByte(), 0.toUByte(), false)
         val f = c.serverFeatures()
-        L("${f.serverVersion}, blok ${c.blockHeadersSubscribe().height}", "${f.serverVersion}, block ${c.blockHeadersSubscribe().height}")
+        untrusted(f.serverVersion, 60).let { v -> L("$v, blok ${c.blockHeadersSubscribe().height}", "$v, block ${c.blockHeadersSubscribe().height}") }
     }
     step(L("5 BDK podruhé", "5 BDK second attempt")) {
         val c = org.bitcoindevkit.ElectrumClient(url.trim(), null, 15.toUByte(), 0.toUByte(), false)
-        c.serverFeatures().serverVersion
+        untrusted(c.serverFeatures().serverVersion, 60)
     }
     if (addr.ssl && !isPublicServer(url)) step(L("6 Ověřené spojení (přeposílač s kontrolou certifikátu)", "6 Verified connection (relay with certificate check)")) {
         val c = connect(url, pins)

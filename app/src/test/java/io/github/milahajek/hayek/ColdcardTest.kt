@@ -39,4 +39,5 @@ class ColdcardTest {
         assertEquals(Bip174.Kind.TX_BINARY, Bip174.kind(byteArrayOf(2, 0, 0, 0, 0, 1, 1)))
         assertNull(Bip174.txBytes(byteArrayOf(0x70, 0x73, 0x62, 0x74, 0xff.toByte())))
     }
+
 }

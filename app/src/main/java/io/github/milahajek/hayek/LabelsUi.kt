@@ -56,7 +56,7 @@ fun LabelsSection(vm: WalletViewModel, act: androidx.fragment.app.FragmentActivi
         GlassButton(onClick = { act.auth(vm, L("Zálohovat štítky", "Back up labels"), strong = true) { askExport = true } }, Modifier.weight(1f), enabled = !vm.busy) {
             Icon(Icons.Default.Upload, null); Spacer(Modifier.width(6.dp)); Text(L("Zálohovat", "Back up"))
         }
-        GlassButton(onClick = { vm.pickerOpen = true; openLauncher.launch(arrayOf("*/*")) }, Modifier.weight(1f), enabled = !vm.busy) {
+        GlassButton(onClick = { act.auth(vm, L("Načíst štítky", "Import labels"), strong = true) { vm.pickerOpen = true; openLauncher.launch(arrayOf("*/*")) } }, Modifier.weight(1f), enabled = !vm.busy) {
             Icon(Icons.Default.Download, null); Spacer(Modifier.width(6.dp)); Text(L("Načíst", "Import"))
         }
     }

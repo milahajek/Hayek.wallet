@@ -475,7 +475,9 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         labelsImportNeedsPassword = null; offerLabelsImport = false
         val l = Bip329.parse(text)
         require(l.size > 0) { L("V souboru nejsou žádné štítky, které by Hayek Wallet znala.", "The file contains no labels Hayek Wallet understands.") }
-        notesPrefs.edit().apply { l.notes.forEach { (k, v) -> putString(k, v) } }.apply(); notesVersion++
+        // Soubor jen doplňuje, co chybí: existující poznámky a značky (KYC / Bez KYC) nepřepíše. Jinak by cizí
+        // „záloha“ potichu přeznačila mince a příští platba by propojila obě skupiny.
+        notesPrefs.edit().apply { l.notes.forEach { (k, v) -> if (!notesPrefs.contains(k)) putString(k, v) } }.apply(); notesVersion++
         // Kontakty ze souboru nesmí podvrhnout adresu známému jménu („Brácha“ s cizí adresou) ani přejmenovat
         // existující kontakt – takové se přeskočí. Nové kontakty se vypíšou, aby je šlo zkontrolovat.
         val added = mutableListOf<String>(); var skipped = 0
@@ -495,8 +497,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             contacts = merged; prefs.edit().putString("contacts", Contacts.toJson(merged)).apply()
         }
         tagPrefs.edit().apply {
-            l.addresses.forEach { (a, t) -> putString("a:$a", t.key) }
-            l.outputs.forEach { (id, o) -> o.tag?.let { putString("c:$id", it.key) } }
+            l.addresses.forEach { (a, t) -> if (!tagPrefs.contains("a:$a")) putString("a:$a", t.key) }
+            l.outputs.forEach { (id, o) -> o.tag?.let { if (!tagPrefs.contains("c:$id")) putString("c:$id", it.key) } }
         }.apply(); tagsVersion++
         var frozen = 0
         val c = core
@@ -1057,7 +1059,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
                 ?: throw IllegalArgumentException(L("V peněžence máte mince s různými značkami. Vyberte nahoře, ze kterých chcete platit (např. jen Bez KYC).", "Your wallet has coins with different tags. Choose above which ones to pay from (e.g. only No KYC)."))
             coins.filter { !it.frozen && coinTagKey(it) != from }.map { it.id }.toSet()
         } else emptySet()
-        prepared = lock.withLock { withContext(Dispatchers.IO) { c.prepare(to, sats, rate, sendAll, selected, avoid) } }
+        prepared = lock.withLock { withContext(Dispatchers.IO) { c.prepare(to, sats, rate, sendAll, selected, avoid, chainProof.filterValues { !it }.keys.toSet()) } }
     }
 
     /** Volat až po ověření. */
@@ -1441,4 +1443,4 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
  * zakázané vždy, i když je uživatel jinde povolil.
  */
 fun isSecretScreen(s: Screen): Boolean =
-    s == Screen.Dice || s == Screen.Restore || s is Screen.ShowSeed || s is Screen.Verify || s == Screen.Seed || s == Screen.LnSetup
+    s == Screen.Dice || s == Screen.Restore || s is Screen.ShowSeed || s is Screen.Verify || s == Screen.Seed || s == Screen.LnSetup || s == Screen.Export

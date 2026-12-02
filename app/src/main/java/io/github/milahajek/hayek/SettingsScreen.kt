@@ -43,7 +43,7 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             GlassButton(onClick = { vm.testServer(url) }, enabled = !vm.busy, modifier = Modifier.weight(1f)) { Text(L("Vyzkoušet", "Test")) }
-            HayekButton(onClick = { val save = { vm.setServer(url); vm.message = L("Uloženo.", "Saved.") }; if (vm.isOpen) act.auth(vm, L("Změnit server", "Change server"), strong = true) { save() } else save() }, modifier = Modifier.weight(1f)) { Text(L("Uložit", "Save")) }
+            HayekButton(onClick = { val save = { vm.setServer(url); vm.message = if (url.trim().startsWith("tcp://", true)) L("Uloženo.\n\n⚠ Spojení tcp:// není šifrované. V cizí síti (kavárna, hotel) může stejnou adresu nebo jméno mít kdokoli a uvidí adresy peněženky. Mimo domov raději peněženku neotvírejte, nebo použijte ssl://.", "Saved.\n\n⚠ A tcp:// connection isn't encrypted. On a foreign network (café, hotel) anyone can take the same address or name and see the wallet's addresses. Don't open the wallet away from home, or use ssl://.") else L("Uloženo.", "Saved.") }; if (vm.isOpen) act.auth(vm, L("Změnit server", "Change server"), strong = true) { save() } else save() }, modifier = Modifier.weight(1f)) { Text(L("Uložit", "Save")) }
         }
         Spacer(Modifier.height(8.dp))
         if (!isPublicServer(url)) Text(L("Telefon musí být ve stejné síti jako uzel, nebo připojený domů přes VPN (např. WireGuard). Aplikace se sama od sebe nikdy nepřipojí k cizímu serveru.", "The phone must be on the same network as the node, or connected home via VPN (e.g. WireGuard). The app never connects to a foreign server on its own."),
@@ -144,7 +144,8 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
             GlassButton(onClick = { if (exp.isNotBlank()) openUrl(ctx, exp) }, enabled = exp.isNotBlank(), modifier = Modifier.weight(1f)) { Text(L("Otevřít", "Open")) }
             HayekButton(onClick = {
                 if (exp.isNotBlank() && !isWebUrl(exp)) { vm.message = L("Adresa musí začínat http:// nebo https://", "The address must start with http:// or https://"); return@HayekButton }
-                vm.setExplorer(exp); vm.message = if (exp.isBlank()) L("Odkazy na transakce vypnuty.", "Transaction links off.") else L("Uloženo.", "Saved.")
+                val save = { vm.setExplorer(exp); vm.message = if (exp.isBlank()) L("Odkazy na transakce vypnuty.", "Transaction links off.") else L("Uloženo.", "Saved.") }
+                if (vm.isOpen) act.auth(vm, L("Změnit průzkumník", "Change explorer"), strong = true) { save() } else save()
             }, modifier = Modifier.weight(1f)) { Text(L("Uložit", "Save")) }
         }
         Text(L("RaspiBlitz: http://IP:4080, nebo https://IP:4081 (prohlížeč upozorní na vlastní certifikát).", "RaspiBlitz: http://IP:4080, or https://IP:4081 (the browser will warn about the self-signed certificate)."),

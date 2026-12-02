@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -109,6 +110,7 @@ fun HayekButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     val src = remember { MutableInteractionSource() }
+    val dark = isDark()
     val p = pressAnim(src, enabled)
     val shape = RoundedCornerShape(18.dp)
     Row(
@@ -117,7 +119,9 @@ fun HayekButton(
             .pressed3D(p, enabled)
             .shadow(if (!enabled) 0.dp else 10.dp * (1 - p) + 1.dp, shape, ambientColor = HayekOrangeDeep, spotColor = HayekOrangeDeep)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(HayekOrangeLight, HayekOrange, HayekOrangeDeep)))
+            // Vypnuté tlačítko je šedé (ne ztlumeně oranžové): je hned vidět, že ještě nejde stisknout, a text zůstává čitelný.
+            .background(if (enabled) Brush.verticalGradient(listOf(HayekOrangeLight, HayekOrange, HayekOrangeDeep))
+                else SolidColor(if (dark) Color(0xFF343944) else Color(0xFFDDD7CE)))
             .drawWithContent {
                 // Lesk nahoře = vystouplý povrch; při stisku zmizí a dole přibude stín = tlačítko „zapadne“.
                 drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.28f * (1 - p)), 0.5f to Color.Transparent))
@@ -125,14 +129,12 @@ fun HayekButton(
                 drawContent()
             }
             .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.12f))), shape)
-            .alpha(if (enabled) 1f else 0.6f)
             .clickable(src, ripple(color = Color.White), enabled = enabled, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Vypnuté tlačítko v tmavém režimu: tmavý text na ztlumené oranžové nebyl skoro vidět – text je tam bílý.
-        CompositionLocalProvider(LocalContentColor provides if (!enabled && isDark()) Color.White else HayekInk) {
+        CompositionLocalProvider(LocalContentColor provides if (enabled) HayekInk else if (dark) Color(0xFFC3C8D2) else Color(0xFF6F675B)) {
             ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)) { content() }
         }
     }

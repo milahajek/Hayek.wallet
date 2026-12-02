@@ -307,7 +307,7 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
                             val req = parsePaymentQr(raw)
                             to = req?.address ?: raw.filterNot { it.isWhitespace() }.removePrefix("bitcoin:").substringBefore("?")
                             req?.amountSat?.let { amount = it.toString(); all = false }
-                            note = null; vm.prepared = null
+                            note = L("Vloženo ze schránky – porovnejte začátek i konec adresy s tím, co vám příjemce poslal.", "Pasted from the clipboard – compare the start and end of the address with what the recipient sent you."); vm.prepared = null
                         }
                     }) { Icon(Icons.Default.ContentPaste, L("Vložit", "Paste")) }
                 }

@@ -227,6 +227,9 @@ object WatchOnly {
                 val x = toXpub(t); "sh(wpkh($x/0/*))" to "sh(wpkh($x/1/*))"
             }
             t.contains("(") -> {
+                // Kontrolní součet za # se neověřuje: počítá se z přesného textu a různé programy zapisují cestu různě
+                // (84h / 84'), takže by se odmítaly i správné deskriptory. Samotný klíč má vlastní kontrolní součet;
+                // typ skriptu a cestu si uživatel ověří porovnáním první adresy s Coldcardem.
                 val d = t.substringBefore("#")
                 when {
                     d.contains("<0;1>") -> d.replace("<0;1>", "0") to d.replace("<0;1>", "1")
@@ -297,7 +300,7 @@ fun connect(url: String, pins: PinStore): ElectrumClient {
 fun testServer(url: String, pins: PinStore): String {
     val c = connect(url, pins)
     val tip = c.blockHeadersSubscribe().height
-    val ver = c.serverFeatures().serverVersion
+    val ver = untrusted(c.serverFeatures().serverVersion, 60)   // text od serveru: bez odkazů a nových řádků
     val addr = ServerAddr.parse(url)
     val sec = when {
         isPublicServer(url) -> L("Šifrováno, certifikát ověřen certifikační autoritou.\n⚠ Veřejný server vidí vaše adresy, zůstatek a IP adresu.", "Encrypted, certificate verified by a certificate authority.\n⚠ A public server sees your addresses, balance and IP address.")
@@ -553,7 +556,7 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
      * @param selected vybrané mince (txid:vout). Prázdné = automatický výběr (bez zmrazených mincí).
      * @param avoid mince, které automatický výběr nesmí použít (jiná skupina KYC / bez KYC).
      */
-    fun prepare(to: String, amountSat: Long, feeRateSatVb: Long, sendAll: Boolean, selected: Set<String> = emptySet(), avoid: Set<String> = emptySet()): PreparedTx {
+    fun prepare(to: String, amountSat: Long, feeRateSatVb: Long, sendAll: Boolean, selected: Set<String> = emptySet(), avoid: Set<String> = emptySet(), distrusted: Set<String> = emptySet()): PreparedTx {
         // Sledovací peněženka platbu připravit může – podepíše ji hardwarová peněženka (Coldcard).
         val address = try {
             Address(to.filterNot { it.isWhitespace() }, NETWORK)
@@ -566,7 +569,11 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         // Nepotvrzené mince, které nevznikly z naší vlastní platby, automaticky neutrácíme: odesílatel je může
         // ještě zrušit (RBF) a zlý server je může i vymyslet. Ručně vybrat je jde (Mince), s varováním.
         val untrusted = all.filter { !it.confirmed && it.txid !in sent }.map { it.id }.toSet()
-        val autoAvoid = avoid + untrusted
+        // Mince z „potvrzené“ platby v bloku, který neprošel naším ověřením řetězu, se nepoužije vůbec –
+        // ani při ručním výběru. Server si ji nejspíš vymyslel.
+        val fake = all.filter { it.txid in distrusted }.map { it.id }.toSet()
+        require(selected.none { it in fake }) { L("Vybraná mince je z platby v bloku, který neodpovídá skutečnému řetězu bloků. Nejde použít – připojte se k jinému serveru.", "A selected coin comes from a payment in a block that doesn't match the real block chain. It can't be used – connect to another server.") }
+        val autoAvoid = avoid + untrusted + fake
         val available = all.filter { !it.frozen && (selected.isNotEmpty() || it.id !in autoAvoid) }
         val chosen = if (selected.isNotEmpty()) available.filter { it.id in selected } else emptyList()
         require(selected.isEmpty() || chosen.size == selected.size) { L("Některá vybraná mince už není k dispozici nebo je zmrazená.", "A selected coin is no longer available or is frozen.") }
