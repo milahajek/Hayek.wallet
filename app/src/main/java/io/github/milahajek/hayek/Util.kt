@@ -18,17 +18,23 @@ import com.google.zxing.qrcode.QRCodeWriter
 import java.util.Locale
 
 /** Částka v satoshi s oddělovači tisíců podle jazyka (1 234 567 sat / 1,234,567 sat). */
-fun formatSat(sat: Long): String = String.format(if (Lang.english) Locale.US else Locale.forLanguageTag("cs"), "%,d sat", sat)
+fun formatSat(sat: Long): String =
+    String.format(if (Lang.english) Locale.US else Locale.forLanguageTag("cs"), "%,d sat", sat)
 fun formatBtc(sat: Long): String = String.format(Locale.US, "%.8f BTC", sat / 100_000_000.0)
 
 fun qrBitmap(text: String, size: Int = 640): Bitmap {
     val m = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size)
-    val px = IntArray(size * size) { i -> if (m[i % size, i / size]) android.graphics.Color.BLACK else android.graphics.Color.WHITE }
+    val px = IntArray(size * size) { i ->
+        if (m[i % size, i / size]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+    }
     return Bitmap.createBitmap(px, size, size, Bitmap.Config.ARGB_8888)
 }
 
 fun openTx(ctx: Context, vm: WalletViewModel, link: String?) {
-    if (link == null) vm.message = L("Odkazy na transakce jsou vypnuté. Adresu Mempoolu nastavíte v ⚙ Nastavení.", "Transaction links are off. Set the Mempool address in ⚙ Settings.")
+    if (link == null) vm.message = L(
+        "Odkazy na transakce jsou vypnuté. Adresu Mempoolu nastavíte v ⚙ Nastavení.",
+        "Transaction links are off. Set the Mempool address in ⚙ Settings."
+    )
     else openUrl(ctx, link)
 }
 
@@ -49,7 +55,9 @@ fun isWebUrl(url: String): Boolean = runCatching { Uri.parse(url.trim()) }.getOr
 fun copy(ctx: Context, text: String, sensitive: Boolean = false) {
     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     val clip = ClipData.newPlainText("Hayek Wallet", text)
-    if (sensitive) clip.description.extras = android.os.PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+    if (sensitive) clip.description.extras = android.os.PersistableBundle().apply {
+        putBoolean("android.content.extra.IS_SENSITIVE", true)
+    }
     cm.setPrimaryClip(clip)
     // Krátké zavibrování jako potvrzení (bez oprávnění, přes okno aplikace).
     (ctx as? android.app.Activity ?: (ctx as? android.content.ContextWrapper)?.baseContext as? android.app.Activity)
@@ -81,4 +89,7 @@ fun untrusted(text: String?, max: Int = 160): String {
 
 /** Hláška serveru uvozená varováním, aby ji nešlo splést s textem aplikace. */
 fun serverSays(text: String?): String =
-    L("Hlášení serveru (není od aplikace – nikdy podle něj nikam nezadávejte svá slova): ", "Message from the server (not from the app – never enter your words anywhere because of it): ") + "„" + untrusted(text) + "“"
+    L(
+        "Hlášení serveru (není od aplikace – nikdy podle něj nikam nezadávejte svá slova): ",
+        "Message from the server (not from the app – never enter your words anywhere because of it): "
+    ) + "„" + untrusted(text) + "“"
