@@ -36,7 +36,10 @@ object NetFmt {
 
     /** Doba: „9 min 41 s“, „2 h 10 min“, „5 d 3 h“. */
     fun dur(sec: Long, short: Boolean = false): String {
-        val d = sec / 86_400; val h = sec % 86_400 / 3600; val m = sec % 3600 / 60; val s = sec % 60
+        val d = sec / 86_400
+        val h = sec % 86_400 / 3600
+        val m = sec % 3600 / 60
+        val s = sec % 60
         return when {
             d > 0 -> "$d d" + if (h > 0) " $h h" else ""
             h > 0 -> "$h h" + if (m > 0) " $m min" else ""
@@ -59,7 +62,8 @@ object NetFmt {
 
     /** Přibližné datum: „květen 2028“ / „May 2028“. */
     fun monthYear(epochMs: Long): String = SimpleDateFormat("LLLL yyyy", loc).format(Date(epochMs))
-    fun date(epochMs: Long): String = SimpleDateFormat(if (Lang.english) "d MMM yyyy" else "d. M. yyyy", loc).format(Date(epochMs))
+    fun date(epochMs: Long): String =
+        SimpleDateFormat(if (Lang.english) "d MMM yyyy" else "d. M. yyyy", loc).format(Date(epochMs))
 }
 
 private val Green = Color(0xFF2E9E5B)
@@ -70,10 +74,22 @@ fun NetworkScreen(vm: WalletViewModel) {
     val public = isPublicServer(vm.serverUrl)
     // Živé hodiny pro „před X min“ a automatická obnova každou minutu, dokud je obrazovka otevřená.
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) { while (true) { delay(1_000); now = System.currentTimeMillis() } }
-    LaunchedEffect(Unit) { while (true) { delay(60_000); vm.refreshNetwork() } }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1_000)
+            now = System.currentTimeMillis()
+        }
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000)
+            vm.refreshNetwork()
+        }
+    }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 8.dp)) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 8.dp)
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(L("Stav sítě", "Network status"), fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -87,9 +103,16 @@ fun NetworkScreen(vm: WalletViewModel) {
                 )
             }
             if (vm.netLoading) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp, color = HayekOrange)
-            else IconButton(onClick = { vm.refreshNetwork() }) { Icon(Icons.Default.Refresh, L("Obnovit", "Refresh"), tint = HayekOrange) }
+            else IconButton(onClick = { vm.refreshNetwork() }) {
+                Icon(Icons.Default.Refresh, L("Obnovit", "Refresh"), tint = HayekOrange)
+            }
         }
-        vm.netError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.padding(vertical = 4.dp)) }
+        vm.netError?.let {
+            Text(
+                it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+        }
         if (s == null) return@Column
         Spacer(Modifier.height(8.dp))
 
@@ -103,9 +126,12 @@ fun NetworkScreen(vm: WalletViewModel) {
         FeesCard(s)
 
         Text(
-            L("Všechno na této stránce pochází z ${if (public) "veřejného serveru" else "vašeho uzlu"} a jsou to veřejné údaje o síti. Aplikace kvůli nim nikam jinam nechodí a nic o vaší peněžence neprozrazuje.",
-                "Everything on this page comes from ${if (public) "the public server" else "your node"} and is public network data. The app contacts nothing else for it and reveals nothing about your wallet."),
-            fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp)
+            L(
+                "Všechno na této stránce pochází z ${if (public) "veřejného serveru" else "vašeho uzlu"} a jsou to veřejné údaje o síti. Aplikace kvůli nim nikam jinam nechodí a nic o vaší peněžence neprozrazuje.",
+                "Everything on this page comes from ${if (public) "the public server" else "your node"} and is public network data. The app contacts nothing else for it and reveals nothing about your wallet."
+            ),
+            fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(vertical = 12.dp)
         )
     }
 }
@@ -114,7 +140,10 @@ fun NetworkScreen(vm: WalletViewModel) {
 private fun StatCard(title: String, accent: Color = HayekOrange, content: @Composable ColumnScope.() -> Unit) {
     GlassCard(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
         Column(Modifier.padding(16.dp)) {
-            Text(title.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = accent, letterSpacing = 1.sp)
+            Text(
+                title.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = accent,
+                letterSpacing = 1.sp
+            )
             Spacer(Modifier.height(6.dp))
             content()
         }
@@ -124,7 +153,10 @@ private fun StatCard(title: String, accent: Color = HayekOrange, content: @Compo
 @Composable
 private fun InfoRow(label: String, value: String, valueColor: Color = MaterialTheme.colorScheme.onSurface) {
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-        Text(label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Text(
+            label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
         Text(value, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = valueColor)
     }
 }
@@ -133,7 +165,10 @@ private fun InfoRow(label: String, value: String, valueColor: Color = MaterialTh
 private fun Big(value: String, unit: String = "", color: Color = MaterialTheme.colorScheme.onSurface) {
     Row(verticalAlignment = Alignment.Bottom) {
         Text(value, fontSize = 30.sp, fontWeight = FontWeight.Bold, color = color)
-        if (unit.isNotEmpty()) Text(" $unit", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 5.dp))
+        if (unit.isNotEmpty()) Text(
+            " $unit", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 5.dp)
+        )
     }
 }
 
@@ -141,10 +176,18 @@ private fun Big(value: String, unit: String = "", color: Color = MaterialTheme.c
 private fun Progress(fraction: Float, color: Color, label: String? = null) {
     val f by animateFloatAsState(fraction.coerceIn(0f, 1f), label = "progress")
     Column(Modifier.padding(vertical = 6.dp)) {
-        Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(color.copy(alpha = 0.15f))) {
+        Box(
+            Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp))
+                .background(color.copy(alpha = 0.15f))
+        ) {
             Box(Modifier.fillMaxHeight().fillMaxWidth(f).clip(RoundedCornerShape(5.dp)).background(color))
         }
-        label?.let { Text(it, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 3.dp)) }
+        label?.let {
+            Text(
+                it, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 3.dp)
+            )
+        }
     }
 }
 
@@ -154,9 +197,15 @@ private fun ConnectionCard(vm: WalletViewModel, s: NetworkStats, public: Boolean
     val color = if (public) HayekOrange else Green
     StatCard(L("Připojení", "Connection"), color) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(12.dp).clip(CircleShape).background(if (vm.connected == false) MaterialTheme.colorScheme.error else color))
+            Box(
+                Modifier.size(12.dp).clip(CircleShape)
+                    .background(if (vm.connected == false) MaterialTheme.colorScheme.error else color)
+            )
             Spacer(Modifier.width(8.dp))
-            Text(if (public) L("Veřejný server", "Public server") else L("Váš vlastní uzel", "Your own node"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(
+                if (public) L("Veřejný server", "Public server") else L("Váš vlastní uzel", "Your own node"),
+                fontSize = 18.sp, fontWeight = FontWeight.Bold
+            )
         }
         Spacer(Modifier.height(6.dp))
         InfoRow(L("Software", "Software"), s.serverVersion)
@@ -166,10 +215,25 @@ private fun ConnectionCard(vm: WalletViewModel, s: NetworkStats, public: Boolean
             public -> L("TLS · ověřeno autoritou", "TLS · verified by CA")
             else -> L("TLS · otisk certifikátu ověřen", "TLS · certificate pinned")
         }, if (addr?.ssl == true) Green else MaterialTheme.colorScheme.error)
-        InfoRow(L("Odezva", "Latency"), "${s.latencyMs} ms", when { s.latencyMs < 150 -> Green; s.latencyMs < 600 -> HayekOrange; else -> MaterialTheme.colorScheme.error })
-        s.pruning?.let { InfoRow(L("Prořezaný uzel", "Pruned node"), L("drží posledních ${NetFmt.num(it)} bloků", "keeps last ${NetFmt.num(it)} blocks")) }
+        InfoRow(
+            L("Odezva", "Latency"), "${s.latencyMs} ms",
+            when {
+                s.latencyMs < 150 -> Green
+                s.latencyMs < 600 -> HayekOrange
+                else -> MaterialTheme.colorScheme.error
+            }
+        )
+        s.pruning?.let {
+            InfoRow(
+                L("Prořezaný uzel", "Pruned node"),
+                L("drží posledních ${NetFmt.num(it)} bloků", "keeps last ${NetFmt.num(it)} blocks")
+            )
+        }
         if (public) Text(
-            L("Veřejný server vidí adresy vaší peněženky, zůstatek a IP adresu. Pro plné soukromí si připojte vlastní uzel.", "A public server sees your wallet's addresses, balance and IP address. Connect your own node for full privacy."),
+            L(
+                "Veřejný server vidí adresy vaší peněženky, zůstatek a IP adresu. Pro plné soukromí si připojte vlastní uzel.",
+                "A public server sees your wallet's addresses, balance and IP address. Connect your own node for full privacy."
+            ),
             fontSize = 12.sp, color = HayekOrange, modifier = Modifier.padding(top = 6.dp)
         )
     }
@@ -181,30 +245,55 @@ private fun BlocksCard(s: NetworkStats, now: Long) {
     val avg = (s.tipTime - s.dayAgoTime) / 144.0
     StatCard(L("Bloky", "Blocks")) {
         Big(NetFmt.num(s.tipHeight))
-        Text(L("Poslední blok ", "Latest block ") + NetFmt.ago(since), fontSize = 13.sp,
-            color = if (since > 3600) HayekOrange else MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            L("Poslední blok ", "Latest block ") + NetFmt.ago(since), fontSize = 13.sp,
+            color = if (since > 3600) HayekOrange else MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Spacer(Modifier.height(10.dp))
         // Mezery mezi posledními bloky jako sloupce; poslední sloupec „teď“ roste v reálném čase.
         val gaps = s.recentTimes.zipWithNext { a, b -> (a - b).coerceAtLeast(0) }.reversed() + since
         val labels = (s.recentTimes.size - 1 downTo 1).map { "${s.tipHeight - it + 1}".takeLast(3) } + L("teď", "now")
         val max = maxOf(1200L, gaps.maxOrNull() ?: 0)
-        Row(Modifier.fillMaxWidth().height(86.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+        Row(
+            Modifier.fillMaxWidth().height(86.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.Bottom
+        ) {
             gaps.forEachIndexed { i, g ->
                 val live = i == gaps.lastIndex
-                val c = when { live -> HayekOrange.copy(alpha = 0.45f); g <= 900 -> Green; g <= 1800 -> HayekOrange; else -> MaterialTheme.colorScheme.error }
+                val c = when {
+                    live -> HayekOrange.copy(alpha = 0.45f)
+                    g <= 900 -> Green
+                    g <= 1800 -> HayekOrange
+                    else -> MaterialTheme.colorScheme.error
+                }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("${(g / 60.0).roundToLong()}′", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "${(g / 60.0).roundToLong()}′", fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     val h by animateFloatAsState((g.toFloat() / max).coerceIn(0.04f, 1f), label = "bar")
-                    Box(Modifier.fillMaxWidth().fillMaxHeight(h * 0.78f).clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)).background(c))
+                    Box(
+                        Modifier.fillMaxWidth().fillMaxHeight(h * 0.78f)
+                            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)).background(c)
+                    )
                 }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            labels.forEach { Text(it, fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+            labels.forEach {
+                Text(
+                    it, fontSize = 10.sp, fontFamily = FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+            }
         }
         Spacer(Modifier.height(8.dp))
         InfoRow(L("Průměrná doba bloku (24 h)", "Average block time (24 h)"), NetFmt.dur(avg.roundToLong()))
-        InfoRow(L("Posledních 144 bloků trvalo", "The last 144 blocks took"), NetFmt.dur(s.tipTime - s.dayAgoTime, short = true) + L(" (cíl 24 h)", " (target 24 h)"))
+        InfoRow(
+            L("Posledních 144 bloků trvalo", "The last 144 blocks took"),
+            NetFmt.dur(s.tipTime - s.dayAgoTime, short = true) + L(" (cíl 24 h)", " (target 24 h)")
+        )
     }
 }
 
@@ -213,12 +302,21 @@ private fun MiningCard(s: NetworkStats) {
     val diff = ChainMath.difficulty(s.bits)
     val avg = (s.tipTime - s.dayAgoTime) / 144.0
     StatCard(L("Těžba", "Mining")) {
-        Text(L("Výkon sítě (odhad za 24 h)", "Network hashrate (24 h estimate)"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            L("Výkon sítě (odhad za 24 h)", "Network hashrate (24 h estimate)"),
+            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Big(NetFmt.hashrate(ChainMath.hashrate(diff, avg)))
         InfoRow(L("Obtížnost", "Difficulty"), NetFmt.difficulty(diff))
         InfoRow(L("Odměna za blok", "Block subsidy"), NetFmt.btc(ChainMath.subsidy(s.tipHeight), 3))
-        Text(L("Výkon se odhaduje z obtížnosti a skutečných časů bloků – žádný server ho přímo nezná.", "Hashrate is estimated from difficulty and actual block times – no server knows it directly."),
-            fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+        Text(
+            L(
+                "Výkon se odhaduje z obtížnosti a skutečných časů bloků – žádný server ho přímo nezná.",
+                "Hashrate is estimated from difficulty and actual block times – no server knows it directly."
+            ),
+            fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp)
+        )
     }
 }
 
@@ -229,14 +327,33 @@ private fun RetargetCard(s: NetworkStats, now: Long) {
         Row(verticalAlignment = Alignment.Bottom) {
             r.change?.let { Big(NetFmt.signedPct(it), color = if (it >= 0) HayekOrange else Green) } ?: Big("—")
             Spacer(Modifier.width(8.dp))
-            Text(L("odhad", "estimate"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
+            Text(
+                L("odhad", "estimate"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 6.dp)
+            )
         }
-        Progress(r.blocksDone.toFloat() / ChainMath.RETARGET, HayekOrange,
-            L("${NetFmt.num(r.blocksDone)} z 2 016 bloků · zbývá ${NetFmt.num(r.blocksLeft)}", "${NetFmt.num(r.blocksDone)} of 2,016 blocks · ${NetFmt.num(r.blocksLeft)} left"))
-        InfoRow(L("Přepočet přibližně", "Expected around"), NetFmt.date(now + r.etaSec * 1000) + L(" (za ", " (in ") + NetFmt.dur(r.etaSec, short = true) + ")")
-        r.avgSec?.let { InfoRow(L("Průměrný blok v tomto období", "Average block this period"), NetFmt.dur(it.roundToLong())) }
-        Text(L("Každých 2 016 bloků síť upraví obtížnost tak, aby blok vznikal v průměru za 10 minut.", "Every 2,016 blocks the network adjusts difficulty so a block comes every 10 minutes on average."),
-            fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+        Progress(
+            r.blocksDone.toFloat() / ChainMath.RETARGET, HayekOrange,
+            L(
+                "${NetFmt.num(r.blocksDone)} z 2 016 bloků · zbývá ${NetFmt.num(r.blocksLeft)}",
+                "${NetFmt.num(r.blocksDone)} of 2,016 blocks · ${NetFmt.num(r.blocksLeft)} left"
+            )
+        )
+        InfoRow(
+            L("Přepočet přibližně", "Expected around"),
+            NetFmt.date(now + r.etaSec * 1000) + L(" (za ", " (in ") + NetFmt.dur(r.etaSec, short = true) + ")"
+        )
+        r.avgSec?.let {
+            InfoRow(L("Průměrný blok v tomto období", "Average block this period"), NetFmt.dur(it.roundToLong()))
+        }
+        Text(
+            L(
+                "Každých 2 016 bloků síť upraví obtížnost tak, aby blok vznikal v průměru za 10 minut.",
+                "Every 2,016 blocks the network adjusts difficulty so a block comes every 10 minutes on average."
+            ),
+            fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp)
+        )
     }
 }
 
@@ -245,8 +362,17 @@ private fun HalvingCard(s: NetworkStats, now: Long) {
     val h = ChainMath.halving(s.tipHeight)
     StatCard(L("Halving", "Halving")) {
         Big(NetFmt.num(h.blocksLeft), L("bloků", "blocks"))
-        Progress(h.progress, HayekOrange, L("blok ${NetFmt.num(h.nextHeight)} · přibližně ${NetFmt.monthYear(now + h.etaSec * 1000)}", "block ${NetFmt.num(h.nextHeight)} · around ${NetFmt.monthYear(now + h.etaSec * 1000)}"))
-        InfoRow(L("Odměna teď → potom", "Subsidy now → after"), NetFmt.btc(h.subsidyNow, 4) + " → " + NetFmt.btc(h.subsidyNext, 5))
+        Progress(
+            h.progress, HayekOrange,
+            L(
+                "blok ${NetFmt.num(h.nextHeight)} · přibližně ${NetFmt.monthYear(now + h.etaSec * 1000)}",
+                "block ${NetFmt.num(h.nextHeight)} · around ${NetFmt.monthYear(now + h.etaSec * 1000)}"
+            )
+        )
+        InfoRow(
+            L("Odměna teď → potom", "Subsidy now → after"),
+            NetFmt.btc(h.subsidyNow, 4) + " → " + NetFmt.btc(h.subsidyNext, 5)
+        )
     }
 }
 
@@ -256,10 +382,19 @@ private fun SupplyCard(s: NetworkStats) {
     val frac = mined.toDouble() / ChainMath.MAX_SUPPLY_SAT
     StatCard(L("Vytěženo", "Mined so far")) {
         Big(NetFmt.dec(mined / 1e8, 0), "BTC")
-        Progress(frac.toFloat(), HayekOrange, NetFmt.dec(frac * 100, 3) + L(" % z 21 000 000 BTC", "% of 21,000,000 BTC"))
+        Progress(
+            frac.toFloat(), HayekOrange,
+            NetFmt.dec(frac * 100, 3) + L(" % z 21 000 000 BTC", "% of 21,000,000 BTC")
+        )
         InfoRow(L("Zbývá vytěžit", "Left to mine"), NetFmt.dec((ChainMath.MAX_SUPPLY_SAT - mined) / 1e8, 0) + " BTC")
-        Text(L("Spočítáno přesně z výšky bloku. Část mincí je navždy ztracená, skutečně dostupných je méně.", "Calculated exactly from block height. Some coins are lost forever, so fewer are actually available."),
-            fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+        Text(
+            L(
+                "Spočítáno přesně z výšky bloku. Část mincí je navždy ztracená, skutečně dostupných je méně.",
+                "Calculated exactly from block height. Some coins are lost forever, so fewer are actually available."
+            ),
+            fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp)
+        )
     }
 }
 
@@ -267,21 +402,43 @@ private fun SupplyCard(s: NetworkStats) {
 private fun FeesCard(s: NetworkStats) {
     StatCard(L("Poplatky", "Fees")) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(Triple(L("Rychle", "Fast"), "~20 min", s.fastFee), Triple(L("Běžně", "Normal"), L("~1 h", "~1 h"), s.normalFee), Triple(L("Pomalu", "Slow"), L("~1 den", "~1 day"), s.slowFee))
+            listOf(
+                Triple(L("Rychle", "Fast"), "~20 min", s.fastFee),
+                Triple(L("Běžně", "Normal"), L("~1 h", "~1 h"), s.normalFee),
+                Triple(L("Pomalu", "Slow"), L("~1 den", "~1 day"), s.slowFee)
+            )
                 .forEachIndexed { i, (name, eta, rate) ->
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(HayekOrange.copy(alpha = if (i == 0) 0.16f else 0.07f)).padding(vertical = 10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("$rate", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = if (i == 0) HayekOrange else MaterialTheme.colorScheme.onSurface)
+                    Column(
+                        Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                            .background(HayekOrange.copy(alpha = if (i == 0) 0.16f else 0.07f))
+                            .padding(vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            "$rate", fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                            color = if (i == 0) HayekOrange else MaterialTheme.colorScheme.onSurface
+                        )
                         Text("sat/vB", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("$name · $eta", fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
-                        Text("≈ " + formatSat(rate * ChainMath.TYPICAL_TX_VB), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "≈ " + formatSat(rate * ChainMath.TYPICAL_TX_VB), fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
         }
         Spacer(Modifier.height(6.dp))
-        InfoRow(L("Nejnižší poplatek, který uzel přijme", "Lowest fee the node accepts"), NetFmt.dec(s.relayFee, if (s.relayFee < 1) 2 else 1) + " sat/vB")
-        Text(L("Částka „≈“ je cena běžné platby (1 vstup, 2 výstupy, 141 vB).", "The „≈“ amount is the cost of a typical payment (1 input, 2 outputs, 141 vB)."),
-            fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        InfoRow(
+            L("Nejnižší poplatek, který uzel přijme", "Lowest fee the node accepts"),
+            NetFmt.dec(s.relayFee, if (s.relayFee < 1) 2 else 1) + " sat/vB"
+        )
+        Text(
+            L(
+                "Částka „≈“ je cena běžné platby (1 vstup, 2 výstupy, 141 vB).",
+                "The „≈“ amount is the cost of a typical payment (1 input, 2 outputs, 141 vB)."
+            ),
+            fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -291,15 +448,24 @@ private fun MyMiningCard(vm: WalletViewModel, s: NetworkStats) {
     val hosts = vm.minerHosts
     StatCard(L("Moje těžba", "My mining")) {
         if (hosts.isEmpty()) {
-            Text(L("Máte doma těžaře (Bitaxe, NerdAxe, NerdQAxe, Avalon)? Přidejte je v Nastavení → Těžaři a uvidíte tady jejich výkon a šanci na blok.",
-                "Mining at home (Bitaxe, NerdAxe, NerdQAxe, Avalon)? Add your miners in Settings → Miners to see their hashrate and your odds of a block."),
-                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick = { vm.screen = Screen.Settings }) { Text(L("Přidat těžaře ›", "Add miners ›")) }
+            Text(
+                L(
+                    "Máte doma těžaře (Bitaxe, NerdAxe, NerdQAxe, Avalon)? Přidejte je v Nastavení → Těžaři a uvidíte tady jejich výkon a šanci na blok.",
+                    "Mining at home (Bitaxe, NerdAxe, NerdQAxe, Avalon)? Add your miners in Settings → Miners to see their hashrate and your odds of a block."
+                ),
+                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            TextButton(onClick = { vm.screen = Screen.Settings }) {
+                Text(L("Přidat těžaře ›", "Add miners ›"))
+            }
             return@StatCard
         }
         val list = vm.miners
         if (list == null) {
-            Text(if (vm.minersLoading) L("Ptám se těžařů…", "Asking your miners…") else "—", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                if (vm.minersLoading) L("Ptám se těžařů…", "Asking your miners…") else "—",
+                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             return@StatCard
         }
         val on = list.filter { it.online }
@@ -308,52 +474,95 @@ private fun MyMiningCard(vm: WalletViewModel, s: NetworkStats) {
         Row(verticalAlignment = Alignment.Bottom) {
             Big(MinerMath.rate(total))
             Spacer(Modifier.width(8.dp))
-            Text(L("${on.size} z ${list.size} těží", "${on.size} of ${list.size} mining"), fontSize = 12.sp,
-                color = if (on.size == list.size) Green else HayekOrange, modifier = Modifier.padding(bottom = 6.dp))
+            Text(
+                L("${on.size} z ${list.size} těží", "${on.size} of ${list.size} mining"), fontSize = 12.sp,
+                color = if (on.size == list.size) Green else HayekOrange, modifier = Modifier.padding(bottom = 6.dp)
+            )
         }
         on.sumOf { it.powerW ?: 0.0 }.takeIf { it > 0 }?.let { w ->
-            InfoRow(L("Příkon celkem", "Total power"), NetFmt.dec(w, 0) + " W" + if (total > 0) " · " + NetFmt.dec(w / (total / 1000), 1) + " J/TH" else "")
+            InfoRow(
+                L("Příkon celkem", "Total power"),
+                NetFmt.dec(w, 0) + " W" +
+                    if (total > 0) " · " + NetFmt.dec(w / (total / 1000), 1) + " J/TH" else ""
+            )
         }
         // Jednotliví těžaři.
         Spacer(Modifier.height(6.dp))
         list.forEach { m ->
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(if (m.online && m.hashrateGh > 0) Green else if (m.online) HayekOrange else MaterialTheme.colorScheme.error))
+                Box(
+                    Modifier.size(8.dp).clip(CircleShape).background(
+                        if (m.online && m.hashrateGh > 0) Green
+                        else if (m.online) HayekOrange
+                        else MaterialTheme.colorScheme.error
+                    )
+                )
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
                     Text(m.name.ifBlank { m.host }, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                     Text(
                         if (!m.online) L("nedostupný", "unreachable")
-                        else listOfNotNull(m.model.takeIf { it.isNotBlank() }, m.tempC?.let { NetFmt.dec(it, 0) + " °C" }, m.powerW?.let { NetFmt.dec(it, 0) + " W" }).joinToString(" · "),
+                        else listOfNotNull(
+                            m.model.takeIf { it.isNotBlank() },
+                            m.tempC?.let { NetFmt.dec(it, 0) + " °C" },
+                            m.powerW?.let { NetFmt.dec(it, 0) + " W" }
+                        ).joinToString(" · "),
                         fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1
                     )
                 }
-                Text(if (m.online) MinerMath.rate(m.hashrateGh) else "—", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    if (m.online) MinerMath.rate(m.hashrateGh) else "—",
+                    fontSize = 13.sp, fontWeight = FontWeight.Bold
+                )
             }
         }
         if (total > 0 && diff > 0) {
             val perDay = MinerMath.blocksPerDay(total, diff)
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            Text(L("Šance najít blok", "Odds of finding a block"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                L("Šance najít blok", "Odds of finding a block"), fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             InfoRow(L("Za den", "Per day"), "1 : " + NetFmt.num((1 / perDay).roundToLong()))
             InfoRow(L("Za rok", "Per year"), NetFmt.dec(MinerMath.chance(perDay, 365.0) * 100, 3) + L(" %", "%"))
-            InfoRow(L("Průměrně jednou za", "On average once every"), (1 / perDay / 365).let { y -> if (y >= 10) NetFmt.num(y.roundToLong()) else NetFmt.dec(y, 1) } + L(" let", " years"))
-            Text(L("Pokud blok najdete, celá odměna (${NetFmt.btc(ChainMath.subsidy(s.tipHeight), 3)} + poplatky) je vaše.",
-                "If you find a block, the whole reward (${NetFmt.btc(ChainMath.subsidy(s.tipHeight), 3)} + fees) is yours."),
-                fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            InfoRow(
+                L("Průměrně jednou za", "On average once every"),
+                (1 / perDay / 365).let { y -> if (y >= 10) NetFmt.num(y.roundToLong()) else NetFmt.dec(y, 1) } +
+                    L(" let", " years")
+            )
+            Text(
+                L(
+                    "Pokud blok najdete, celá odměna (${NetFmt.btc(ChainMath.subsidy(s.tipHeight), 3)} + poplatky) je vaše.",
+                    "If you find a block, the whole reward (${NetFmt.btc(ChainMath.subsidy(s.tipHeight), 3)} + fees) is yours."
+                ),
+                fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         val best = list.maxOfOrNull { it.bestDiff } ?: 0.0
         if (best > 0 && diff > 0) {
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            Text(L("Nejlepší podíl", "Best share"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                L("Nejlepší podíl", "Best share"), fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Big(MinerMath.diff(best))
             val frac = (best / diff)
-            Progress(kotlin.math.sqrt(frac.coerceIn(0.0, 1.0)).toFloat(), HayekOrange,
-                L("Na blok je potřeba ${MinerMath.diff(diff)} · máte ${fracText(frac)} cesty", "A block needs ${MinerMath.diff(diff)} · you are ${fracText(frac)} of the way"))
+            Progress(
+                kotlin.math.sqrt(frac.coerceIn(0.0, 1.0)).toFloat(), HayekOrange,
+                L(
+                    "Na blok je potřeba ${MinerMath.diff(diff)} · máte ${fracText(frac)} cesty",
+                    "A block needs ${MinerMath.diff(diff)} · you are ${fracText(frac)} of the way"
+                )
+            )
         }
-        Text(L("Údaje čte Hayek přímo z těžařů v domácí síti. Nic jim neposílá a nic nemění.",
-            "Hayek reads this directly from the miners on your home network. It never sends them anything or changes anything."),
-            fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+        Text(
+            L(
+                "Údaje čte Hayek přímo z těžařů v domácí síti. Nic jim neposílá a nic nemění.",
+                "Hayek reads this directly from the miners on your home network. It never sends them anything or changes anything."
+            ),
+            fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 6.dp)
+        )
     }
 }
 
