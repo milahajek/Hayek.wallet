@@ -38,7 +38,9 @@ fun FeePicker(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(L("Poplatek", "Fee"), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Text(
-                if (estimates != null) L("odhad serveru", "server estimate") else if (loading) L("zjišťuji…", "asking…") else L("odhad není k dispozici", "estimate not available"),
+                if (estimates != null) L("odhad serveru", "server estimate")
+                else if (loading) L("zjišťuji…", "asking…")
+                else L("odhad není k dispozici", "estimate not available"),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -54,8 +56,11 @@ fun FeePicker(
             }
         }
         Spacer(Modifier.height(6.dp))
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onChoice(FeeChoice.CUSTOM) }.padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onChoice(FeeChoice.CUSTOM) }
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             RadioButton(selected = choice == FeeChoice.CUSTOM, onClick = { onChoice(FeeChoice.CUSTOM) })
             Text(L("Vlastní poplatek", "Custom fee"), fontSize = 14.sp)
         }
@@ -70,15 +75,28 @@ fun FeePicker(
                         when {
                             v == null -> L("Zadejte celé číslo (1–500).", "Enter a whole number (1–500).")
                             v < minRate -> L("Musí být aspoň $minRate sat/vB.", "Must be at least $minRate sat/vB.")
-                            else -> L("Běžná platba ≈ ${formatSat(v * TYPICAL_TX_VBYTES)}", "Typical payment ≈ ${formatSat(v * TYPICAL_TX_VBYTES)}") +
-                                (estimates?.let { e -> " · " + when { v >= e.fast -> L("rychlé potvrzení", "fast confirmation"); v >= e.normal -> L("asi do hodiny", "within about an hour"); v >= e.slow -> L("do dne", "within a day"); else -> L("může trvat i dny", "may take days") } } ?: "")
+                            else -> L(
+                                "Běžná platba ≈ ${formatSat(v * TYPICAL_TX_VBYTES)}",
+                                "Typical payment ≈ ${formatSat(v * TYPICAL_TX_VBYTES)}"
+                            ) +
+                                (estimates?.let { e ->
+                                    " · " + when {
+                                        v >= e.fast -> L("rychlé potvrzení", "fast confirmation")
+                                        v >= e.normal -> L("asi do hodiny", "within about an hour")
+                                        v >= e.slow -> L("do dne", "within a day")
+                                        else -> L("může trvat i dny", "may take days")
+                                    }
+                                } ?: "")
                         }
                     )
                 }
             )
         } else {
             Text(
-                L("sat/vB = satoshi za virtuální bajt velikosti transakce. Běžná platba má asi $TYPICAL_TX_VBYTES vB; přesný poplatek uvidíte v souhrnu před odesláním.", "sat/vB = satoshi per virtual byte of transaction size. A typical payment is about $TYPICAL_TX_VBYTES vB; you'll see the exact fee in the summary before sending."),
+                L(
+                    "sat/vB = satoshi za virtuální bajt velikosti transakce. Běžná platba má asi $TYPICAL_TX_VBYTES vB; přesný poplatek uvidíte v souhrnu před odesláním.",
+                    "sat/vB = satoshi per virtual byte of transaction size. A typical payment is about $TYPICAL_TX_VBYTES vB; you'll see the exact fee in the summary before sending."
+                ),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -86,22 +104,37 @@ fun FeePicker(
 }
 
 @Composable
-private fun FeeOption(title: String, eta: String, rate: Long?, selected: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val border = if (selected) BorderStroke(2.dp, HayekOrange) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+private fun FeeOption(
+    title: String, eta: String, rate: Long?, selected: Boolean, enabled: Boolean, modifier: Modifier,
+    onClick: () -> Unit
+) {
+    val border = if (selected) BorderStroke(2.dp, HayekOrange)
+    else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     val alpha = if (enabled) 1f else 0.4f
     Surface(
         modifier = modifier.clip(RoundedCornerShape(14.dp)).clickable(enabled = enabled, onClick = onClick),
         shape = RoundedCornerShape(14.dp), border = border,
         color = if (selected) HayekOrange.copy(alpha = 0.12f) else Color.Transparent,
     ) {
-        Column(Modifier.padding(vertical = 10.dp, horizontal = 6.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha))
+        Column(
+            Modifier.padding(vertical = 10.dp, horizontal = 6.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha)
+            )
             Text(eta, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha))
             Spacer(Modifier.height(4.dp))
-            Text(rate?.let { "$it sat/vB" } ?: "–", fontWeight = FontWeight.Bold, fontSize = 15.sp,
-                color = (if (selected) HayekOrange else MaterialTheme.colorScheme.onSurface).copy(alpha = alpha), textAlign = TextAlign.Center)
-            Text(rate?.let { "≈ ${formatSat(it * TYPICAL_TX_VBYTES)}" } ?: "", fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha))
+            Text(
+                rate?.let { "$it sat/vB" } ?: "–", fontWeight = FontWeight.Bold, fontSize = 15.sp,
+                color = (if (selected) HayekOrange else MaterialTheme.colorScheme.onSurface).copy(alpha = alpha),
+                textAlign = TextAlign.Center
+            )
+            Text(
+                rate?.let { "≈ ${formatSat(it * TYPICAL_TX_VBYTES)}" } ?: "", fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha)
+            )
         }
     }
 }
