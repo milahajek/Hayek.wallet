@@ -54,7 +54,8 @@ object HeaderMath {
     /** Obtížnost dalšího období z prvního a posledního bloku období právě skončeného (pravidlo sítě Bitcoin). */
     fun nextTarget(firstTime: Long, lastTime: Long, lastBits: Long, maxTarget: BigInteger = MAX_TARGET): BigInteger {
         val actual = (lastTime - firstTime).coerceIn(TIMESPAN / 4, TIMESPAN * 4)
-        val t = bitsToTarget(lastBits).multiply(BigInteger.valueOf(actual)).divide(BigInteger.valueOf(TIMESPAN)).min(maxTarget)
+        val t = bitsToTarget(lastBits).multiply(BigInteger.valueOf(actual)).divide(BigInteger.valueOf(TIMESPAN))
+            .min(maxTarget)
         return bitsToTarget(targetToBits(t))
     }
 
@@ -72,12 +73,17 @@ class ChainMismatch(msg: String) : Exception(msg)
  * Ověřený řetěz hlaviček. [fetch] (začátek, počet) vrací surové hlavičky ze serveru – nic z toho se nebere na slovo.
  * Hlavičky za posledním kontrolním bodem se ukládají do souboru, aby se příště stahovaly jen nové.
  */
-class HeaderChain(private val dir: File, private val checkpoints: List<Checkpoint>, private val maxTarget: BigInteger = HeaderMath.MAX_TARGET) {
+class HeaderChain(
+    private val dir: File,
+    private val checkpoints: List<Checkpoint>,
+    private val maxTarget: BigInteger = HeaderMath.MAX_TARGET
+) {
     private val base = checkpoints.size * HeaderMath.CHUNK
     private val file = File(dir, "headers.bin")
     private val oldFile = File(dir, "verified.txt")
     private val old: MutableMap<Int, String> = runCatching {
-        oldFile.readLines().mapNotNull { l -> l.split(" ").takeIf { it.size == 2 }?.let { it[0].toInt() to it[1] } }.toMap()
+        oldFile.readLines().mapNotNull { l -> l.split(" ").takeIf { it.size == 2 }?.let { it[0].toInt() to it[1] } }
+            .toMap()
     }.getOrDefault(emptyMap()).toMutableMap()
     private val targets = HashMap<Int, BigInteger>()
     private var lastOld: Pair<Int, ByteArray>? = null
@@ -118,7 +124,9 @@ class HeaderChain(private val dir: File, private val checkpoints: List<Checkpoin
             val start = base + cnt
             val n = minOf(HeaderMath.CHUNK, tipHeight - start + 1)
             val data = fetch(start, n)
-            if (data.size != n * HeaderMath.SIZE) throw ChainMismatch("server vrátil ${data.size / HeaderMath.SIZE} hlaviček místo $n")
+            if (data.size != n * HeaderMath.SIZE) throw ChainMismatch(
+                "server vrátil ${data.size / HeaderMath.SIZE} hlaviček místo $n"
+            )
             var prev = if (cnt == 0) checkpoints.last().hash else HeaderMath.hash(read(cnt - 1))
             if (HeaderMath.prevHash(data, 0) != prev) {
                 // Poslední uložené bloky mohla nahradit jiná větev (reorganizace) – pár jich zahodit a zkusit znovu.
@@ -140,11 +148,17 @@ class HeaderChain(private val dir: File, private val checkpoints: List<Checkpoin
                 val t = target(chunk)
                 for (i in off until end) {
                     val o = i * HeaderMath.SIZE
-                    if (HeaderMath.prevHash(data, o) != prev) throw ChainMismatch("hlavička ${start + i} nenavazuje na předchozí")
-                    if (!HeaderMath.hasWork(data, o, t)) throw ChainMismatch("hlavička ${start + i} nemá odvedenou práci (proof-of-work)")
+                    if (HeaderMath.prevHash(data, o) != prev) throw ChainMismatch(
+                        "hlavička ${start + i} nenavazuje na předchozí"
+                    )
+                    if (!HeaderMath.hasWork(data, o, t)) throw ChainMismatch(
+                        "hlavička ${start + i} nemá odvedenou práci (proof-of-work)"
+                    )
                     prev = HeaderMath.hash(data, o)
                 }
-                java.io.FileOutputStream(file, true).use { it.write(data, off * HeaderMath.SIZE, (end - off) * HeaderMath.SIZE) }
+                java.io.FileOutputStream(file, true).use {
+                    it.write(data, off * HeaderMath.SIZE, (end - off) * HeaderMath.SIZE)
+                }
                 off = end
             }
         }
@@ -191,9 +205,12 @@ class HeaderChain(private val dir: File, private val checkpoints: List<Checkpoin
     companion object {
         /** Kontrolní body zabudované v aplikaci (převzaté z peněženky Electrum; jeden za každých 2016 bloků). */
         fun builtIn(): List<Checkpoint> =
-            (HeaderChain::class.java.getResourceAsStream("/checkpoints.txt") ?: error("checkpoints")).bufferedReader().useLines { lines ->
-                lines.filter { it.isNotBlank() }.map { l -> l.split(" ").let { Checkpoint(it[0], BigInteger(it[1], 16)) } }.toList()
-            }
+            (HeaderChain::class.java.getResourceAsStream("/checkpoints.txt") ?: error("checkpoints")).bufferedReader()
+                .useLines { lines ->
+                    lines.filter { it.isNotBlank() }
+                        .map { l -> l.split(" ").let { Checkpoint(it[0], BigInteger(it[1], 16)) } }
+                        .toList()
+                }
     }
 }
 
@@ -204,14 +221,18 @@ object ChainVerifier {
     const val MAX_OLD_DOWNLOADS = 24
 
     @Volatile private var shared: HeaderChain? = null
-    fun chain(dir: File): HeaderChain = shared ?: synchronized(this) { shared ?: HeaderChain(dir, HeaderChain.builtIn()).also { shared = it } }
+    fun chain(dir: File): HeaderChain = shared ?: synchronized(this) {
+        shared ?: HeaderChain(dir, HeaderChain.builtIn()).also { shared = it }
+    }
 
     /**
      * [blocks]: txid → (výška, hash bloku, jak ho uvedl server). Vrací txid → true (blok je ve skutečném řetězu) /
      * false (není, nebo server podává řetěz, který neprojde ověřením). Co se ověřit nepodařilo (síť), ve výsledku chybí.
      * [open] se zavolá jen tehdy, když je potřeba něco stáhnout.
      */
-    fun verify(chain: HeaderChain, blocks: Map<String, Pair<Int, String>>, open: () -> ElectrumRaw): Map<String, Boolean> {
+    fun verify(
+        chain: HeaderChain, blocks: Map<String, Pair<Int, String>>, open: () -> ElectrumRaw
+    ): Map<String, Boolean> {
         if (blocks.isEmpty()) return emptyMap()
         var raw: ElectrumRaw? = null
         fun net(): ElectrumRaw = raw ?: open().also { raw = it }
@@ -230,7 +251,8 @@ object ChainVerifier {
                 } catch (e: ChainMismatch) { badChain = true }
             }
             // Stará období se stahují po 2016 hlavičkách. Server by vymyšlenými platbami ve stovkách různých období
-            // mohl vynutit stahování stovek MB při každé synchronizaci – proto strop na jedno ověření a paměť neúspěchů.
+            // mohl vynutit stahování stovek MB při každé synchronizaci –
+            // proto strop na jedno ověření a paměť neúspěchů.
             var budget = MAX_OLD_DOWNLOADS
             val failedChunks = HashSet<Int>()
             for ((txid, b) in blocks.entries.sortedBy { it.value.first }.map { it.key to it.value }) {
