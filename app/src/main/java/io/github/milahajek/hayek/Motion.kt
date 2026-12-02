@@ -42,7 +42,8 @@ private val isRobolectric = Build.FINGERPRINT == "robolectric"
 fun motionEnabled(): Boolean {
     val ctx = LocalContext.current
     return remember {
-        !isRobolectric && Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+        !isRobolectric &&
+            Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
     }
 }
 
@@ -78,7 +79,9 @@ fun ScreenTransition(screen: Screen, content: @Composable (Screen) -> Unit) {
 fun Modifier.pendingPulse(active: Boolean): Modifier {
     if (!active || !motionEnabled()) return this
     val t = rememberInfiniteTransition(label = "pulse")
-    val a by t.animateFloat(1f, 0.35f, infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "a")
+    val a by t.animateFloat(
+        1f, 0.35f, infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "a"
+    )
     return this.alpha(a)
 }
 
@@ -111,17 +114,28 @@ fun SuccessOverlay(s: Success, onDone: () -> Unit) {
             Canvas(Modifier.size(120.dp).scale(0.6f + 0.4f * circle.value)) {
                 val w = size.width
                 drawCircle(color.copy(alpha = 0.15f * circle.value), radius = w / 2)
-                drawCircle(color, radius = w / 2 - 4.dp.toPx(), style = Stroke(4.dp.toPx()), alpha = circle.value.coerceIn(0f, 1f))
+                drawCircle(
+                    color, radius = w / 2 - 4.dp.toPx(), style = Stroke(4.dp.toPx()),
+                    alpha = circle.value.coerceIn(0f, 1f)
+                )
                 val path = Path().apply {
                     moveTo(w * 0.29f, w * 0.52f); lineTo(w * 0.44f, w * 0.66f); lineTo(w * 0.72f, w * 0.37f)
                 }
                 val pm = PathMeasure().apply { setPath(path, false) }
                 val part = Path()
                 pm.getSegment(0f, pm.length * check.value, part, true)
-                drawPath(part, color, style = Stroke(7.dp.toPx(), cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                drawPath(
+                    part, color,
+                    style = Stroke(
+                        7.dp.toPx(), cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round
+                    )
+                )
             }
             Spacer(Modifier.height(18.dp))
-            Column(Modifier.alpha(text.value).offset { IntOffset(0, (8 * (1 - text.value)).dp.roundToPx()) }, horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                Modifier.alpha(text.value).offset { IntOffset(0, (8 * (1 - text.value)).dp.roundToPx()) },
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Text(s.title, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 s.detail?.let { Text(it, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
