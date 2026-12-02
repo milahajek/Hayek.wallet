@@ -38,6 +38,10 @@ Aplikace nemá žádnou analytiku, reklamy ani telemetrii a komunikuje jen se se
 
 Součástí testů je falešný Electrum server (`FakeElectrum`), proti kterému běží skutečná knihovna BDK. Testy `ServerAttackTest` hrají útočníka: vymyšlená potvrzená platba v blocích bez práce, jiný řetěz pro peněženku a jiný pro ověřování, falešný důkaz ve skutečném bloku, zadržené hlavičky, nesmyslné výšky, přemrštěné poplatky, podstrčené nepotvrzené platby, podvodné texty v chybách serveru a zahlcení odpověďmi. Spouští se příkazem `./gradlew testDebugUnitTest`; autor je pouští ručně před každým vydáním (sestavení vydání je samo nespouští).
 
+## Architektura
+
+Nákresy součástí, hranic důvěry, stavů aplikace a průběhu platby, spolu s pravidly, kterých se má kód držet, a s poctivým seznamem míst, kde se jich zatím nedrží: [`docs/ARCHITEKTURA.md`](docs/ARCHITEKTURA.md).
+
 ## Jak pomoct s testováním
 
 Peněženku vyvíjí jeden člověk s pomocí AI a každá zkušenost z běžného používání pomůže víc než další čtení kódu.
