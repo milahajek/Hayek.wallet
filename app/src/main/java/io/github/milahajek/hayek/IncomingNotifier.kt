@@ -30,7 +30,8 @@ object IncomingNotifier {
     fun dbFile(ctx: Context, id: String = WalletRegistry.PRIMARY_ID) =
         File(ctx.filesDir, if (id == WalletRegistry.PRIMARY_ID) "notify.sqlite3" else "notify_$id.sqlite3")
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("notify", Context.MODE_PRIVATE)
-    private fun deleteDb(ctx: Context, id: String) = dbFile(ctx, id).let { listOf(it, File(it.path + "-wal"), File(it.path + "-shm")).forEach(File::delete) }
+    private fun deleteDb(ctx: Context, id: String) =
+        dbFile(ctx, id).let { listOf(it, File(it.path + "-wal"), File(it.path + "-shm")).forEach(File::delete) }
 
     fun enabled(ctx: Context) = prefs(ctx).getBoolean("enabled", false)
 
@@ -39,7 +40,9 @@ object IncomingNotifier {
     }.toString()
     fun fromJson(text: String): List<Entry> = runCatching {
         val a = org.json.JSONArray(text)
-        (0 until a.length()).map { a.getJSONObject(it).let { o -> Entry(o.getString("id"), o.optString("name"), o.getString("d")) } }
+        (0 until a.length()).map {
+            a.getJSONObject(it).let { o -> Entry(o.getString("id"), o.optString("name"), o.getString("d")) }
+        }
     }.getOrDefault(emptyList())
 
     /**
@@ -49,7 +52,8 @@ object IncomingNotifier {
      */
     fun enable(ctx: Context, list: List<Entry>, reset: Boolean) {
         val ss = SecureStore(ctx)
-        ss.saveBg(LIST, toJson(list)); ss.removeBg(DESC)
+        ss.saveBg(LIST, toJson(list))
+        ss.removeBg(DESC)
         val e = prefs(ctx).edit().putBoolean("enabled", true)
         if (reset) {
             prefs(ctx).all.keys.filter { it == "seen" || it.startsWith("init") }.forEach { e.remove(it) }
@@ -71,11 +75,13 @@ object IncomingNotifier {
         WorkManager.getInstance(ctx).cancelUniqueWork(WORK)
         val ss = SecureStore(ctx)
         val ids = ss.loadBg(LIST)?.let { fromJson(it).map { e -> e.id } }.orEmpty() + WalletRegistry.PRIMARY_ID
-        ss.removeBg(DESC); ss.removeBg(LIST)
+        ss.removeBg(DESC)
+        ss.removeBg(LIST)
         prefs(ctx).edit().clear().apply()
         ids.distinct().forEach { deleteDb(ctx, it) }
         // i kopie, které už v seznamu nejsou
-        ctx.filesDir.listFiles { f -> f.name.startsWith("notify_") && f.name.contains(".sqlite3") }?.forEach { it.delete() }
+        ctx.filesDir.listFiles { f -> f.name.startsWith("notify_") && f.name.contains(".sqlite3") }
+            ?.forEach { it.delete() }
     }
 
     /** Starší verze měla jediný klíč „init“ pro první peněženku. */
@@ -103,11 +109,20 @@ object IncomingNotifier {
         val out = mutableListOf<Pair<String, TxItem>>()
         for (e in list) {
             // Chyba jedné peněženky (např. poškozená kopie) nesmí zastavit hlídání ostatních.
-            // Kopii, kterou nejde otevřít, smažeme (příště se vytvoří znovu); už viděné platby se kvůli „seen“ znovu nehlásí.
-            val core = runCatching { WalletCore(dbFile(ctx, e.id), WalletCore.WATCH_PREFIX + e.descriptor, server, pins) }
-                .getOrElse { deleteDb(ctx, e.id); null } ?: continue
+            // Kopii, kterou nejde otevřít, smažeme (příště se vytvoří znovu);
+            // už viděné platby se kvůli „seen“ znovu nehlásí.
+            val core = runCatching {
+                WalletCore(dbFile(ctx, e.id), WalletCore.WATCH_PREFIX + e.descriptor, server, pins)
+            }
+                .getOrElse {
+                    deleteDb(ctx, e.id)
+                    null
+                } ?: continue
             // Uzel nedostupný → nic se neoznačí jako viděné, zkusí se za 15 minut.
-            val incoming = runCatching { core.sync(); core.state().txs.filter { it.deltaSat > 0 } }.getOrNull() ?: continue
+            val incoming = runCatching {
+                core.sync()
+                core.state().txs.filter { it.deltaSat > 0 }
+            }.getOrNull() ?: continue
             val seen = p.getStringSet("seen", emptySet())!!
             val fresh = freshIncoming(incoming, seen, p.getBoolean(initKey(e.id), false))
             p.edit().putStringSet("seen", seen + incoming.map { it.txid }).putBoolean(initKey(e.id), true).apply()
@@ -125,17 +140,30 @@ object IncomingNotifier {
         val txs = found.map { it.second }
         val names = found.map { it.first }.filter { it.isNotBlank() }.distinct()
         if (Build.VERSION.SDK_INT >= 33 &&
-            ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+            ctx.checkSelfPermission(
+                android.Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, L("Příchozí platby", "Incoming payments"), NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL, L("Příchozí platby", "Incoming payments"), NotificationManager.IMPORTANCE_DEFAULT
+            )
+        )
         val hide = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("hide_balance", false)
         val sum = txs.sumOf { it.deltaSat }
-        val title = (if (txs.size == 1) L("Přišla platba", "Payment received") else L("Přišly ${txs.size} platby", "${txs.size} payments received")) +
+        val title = (
+            if (txs.size == 1) L("Přišla platba", "Payment received")
+            else L("Přišly ${txs.size} platby", "${txs.size} payments received")
+        ) +
             if (names.isNotEmpty()) " · " + names.joinToString(", ") else ""
         val text = (if (hide) "" else "+" + formatSat(sum) + " · ") +
-            if (txs.all { it.confirmed }) L("server hlásí potvrzení – ověřte v aplikaci", "server reports confirmation – check in the app") else L("čeká na potvrzení", "waiting for confirmation")
+            if (txs.all { it.confirmed }) L(
+                "server hlásí potvrzení – ověřte v aplikaci",
+                "server reports confirmation – check in the app"
+            ) else L("čeká na potvrzení", "waiting for confirmation")
         val open = PendingIntent.getActivity(ctx, 0,
-            Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            Intent(ctx, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_incoming).setColor(0xFFF7931A.toInt())
