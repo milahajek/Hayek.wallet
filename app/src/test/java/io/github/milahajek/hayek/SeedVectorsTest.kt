@@ -79,6 +79,17 @@ class SeedVectorsTest {
     }
     private fun core2(f: java.io.File, secret: String) = WalletCore(f, secret, "", noPins).also { it.state() }
 
+    @Test fun newAddressIsShown() {
+        val w = core(mixedWords)
+        val first = w.state().address
+        val second = w.newAddress()
+        assertNotEquals(first, second)
+        assertEquals("po vygenerování se má ukazovat nová adresa", second, w.state().address)
+        assertEquals(second, w.state().address)   // opakované načtení ji nemění
+        val third = w.newAddress()
+        assertEquals(third, w.state().address)
+    }
+
     @Test fun addressGap() {
         val w = core(mixedWords)
         w.state()   // vydá první adresu

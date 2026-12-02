@@ -501,7 +501,11 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
 
     fun state(): WalletState {
         val b = wallet.balance()
-        val addr = wallet.nextUnusedAddress(KeychainKind.EXTERNAL).address.toString()
+        // Ukazuje se naposledy vydaná adresa, pokud je ještě nepoužitá (jinak by „Vygenerovat novou adresu“
+        // novou adresu vydalo, ale na obrazovce by zůstala ta stará – nejnižší nepoužitá).
+        val lastIndex = wallet.derivationIndex(KeychainKind.EXTERNAL)
+        val addr = (wallet.listUnusedAddresses(KeychainKind.EXTERNAL).firstOrNull { lastIndex != null && it.index == lastIndex }
+            ?: wallet.nextUnusedAddress(KeychainKind.EXTERNAL)).address.toString()
         wallet.persist(persister)
         val own = wallet.listOutput().map { o ->
             OwnOut(o.outpoint.txid.toString(), o.outpoint.vout.toInt(),

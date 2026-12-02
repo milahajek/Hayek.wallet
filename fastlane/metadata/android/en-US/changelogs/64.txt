@@ -1,0 +1,3 @@
+Fix: the "Generate a new address" button now actually shows the new address. Before, the wallet issued it but the screen kept showing the previous one.
+
+Includes the 1.27.0 fixes from the third part of the security review.

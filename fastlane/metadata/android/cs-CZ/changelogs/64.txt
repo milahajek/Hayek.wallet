@@ -1,0 +1,3 @@
+Oprava: tlačítko „Vygenerovat novou adresu“ teď novou adresu opravdu ukáže. Dřív ji peněženka vydala, ale na obrazovce zůstala ta původní.
+
+Obsahuje opravy z 1.27.0 po třetí části bezpečnostní kontroly.
