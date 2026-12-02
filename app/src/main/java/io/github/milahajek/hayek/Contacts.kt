@@ -13,14 +13,21 @@ object Contacts {
     fun normalize(address: String): String? = parsePaymentQr(address.trim())?.address
 
     fun toJson(list: List<Contact>): String =
-        JSONArray().apply { list.forEach { put(JSONObject().put("name", it.name).put("address", it.address).apply { if (it.added > 0) put("added", it.added) }) } }.toString()
+        JSONArray().apply {
+            list.forEach {
+                put(JSONObject().put("name", it.name).put("address", it.address).apply {
+                    if (it.added > 0) put("added", it.added)
+                })
+            }
+        }.toString()
 
     fun fromJson(text: String?): List<Contact> = try {
         val a = JSONArray(text ?: "[]")
         (0 until a.length()).mapNotNull { i ->
             val o = a.getJSONObject(i)
             val addr = normalize(o.optString("address")) ?: return@mapNotNull null
-            o.optString("name").trim().takeIf { it.isNotEmpty() }?.let { Contact(it.take(60), addr, o.optLong("added", 0)) }
+            o.optString("name").trim().takeIf { it.isNotEmpty() }
+                ?.let { Contact(it.take(60), addr, o.optLong("added", 0)) }
         }
     } catch (_: Exception) { emptyList() }
 
