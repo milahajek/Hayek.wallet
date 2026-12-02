@@ -25,7 +25,9 @@ private fun short(a: String) = a.take(10) + "…" + a.takeLast(6)
 
 /** Výběr příjemce z adresáře (onPick = null → jen správa). */
 @Composable
-fun ContactsDialog(vm: WalletViewModel, onDismiss: () -> Unit, onPick: ((Contact) -> Unit)? = null) {
+fun ContactsDialog(
+    vm: WalletViewModel, onDismiss: () -> Unit, onPick: ((Contact) -> Unit)? = null
+) {
     val ctx = LocalContext.current
     var edit by remember { mutableStateOf<Contact?>(null) }
     var adding by remember { mutableStateOf(false) }
@@ -33,18 +35,35 @@ fun ContactsDialog(vm: WalletViewModel, onDismiss: () -> Unit, onPick: ((Contact
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Default.Person, null) },
-        title = { Text(if (onPick != null) L("Vybrat příjemce", "Choose recipient") else L("Adresář", "Address book")) },
+        title = {
+            Text(if (onPick != null) L("Vybrat příjemce", "Choose recipient") else L("Adresář", "Address book"))
+        },
         text = {
             if (vm.contacts.isEmpty()) Text(
-                L("Adresář je prázdný. Adresu uložíte při odesílání tlačítkem „Uložit do adresáře“, nebo ji přidejte tady.", "The address book is empty. Save an address when sending with „Save to address book“, or add it here."), fontSize = 14.sp)
+                L(
+                    "Adresář je prázdný. Adresu uložíte při odesílání tlačítkem „Uložit do adresáře“, nebo ji přidejte tady.",
+                    "The address book is empty. Save an address when sending with „Save to address book“, or add it here."
+                ),
+                fontSize = 14.sp
+            )
             else LazyColumn(Modifier.heightIn(max = 380.dp)) {
                 items(vm.contacts, key = { it.address }) { c ->
                     ListItem(
-                        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                        colors = ListItemDefaults.colors(
+                            containerColor = androidx.compose.ui.graphics.Color.Transparent
+                        ),
                         modifier = Modifier.clickable { if (onPick != null) onPick(c) else edit = c },
                         headlineContent = { Text(c.name, fontWeight = FontWeight.SemiBold) },
-                        supportingContent = { Text(short(c.address), fontFamily = FontFamily.Monospace, fontSize = 12.sp) },
-                        trailingContent = if (onPick == null) { { IconButton(onClick = { confirmDelete = c }) { Icon(Icons.Default.Delete, L("Smazat", "Delete")) } } } else null,
+                        supportingContent = {
+                            Text(short(c.address), fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                        },
+                        trailingContent = if (onPick == null) {
+                            {
+                                IconButton(onClick = { confirmDelete = c }) {
+                                    Icon(Icons.Default.Delete, L("Smazat", "Delete"))
+                                }
+                            }
+                        } else null,
                     )
                 }
             }
@@ -52,16 +71,23 @@ fun ContactsDialog(vm: WalletViewModel, onDismiss: () -> Unit, onPick: ((Contact
         confirmButton = { TextButton(onClick = onDismiss) { Text(L("Zavřít", "Close")) } },
         dismissButton = { TextButton(onClick = { adding = true }) { Text(L("Přidat kontakt", "Add contact")) } },
     )
-    if (adding || edit != null) SaveContactDialog(vm, edit?.address ?: "", edit?.name ?: "", editing = edit != null) { adding = false; edit = null }
+    if (adding || edit != null) SaveContactDialog(vm, edit?.address ?: "", edit?.name ?: "", editing = edit != null) {
+        adding = false
+        edit = null
+    }
     confirmDelete?.let { c ->
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
             title = { Text(L("Smazat kontakt?", "Delete contact?")) },
             text = { Text("${c.name}\n${short(c.address)}") },
-            confirmButton = { TextButton(onClick = {
-                confirmDelete = null
-                (ctx as? FragmentActivity)?.auth(vm, L("Smazat kontakt", "Delete contact"), strong = true) { vm.removeContact(c) }
-            }) { Text(L("Smazat", "Delete")) } },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = null
+                    (ctx as? FragmentActivity)?.auth(vm, L("Smazat kontakt", "Delete contact"), strong = true) {
+                        vm.removeContact(c)
+                    }
+                }) { Text(L("Smazat", "Delete")) }
+            },
             dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(L("Zrušit", "Cancel")) } },
         )
     }
@@ -69,35 +95,80 @@ fun ContactsDialog(vm: WalletViewModel, onDismiss: () -> Unit, onPick: ((Contact
 
 /** Uložení / přejmenování kontaktu. */
 @Composable
-fun SaveContactDialog(vm: WalletViewModel, address: String, name: String = "", editing: Boolean = false, onDone: () -> Unit) {
+fun SaveContactDialog(
+    vm: WalletViewModel, address: String, name: String = "", editing: Boolean = false, onDone: () -> Unit
+) {
     val ctx = LocalContext.current
     var n by remember { mutableStateOf(name) }
     var a by remember { mutableStateOf(address) }
     var err by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDone,
-        title = { Text(if (editing) L("Upravit kontakt", "Edit contact") else L("Uložit do adresáře", "Save to address book")) },
+        title = {
+            Text(if (editing) L("Upravit kontakt", "Edit contact") else L("Uložit do adresáře", "Save to address book"))
+        },
         text = {
             Column {
-                OutlinedTextField(n, { n = it.take(60); err = null }, label = { Text(L("Jméno", "Name")) }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    n,
+                    {
+                        n = it.take(60)
+                        err = null
+                    },
+                    label = { Text(L("Jméno", "Name")) }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth()
+                )
                 Spacer(Modifier.height(6.dp))
-                OutlinedTextField(a, { a = it.trim(); err = null }, label = { Text(L("Bitcoinová adresa", "Bitcoin address")) }, enabled = !editing,
-                    textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace, fontSize = 13.sp), modifier = Modifier.fillMaxWidth(),
-                    trailingIcon = if (!editing) { { IconButton(onClick = { paste(ctx)?.let { p -> a = parsePaymentQr(p)?.address ?: p.trim() } }) { Icon(Icons.Default.ContentPaste, L("Vložit", "Paste")) } } } else null)
-                err?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)) }
-                if (!editing) Text(L("Adresu si před uložením ověřte s příjemcem – adresář ji pak bude nabízet při každé platbě.", "Verify the address with the recipient before saving – the address book will offer it for every payment."),
-                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                OutlinedTextField(
+                    a,
+                    {
+                        a = it.trim()
+                        err = null
+                    },
+                    label = { Text(L("Bitcoinová adresa", "Bitcoin address")) }, enabled = !editing,
+                    textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
+                    modifier = Modifier.fillMaxWidth(),
+                    trailingIcon = if (!editing) {
+                        {
+                            IconButton(onClick = {
+                                paste(ctx)?.let { p -> a = parsePaymentQr(p)?.address ?: p.trim() }
+                            }) {
+                                Icon(Icons.Default.ContentPaste, L("Vložit", "Paste"))
+                            }
+                        }
+                    } else null
+                )
+                err?.let {
+                    Text(
+                        it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+                if (!editing) Text(
+                    L(
+                        "Adresu si před uložením ověřte s příjemcem – adresář ji pak bude nabízet při každé platbě.",
+                        "Verify the address with the recipient before saving – the address book will offer it for every payment."
+                    ),
+                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
             }
         },
-        confirmButton = { TextButton(onClick = {
-            // Adresář určuje, kam půjdou peníze – změna jen s otiskem (stejně jako platba).
-            val act = ctx as? FragmentActivity
-            if (act == null) err = L("Nelze ověřit.", "Can't verify.")
-            else act.auth(vm, if (editing) L("Upravit kontakt", "Edit contact") else L("Uložit kontakt", "Save contact"), strong = true) {
-                err = vm.saveContact(n, a); if (err == null) onDone()
-            }
-        }) { Text(L("Uložit", "Save")) } },
+        confirmButton = {
+            TextButton(onClick = {
+                // Adresář určuje, kam půjdou peníze – změna jen s otiskem (stejně jako platba).
+                val act = ctx as? FragmentActivity
+                if (act == null) err = L("Nelze ověřit.", "Can't verify.")
+                else act.auth(
+                    vm, if (editing) L("Upravit kontakt", "Edit contact") else L("Uložit kontakt", "Save contact"),
+                    strong = true
+                ) {
+                    err = vm.saveContact(n, a)
+                    if (err == null) onDone()
+                }
+            }) { Text(L("Uložit", "Save")) }
+        },
         dismissButton = { TextButton(onClick = onDone) { Text(L("Zrušit", "Cancel")) } },
     )
 }
@@ -112,7 +183,10 @@ fun ContactHint(vm: WalletViewModel, address: String) {
         Icon(Icons.Default.Person, null, Modifier.size(18.dp), tint = HayekOrange)
         Spacer(Modifier.width(6.dp))
         Text(c.name, fontWeight = FontWeight.SemiBold)
-        Text(L("  · z adresáře", "  · from address book"), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            L("  · z adresáře", "  · from address book"), fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     } else TextButton(onClick = { save = true }) { Text(L("+ Uložit do adresáře", "+ Save to address book")) }
     if (save) SaveContactDialog(vm, address) { save = false }
 }
