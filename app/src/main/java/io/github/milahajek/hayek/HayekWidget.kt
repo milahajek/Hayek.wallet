@@ -45,7 +45,8 @@ class HayekWidget : GlanceAppWidget() {
 
         suspend fun updateAll(ctx: Context) {
             runCatching {
-                if (GlanceAppWidgetManager(ctx).getGlanceIds(HayekWidget::class.java).isNotEmpty()) HayekWidget().updateAll(ctx)
+                if (GlanceAppWidgetManager(ctx).getGlanceIds(HayekWidget::class.java)
+                        .isNotEmpty()) HayekWidget().updateAll(ctx)
             }
         }
     }
@@ -90,16 +91,37 @@ private val GREEN = Color(0xFF3CC46B)
 private val RED = Color(0xFFE5534B)
 
 @Composable
-private fun T(text: String, size: TextUnit = 12.sp, color: Color = WHITE, bold: Boolean = false, modifier: GlanceModifier = GlanceModifier) =
-    Text(text, modifier, TextStyle(color = ColorProvider(color), fontSize = size, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal), maxLines = 1)
+private fun T(
+    text: String, size: TextUnit = 12.sp, color: Color = WHITE, bold: Boolean = false,
+    modifier: GlanceModifier = GlanceModifier
+) =
+    Text(
+        text, modifier,
+        TextStyle(
+            color = ColorProvider(color), fontSize = size, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal
+        ),
+        maxLines = 1
+    )
 
 @Composable
-fun WidgetBody(s: NetworkStats?, kind: String?, ok: Boolean, now: Long, miners: MinerStore.Summary? = null) {
+fun WidgetBody(
+    s: NetworkStats?, kind: String?, ok: Boolean, now: Long, miners: MinerStore.Summary? = null
+) {
     val size = LocalSize.current
-    val dot = when { !ok -> RED; kind == "public" -> ORANGE; else -> GREEN }
-    Box(GlanceModifier.fillMaxSize().background(BG).cornerRadius(22.dp).clickable(actionStartActivity<MainActivity>()).padding(12.dp)) {
+    val dot = when {
+        !ok -> RED
+        kind == "public" -> ORANGE
+        else -> GREEN
+    }
+    Box(
+        GlanceModifier.fillMaxSize().background(BG).cornerRadius(22.dp)
+            .clickable(actionStartActivity<MainActivity>()).padding(12.dp)
+    ) {
         if (s == null) {
-            Column(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 T("Hayek", 16.sp, ORANGE, true)
                 T(L("Otevřete Stav sítě v aplikaci", "Open Network status in the app"), 11.sp, GREY)
             }
@@ -114,13 +136,18 @@ fun WidgetBody(s: NetworkStats?, kind: String?, ok: Boolean, now: Long, miners: 
                 Spacer(GlanceModifier.defaultWeight())
                 T("●", 11.sp, dot)
                 if (size.width >= HayekWidget.MEDIUM.width)
-                    T("⟳", 17.sp, GREY, true, GlanceModifier.padding(start = 8.dp).clickable(actionRunCallback<WidgetRefresh>()))
+                    T(
+                        "⟳", 17.sp, GREY, true,
+                        GlanceModifier.padding(start = 8.dp).clickable(actionRunCallback<WidgetRefresh>())
+                    )
             }
             T(L("blok ", "block ") + NetFmt.ago((now / 1000 - s.tipTime).coerceAtLeast(0)), 11.sp, GREY)
             // Domácí těžaři (jen souhrnný výkon, nic o peněžence).
             if (miners != null && miners.total > 0)
-                T("⛏ " + MinerMath.rate(miners.totalGh) + "  ·  " + "${miners.online}/${miners.total}", 12.sp,
-                    if (miners.online == miners.total) GREEN else ORANGE, true, GlanceModifier.padding(top = 2.dp))
+                T(
+                    "⛏ " + MinerMath.rate(miners.totalGh) + "  ·  " + "${miners.online}/${miners.total}", 12.sp,
+                    if (miners.online == miners.total) GREEN else ORANGE, true, GlanceModifier.padding(top = 2.dp)
+                )
             if (size.height >= HayekWidget.MEDIUM.height && size.width >= HayekWidget.MEDIUM.width) {
                 Spacer(GlanceModifier.height(8.dp))
                 Row(GlanceModifier.fillMaxWidth()) {
@@ -135,21 +162,36 @@ fun WidgetBody(s: NetworkStats?, kind: String?, ok: Boolean, now: Long, miners: 
                 val r = ChainMath.retarget(s.tipHeight, s.tipTime, s.epochStartTime)
                 val h = ChainMath.halving(s.tipHeight)
                 Spacer(GlanceModifier.height(10.dp))
-                Bar(L("Obtížnost ", "Difficulty ") + (r.change?.let { NetFmt.signedPct(it) } ?: "—"), L("za ${NetFmt.num(r.blocksLeft)} bl.", "in ${NetFmt.num(r.blocksLeft)} bl."), r.blocksDone.toFloat() / ChainMath.RETARGET)
+                Bar(
+                    L("Obtížnost ", "Difficulty ") + (r.change?.let { NetFmt.signedPct(it) } ?: "—"),
+                    L("za ${NetFmt.num(r.blocksLeft)} bl.", "in ${NetFmt.num(r.blocksLeft)} bl."),
+                    r.blocksDone.toFloat() / ChainMath.RETARGET
+                )
                 Spacer(GlanceModifier.height(6.dp))
-                Bar(L("Halving", "Halving"), L("za ${NetFmt.num(h.blocksLeft)} bl.", "in ${NetFmt.num(h.blocksLeft)} bl."), h.progress)
+                Bar(
+                    L("Halving", "Halving"),
+                    L("za ${NetFmt.num(h.blocksLeft)} bl.", "in ${NetFmt.num(h.blocksLeft)} bl."),
+                    h.progress
+                )
             }
             Spacer(GlanceModifier.defaultWeight())
             if (size.height >= HayekWidget.MEDIUM.height)
-                T(if (ok) L("aktualizováno ", "updated ") + NetFmt.ago((now - s.fetchedAt) / 1000) else L("uzel nedostupný · data ", "node unreachable · data ") + NetFmt.ago((now - s.fetchedAt) / 1000),
-                    10.sp, if (ok) GREY else RED)
+                T(
+                    if (ok) L("aktualizováno ", "updated ") + NetFmt.ago((now - s.fetchedAt) / 1000)
+                    else L("uzel nedostupný · data ", "node unreachable · data ") +
+                        NetFmt.ago((now - s.fetchedAt) / 1000),
+                    10.sp, if (ok) GREY else RED
+                )
         }
     }
 }
 
 @Composable
 private fun FeeCell(label: String, rate: Long, accent: Boolean, modifier: GlanceModifier) {
-    Column(modifier.background(CELL).cornerRadius(10.dp).padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        modifier.background(CELL).cornerRadius(10.dp).padding(vertical = 5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         T("$rate", 16.sp, if (accent) ORANGE else WHITE, true)
         T("$label sat/vB", 9.sp, GREY)
     }
@@ -164,7 +206,9 @@ private fun Bar(title: String, right: String, progress: Float) {
             T(right, 10.sp, GREY)
         }
         Spacer(GlanceModifier.height(3.dp))
-        LinearProgressIndicator(progress.coerceIn(0f, 1f), GlanceModifier.fillMaxWidth().height(6.dp).cornerRadius(3.dp),
-            color = ColorProvider(ORANGE), backgroundColor = ColorProvider(CELL))
+        LinearProgressIndicator(
+            progress.coerceIn(0f, 1f), GlanceModifier.fillMaxWidth().height(6.dp).cornerRadius(3.dp),
+            color = ColorProvider(ORANGE), backgroundColor = ColorProvider(CELL)
+        )
     }
 }
