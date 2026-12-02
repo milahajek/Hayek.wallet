@@ -18,15 +18,25 @@ object Passphrase {
     fun problem(p: String): String? = when {
         p.isEmpty() -> L("Zadejte heslo.", "Enter the passphrase.")
         p.length > MAX -> L("Heslo může mít nejvýš $MAX znaků.", "The passphrase can have at most $MAX characters.")
-        p.any { it == '\n' || it == '\r' } -> L("Heslo nesmí obsahovat nový řádek.", "The passphrase can't contain a line break.")
+        p.any { it == '\n' || it == '\r' } ->
+            L("Heslo nesmí obsahovat nový řádek.", "The passphrase can't contain a line break.")
         else -> null
     }
 
     /** Upozornění (heslo jde použít, ale je dobré o tom vědět). */
     fun warning(p: String): String? = when {
-        p.any { it.code > 126 } -> L("Heslo obsahuje diakritiku nebo zvláštní znaky. Některé jiné peněženky je mohou zpracovat jinak – bezpečnější jsou jen písmena bez háčků a čárek, číslice a běžné znaky.", "The passphrase contains accents or special characters. Some other wallets may handle them differently – plain letters without accents, digits and common symbols are safer.")
-        p != p.trim() -> L("Pozor: heslo začíná nebo končí mezerou. I ta je jeho součástí.", "Careful: the passphrase starts or ends with a space. It is part of the passphrase too.")
-        p.length < 6 -> L("Krátké heslo jde snadno uhodnout. Doporučujeme aspoň 12 znaků.", "A short passphrase is easy to guess. We recommend at least 12 characters.")
+        p.any { it.code > 126 } -> L(
+            "Heslo obsahuje diakritiku nebo zvláštní znaky. Některé jiné peněženky je mohou zpracovat jinak – bezpečnější jsou jen písmena bez háčků a čárek, číslice a běžné znaky.",
+            "The passphrase contains accents or special characters. Some other wallets may handle them differently – plain letters without accents, digits and common symbols are safer."
+        )
+        p != p.trim() -> L(
+            "Pozor: heslo začíná nebo končí mezerou. I ta je jeho součástí.",
+            "Careful: the passphrase starts or ends with a space. It is part of the passphrase too."
+        )
+        p.length < 6 -> L(
+            "Krátké heslo jde snadno uhodnout. Doporučujeme aspoň 12 znaků.",
+            "A short passphrase is easy to guess. We recommend at least 12 characters."
+        )
         else -> null
     }
 
