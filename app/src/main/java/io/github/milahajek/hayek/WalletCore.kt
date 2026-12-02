@@ -67,6 +67,8 @@ data class TxItem(
     val feeRate: Long? = null,
     /** Odeslaná nepotvrzená transakce s RBF, kterou odeslala tahle peněženka – jde urychlit vyšším poplatkem. */
     val canBump: Boolean = false,
+    /** Na tuhle nepotvrzenou platbu už navazuje další naše platba (utrácí její drobné). Urychlení by tu pozdější zrušilo. */
+    val hasChild: Boolean = false,
     /**
      * Odchozí nepotvrzená transakce s RBF, kterou ale tahle peněženka sama neodeslala (jiný telefon, obnova ze slov –
      * nebo ji podstrčil server). Urychlit ji nejde: podepsali bychom náhradu s výstupy, které nikdo neověřil.
@@ -111,8 +113,16 @@ data class PreparedBump(
     val oldRecipientSat: Long = recipientSat,
 ) {
     /** Poplatek navíc je nezvykle vysoký (víc než 10 % platby nebo víc než 100 000 sat). */
-    val highFee: Boolean get() = newFeeSat - oldFeeSat > 100_000 || newFeeSat * 10 > recipientSat
+    val highFee: Boolean get() = newFeeSat - oldFeeSat > 100_000 || newFeeSat * 10 > recipientSat || feeRate > 100
 }
+
+val UNVERIFIED_WAIT get() = L(
+    "U části mincí ještě není ověřené potvrzení proti řetězu bitcoinových bloků (ověření běží, nebo se nepodařilo). Takové mince peněženka sama neutratí. Chvíli počkejte a obnovte (stáhnout dolů), nebo je vyberte ručně v Mincích.",
+    "For some coins the confirmation hasn't been verified against the Bitcoin block chain yet (verification is running, or failed). The wallet won't spend such coins on its own. Wait a moment and refresh (pull down), or select them manually in Coins.")
+
+val CHILD_BUMP get() = L(
+    "Na tuto platbu navazuje vaše pozdější platba (platila se z jejích drobných). Urychlením by ta pozdější zanikla. Urychlete tu poslední – těžaři pak vezmou obě najednou.",
+    "A later payment of yours builds on this one (it was paid from its change). Speeding this one up would cancel the later one. Speed up the last one instead – miners will then take both together.")
 
 val UNCONFIRMED_WAIT get() = L(
     "Část zůstatku je zatím nepotvrzená příchozí platba. Tu peněženka sama neutratí – odesílatel ji ještě může zrušit. Počkejte na potvrzení, nebo ji vyberte ručně v Mincích.",
@@ -500,7 +510,9 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         }
         val outsByTx = own.groupBy { it.txid }
         val ownIds = own.mapTo(HashSet()) { it.id }
-        val txs = wallet.transactions().mapNotNull { ctx ->
+        val all = wallet.transactions()
+        val parents = unconfirmedParents(all)
+        val txs = all.mapNotNull { ctx ->
             val txid = ctx.transaction.computeTxid()
             val d = wallet.txDetails(txid) ?: return@mapNotNull null
             val outs = outsByTx[txid.toString()].orEmpty()
@@ -516,7 +528,8 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
                     txid.toString(), d.balanceDelta, d.fee?.toSat()?.toLong(), false,
                     null, pos.timestamp?.toLong(),
                     feeRate = d.feeRate?.toSatPerVbCeil()?.toLong(),
-                    canBump = !watchOnly && d.balanceDelta < 0 && d.fee != null && ctx.transaction.isExplicitlyRbf() && sentHere(txid.toString()),
+                    canBump = !watchOnly && d.balanceDelta < 0 && d.fee != null && ctx.transaction.isExplicitlyRbf() && sentHere(txid.toString()) && txid.toString() !in parents,
+                    hasChild = !watchOnly && d.balanceDelta < 0 && d.fee != null && ctx.transaction.isExplicitlyRbf() && sentHere(txid.toString()) && txid.toString() in parents,
                     bumpForeign = !watchOnly && d.balanceDelta < 0 && d.fee != null && ctx.transaction.isExplicitlyRbf() && !sentHere(txid.toString()),
                     outs = outs, ins = ins,
                 )
@@ -556,7 +569,7 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
      * @param selected vybrané mince (txid:vout). Prázdné = automatický výběr (bez zmrazených mincí).
      * @param avoid mince, které automatický výběr nesmí použít (jiná skupina KYC / bez KYC).
      */
-    fun prepare(to: String, amountSat: Long, feeRateSatVb: Long, sendAll: Boolean, selected: Set<String> = emptySet(), avoid: Set<String> = emptySet(), distrusted: Set<String> = emptySet()): PreparedTx {
+    fun prepare(to: String, amountSat: Long, feeRateSatVb: Long, sendAll: Boolean, selected: Set<String> = emptySet(), avoid: Set<String> = emptySet(), distrusted: Set<String> = emptySet(), unverified: Set<String> = emptySet()): PreparedTx {
         // Sledovací peněženka platbu připravit může – podepíše ji hardwarová peněženka (Coldcard).
         val address = try {
             Address(to.filterNot { it.isWhitespace() }, NETWORK)
@@ -573,7 +586,10 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         // ani při ručním výběru. Server si ji nejspíš vymyslel.
         val fake = all.filter { it.txid in distrusted }.map { it.id }.toSet()
         require(selected.none { it in fake }) { L("Vybraná mince je z platby v bloku, který neodpovídá skutečnému řetězu bloků. Nejde použít – připojte se k jinému serveru.", "A selected coin comes from a payment in a block that doesn't match the real block chain. It can't be used – connect to another server.") }
-        val autoAvoid = avoid + untrusted + fake
+        // Potvrzené mince, u kterých ověření bloku (zatím) nedoběhlo: samy se nepoužijí, ručně vybrat jdou.
+        // Jinak by zlý server ochranu vypnul tím, že ověření prostě znemožní.
+        val pending = all.filter { it.txid in unverified }.map { it.id }.toSet()
+        val autoAvoid = avoid + untrusted + fake + pending
         val available = all.filter { !it.frozen && (selected.isNotEmpty() || it.id !in autoAvoid) }
         val chosen = if (selected.isNotEmpty()) available.filter { it.id in selected } else emptyList()
         require(selected.isEmpty() || chosen.size == selected.size) { L("Některá vybraná mince už není k dispozici nebo je zmrazená.", "A selected coin is no longer available or is frozen.") }
@@ -584,7 +600,7 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         }
         builder = if (sendAll) {
             val spend = chosen.ifEmpty { available }
-            require(spend.isNotEmpty()) { if (untrusted.isNotEmpty()) UNCONFIRMED_WAIT else if (avoid.isNotEmpty()) L("Ve zvolené skupině nejsou žádné mince.", "There are no coins in the chosen group.") else L("Nemáte žádné nezmrazené mince.", "You have no unfrozen coins.") }
+            require(spend.isNotEmpty()) { if (pending.isNotEmpty()) UNVERIFIED_WAIT else if (untrusted.isNotEmpty()) UNCONFIRMED_WAIT else if (avoid.isNotEmpty()) L("Ve zvolené skupině nejsou žádné mince.", "There are no coins in the chosen group.") else L("Nemáte žádné nezmrazené mince.", "You have no unfrozen coins.") }
             if (chosen.isEmpty()) builder = builder.addUtxos(spend.map { OutPoint(Txid.fromString(it.txid), it.vout.toUInt()) }).manuallySelectedOnly()
             builder.drainTo(address.scriptPubkey())
         } else {
@@ -592,6 +608,8 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
             builder.addRecipient(address.scriptPubkey(), Amount.fromSat(amountSat.toULong()))
         }
         val psbt = try { builder.finish(wallet) } catch (e: CreateTxException) {
+            if (pending.isNotEmpty() && selected.isEmpty() && (e is CreateTxException.InsufficientFunds || e is CreateTxException.CoinSelection))
+                throw IllegalArgumentException(UNVERIFIED_WAIT)
             if (untrusted.isNotEmpty() && selected.isEmpty() && (e is CreateTxException.InsufficientFunds || e is CreateTxException.CoinSelection))
                 throw IllegalArgumentException(UNCONFIRMED_WAIT)
             throw e
@@ -648,6 +666,11 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
             L("Podepsaná transakce NEODPOVÍDÁ připravené platbě – neodesláno. Zkuste podepsat znovu.",
                 "The signed transaction DOES NOT match the prepared payment – not sent. Try signing again.")
         }
+        // Podpis musí krýt celou transakci (SIGHASH_ALL). Jiný typ by komukoli dovolil přepsat příjemce.
+        check(tx.input().all { i -> i.witness.firstOrNull()?.lastOrNull() == 0x01.toByte() }) {
+            L("Podpis nemá očekávaný typ (SIGHASH_ALL) – neodesláno. Zkontrolujte firmware hardwarové peněženky.",
+                "The signature isn't of the expected type (SIGHASH_ALL) – not sent. Check the hardware wallet's firmware.")
+        }
         return broadcastAndApply(tx)
     }
 
@@ -699,6 +722,11 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
      * @param avoid mince jiné skupiny (KYC / bez KYC), které se na vyšší poplatek nemají přibírat. Když bez nich
      *  prostředky nestačí, sestaví se urychlení i s nimi a vrátí se v [PreparedBump.mixedInputIds] – aby na to šlo upozornit.
      */
+    /** TXID transakcí, jejichž výstup utrácí jiná nepotvrzená transakce v peněžence. */
+    private fun unconfirmedParents(all: List<org.bitcoindevkit.CanonicalTx> = wallet.transactions()): Set<String> =
+        all.filter { it.chainPosition is ChainPosition.Unconfirmed }
+            .flatMapTo(HashSet()) { ctx -> ctx.transaction.input().map { it.previousOutput.txid.toString() } }
+
     fun prepareBump(txid: String, feeRateSatVb: Long, avoid: Set<String> = emptySet()): PreparedBump {
         if (avoid.isEmpty()) return buildBump(txid, feeRateSatVb)
         // BDK při urychlení neumí mince zakázat jinak než zmrazením: dočasně je zmrazíme (bez uložení) a hned zase uvolníme.
@@ -720,6 +748,8 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         // Bezpečnost: náhradu podepíšeme jen za transakci, kterou jsme sami podepsali a odeslali. Jinak by stačilo,
         // aby server ukázal vymyšlenou „vaši“ nepotvrzenou platbu na cizí adresu, a urychlení by ji podepsalo doopravdy.
         require(sentHere(txid)) { FOREIGN_BUMP }
+        // Náhrada by ze sítě vyhodila i pozdější platbu, která utrácí drobné z této – a ta by tiše zanikla.
+        require(txid !in unconfirmedParents()) { CHILD_BUMP }
         val id = Txid.fromString(txid)
         val old = wallet.txDetails(id) ?: throw IllegalArgumentException(L("Transakce v peněžence není.", "The transaction is not in the wallet."))
         val psbt = try {

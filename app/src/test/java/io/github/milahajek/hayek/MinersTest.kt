@@ -64,6 +64,33 @@ class MinersTest {
         server.close()
     }
 
+    @Test fun keepAliveServerDoesNotCauseTimeout() {
+        // Bitaxe / AxeOS nechává spojení otevřené i po „Connection: close“. Odpověď je celá podle Content-Length
+        // (nebo koncového kusu u chunked) – čtení musí skončit hned, ne až po vypršení času.
+        for (chunked in listOf(false, true)) {
+            val server = ServerSocket(0)
+            thread {
+                server.accept().use { s ->
+                    s.getInputStream().bufferedReader().readLine()
+                    val out = s.getOutputStream()
+                    if (chunked) out.write("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n${Integer.toHexString(nerdq.toByteArray().size)}\r\n$nerdq\r\n0\r\n\r\n".toByteArray())
+                    else out.write("HTTP/1.1 200 OK\r\nContent-Length: ${nerdq.toByteArray().size}\r\n\r\n$nerdq".toByteArray())
+                    out.flush()
+                    Thread.sleep(20_000)   // spojení zůstává otevřené
+                }
+            }
+            val t0 = System.currentTimeMillis()
+            val body = MinerClient.httpGet("127.0.0.1", server.localPort, "/api/system/info")
+            assertTrue("čtení nesmí čekat na zavření spojení", System.currentTimeMillis() - t0 < 3_000)
+            assertEquals(4950.1, MinerMath.fromAxeOs("x", body).hashrateGh, 1e-9)
+            server.close()
+        }
+        assertTrue(MinerClient.httpComplete("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}".toByteArray(), false))
+        assertFalse(MinerClient.httpComplete("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\n{}".toByteArray(), false))
+        assertFalse(MinerClient.httpComplete("HTTP/1.1 200 OK\r\n\r\n{}".toByteArray(), false))
+        assertTrue(MinerClient.httpComplete("HTTP/1.1 200 OK\r\n\r\n{}".toByteArray(), true))
+    }
+
     @Test fun cgminerWithGhsUnits() {
         // Antminer / Braiins OS hlásí výkon v GH/s
         val m = MinerMath.fromCgminer("192.168.1.9", """{"STATUS":[{"STATUS":"S"}],"SUMMARY":[{"Elapsed":100,"GHS 5s":95000.5,"GHS av":94000.0,"Accepted":12,"Rejected":1}]}""")

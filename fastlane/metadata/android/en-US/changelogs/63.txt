@@ -1,0 +1,7 @@
+Fixes after the third part of the security review:
+• A payment that a later payment of yours builds on can't be sped up – the later one would silently vanish. Speed up the last one.
+• Speed-up: the normal rate is pre-filled (not "Fast"); a rate above 100 sat/vB must be acknowledged.
+• Coins whose confirmation isn't yet verified against the block chain are not spent automatically (manual selection works).
+• Coldcard: signature type check. Server settings need a fingerprint even after locking.
+• Bitaxe miners: fixed "no reply in time" (the miner kept the connection open).
+• Notifications no longer say "confirmed" without verification. New tests.

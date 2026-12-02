@@ -133,7 +133,7 @@ object IncomingNotifier {
         val title = (if (txs.size == 1) L("Přišla platba", "Payment received") else L("Přišly ${txs.size} platby", "${txs.size} payments received")) +
             if (names.isNotEmpty()) " · " + names.joinToString(", ") else ""
         val text = (if (hide) "" else "+" + formatSat(sum) + " · ") +
-            if (txs.all { it.confirmed }) L("potvrzeno", "confirmed") else L("čeká na potvrzení", "waiting for confirmation")
+            if (txs.all { it.confirmed }) L("server hlásí potvrzení – ověřte v aplikaci", "server reports confirmation – check in the app") else L("čeká na potvrzení", "waiting for confirmation")
         val open = PendingIntent.getActivity(ctx, 0,
             Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

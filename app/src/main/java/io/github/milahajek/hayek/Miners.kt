@@ -165,7 +165,7 @@ object MinerClient {
                 write("GET $path HTTP/1.0\r\nHost: $ip\r\nAccept: application/json\r\nConnection: close\r\n\r\n".toByteArray())
                 flush()
             }
-            val raw = readAll(s).toString(Charsets.UTF_8)
+            val raw = readHttp(s).toString(Charsets.UTF_8)
             val head = raw.substringBefore("\r\n\r\n")
             require(head.startsWith("HTTP/") && head.substringAfter(' ').startsWith("200")) { "HTTP ${head.lineSequence().first()}" }
             val body = raw.substringAfter("\r\n\r\n")
@@ -180,6 +180,37 @@ object MinerClient {
             s.getOutputStream().apply { write(JSONObject().put("command", command).toString().toByteArray()); flush() }
             return readAll(s).toString(Charsets.UTF_8)
         }
+    }
+
+    /**
+     * Přečte odpověď HTTP a skončí, jakmile je celá – nečeká na zavření spojení. Některé těžaře (Bitaxe / AxeOS)
+     * nechávají spojení otevřené i po „Connection: close“; čekání na konec pak skončilo hláškou „neodpověděl včas“,
+     * přestože odpověď dávno dorazila.
+     */
+    private fun readHttp(s: Socket): ByteArray {
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        val input = s.getInputStream()
+        while (true) {
+            val n = try { input.read(buf) } catch (e: java.net.SocketTimeoutException) { if (httpComplete(out.toByteArray(), lenient = true)) break else throw e }
+            if (n < 0) break
+            out.write(buf, 0, n)
+            require(out.size() <= MAX_BYTES) { "too large" }
+            if (httpComplete(out.toByteArray(), lenient = false)) break
+        }
+        return out.toByteArray()
+    }
+
+    /** Je odpověď celá? Podle Content-Length nebo koncového kusu u chunked; [lenient] = stačí hlavička a nějaké tělo. */
+    internal fun httpComplete(data: ByteArray, lenient: Boolean): Boolean {
+        val text = String(data, Charsets.ISO_8859_1)
+        val split = text.indexOf("\r\n\r\n")
+        if (split < 0) return false
+        val head = text.substring(0, split)
+        val bodyLen = data.size - (split + 4)
+        Regex("(?im)^content-length:\\s*(\\d{1,7})\\s*$").find(head)?.let { return bodyLen >= it.groupValues[1].toInt() }
+        if (head.contains("transfer-encoding: chunked", ignoreCase = true)) return text.endsWith("\r\n0\r\n\r\n") || text.substring(split + 4) == "0\r\n\r\n"
+        return lenient && bodyLen > 0
     }
 
     private fun readAll(s: Socket): ByteArray {

@@ -529,9 +529,13 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         if (tx.canBump) viewModelScope.launch {
             val e = loadFeeEstimates()
             feeEstimates = e
-            bumpSuggested = maxOf(e?.fast ?: 2L, (tx.feeRate ?: 1) + 1)
+            // Předvyplňuje se běžná sazba (ne „Rychle“): odhad dává server a přemrštěný by uživatel snadno odklikl.
+            bumpSuggested = maxOf(e?.normal ?: 2L, (tx.feeRate ?: 1) + 1)
         }
     }
+
+    /** Potvrzené mince, jejichž blok (zatím) neprošel naším ověřením řetězu – výsledek chybí. */
+    private fun unverifiedTxids(): Set<String> = coins.filter { it.confirmed && it.txid !in chainProof }.map { it.txid }.toSet()
 
     fun prepareBump(rate: String) = run {
         val c = core ?: return@run
@@ -539,7 +543,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         val r = rate.trim().toLongOrNull() ?: throw IllegalArgumentException(L("Zadejte poplatek v sat/vB.", "Enter the fee in sat/vB."))
         // Na vyšší poplatek se nemají přibírat mince jiné skupiny (KYC / bez KYC), než ze kterých se platilo.
         val group = tagRaw("t:${tx.txid}") ?: CoinTag.keyOf(null)
-        val avoid = coins.filter { !it.frozen && it.txid != tx.txid && coinTagKey(it) != group }.map { it.id }.toSet()
+        // … ani mince, jejichž potvrzení neprošlo (nebo ještě neprošlo) ověřením řetězu bloků.
+        val avoid = coins.filter { !it.frozen && it.txid != tx.txid && (coinTagKey(it) != group || (it.confirmed && chainProof[it.txid] != true)) }.map { it.id }.toSet()
         bumpPrepared = lock.withLock { withContext(Dispatchers.IO) { c.prepareBump(tx.txid, r, avoid) } }
     }
 
@@ -993,8 +998,11 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
                     val blocks = lock.withLock { c.confirmedBlocks() }
                     ChainVerifier.verify(ChainVerifier.chain(java.io.File(getApplication<Application>().filesDir, "chain")), blocks) { c.openRaw() }
                 }
-            }.getOrNull() ?: emptyMap()
-            if (activeId == wid && core === c) { chainProof = res; proofDone = true }
+            }
+            // Zrušená úloha nesmí nic přepsat. A když ověření spadne, dřívější „neodpovídá“ zůstává v platnosti.
+            (res.exceptionOrNull() as? kotlinx.coroutines.CancellationException)?.let { throw it }
+            val out = res.getOrNull() ?: chainProof.filterValues { !it }
+            if (activeId == wid && core === c) { chainProof = out; proofDone = true }
         }
     }
 
@@ -1059,7 +1067,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
                 ?: throw IllegalArgumentException(L("V peněžence máte mince s různými značkami. Vyberte nahoře, ze kterých chcete platit (např. jen Bez KYC).", "Your wallet has coins with different tags. Choose above which ones to pay from (e.g. only No KYC)."))
             coins.filter { !it.frozen && coinTagKey(it) != from }.map { it.id }.toSet()
         } else emptySet()
-        prepared = lock.withLock { withContext(Dispatchers.IO) { c.prepare(to, sats, rate, sendAll, selected, avoid, chainProof.filterValues { !it }.keys.toSet()) } }
+        prepared = lock.withLock { withContext(Dispatchers.IO) { c.prepare(to, sats, rate, sendAll, selected, avoid, chainProof.filterValues { !it }.keys.toSet(), unverifiedTxids()) } }
     }
 
     /** Volat až po ověření. */

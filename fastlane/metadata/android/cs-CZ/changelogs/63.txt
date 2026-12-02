@@ -1,0 +1,7 @@
+Opravy po třetí části bezpečnostní kontroly:
+• Platbu, na kterou navazuje vaše pozdější platba, nejde urychlit – ta pozdější by tiše zanikla. Urychlete tu poslední.
+• Urychlení: předvyplní se běžná sazba (ne „Rychle“); sazbu nad 100 sat/vB je potřeba odkliknout.
+• Mince, jejichž potvrzení ještě není ověřené proti řetězu bloků, peněženka sama neutratí (ručně vybrat jdou).
+• Coldcard: kontrola typu podpisu. Nastavení serveru chce otisk i po zamčení.
+• Těžaři Bitaxe: oprava „neodpověděl včas“ (těžař nezavíral spojení).
+• Upozornění už netvrdí „potvrzeno“ bez ověření. Nové testy.

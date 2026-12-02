@@ -326,6 +326,17 @@ class ServerAttackTest {
         f.w.prepare(attacker, 50_000, 2, false)   // bez podezření platba připravit jde
     }
 
+    @Test fun coinWithoutFinishedVerificationIsNotSpentAutomatically() {
+        // Server ověření bloků znemožní (výsledek chybí): mince se sama nepoužije, ručně vybrat jde.
+        val f = Funded()
+        val pending = setOf(f.coinTx)
+        val e = assertThrows(IllegalArgumentException::class.java) { f.w.prepare(attacker, 50_000, 2, false, unverified = pending) }
+        assertEquals(UNVERIFIED_WAIT, e.message)
+        assertEquals(UNVERIFIED_WAIT, assertThrows(IllegalArgumentException::class.java) { f.w.prepare(attacker, 0, 2, true, unverified = pending) }.message)
+        val id = f.w.coins().first { it.txid == f.coinTx }.id
+        f.w.prepare(attacker, 50_000, 2, false, selected = setOf(id), unverified = pending)
+    }
+
     @Test fun untrustedTextIsNeutralised() {
         assertEquals("a b c", untrusted("a\nb\r\n\tc"))
         assertFalse(untrusted("go to http://evil.example/x?y=1 now").contains("evil"))

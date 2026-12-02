@@ -1,5 +1,6 @@
 package io.github.milahajek.hayek
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -35,7 +36,8 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
         val sug = vm.bumpSuggested ?: return@LaunchedEffect
         if (rate.isBlank()) {
             val fast = vm.feeEstimates?.fast
-            if (fast != null && fast >= sug) { bumpChoice = FeeChoice.FAST; rate = fast.toString() }
+            val normal = vm.feeEstimates?.normal
+            if (normal != null && normal >= sug) { bumpChoice = FeeChoice.NORMAL; rate = normal.toString() }
             else { bumpChoice = FeeChoice.CUSTOM; rate = sug.toString() }
         }
     }
@@ -85,6 +87,10 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
                     modifier = Modifier.fillMaxWidth(), maxLines = 3
                 )
 
+                if (tx.hasChild) {
+                    Spacer(Modifier.height(12.dp))
+                    GlassCard(Modifier.fillMaxWidth()) { Text(CHILD_BUMP, Modifier.padding(14.dp), fontSize = 13.sp) }
+                }
                 if (tx.canBump && !bumping && b == null) {
                     Spacer(Modifier.height(12.dp))
                     GlassCard(Modifier.fillMaxWidth()) {
@@ -149,10 +155,17 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
                             }
                         }
                     }
+                    // Stejně jako u platby: nezvyklý poplatek nebo propojení skupin je potřeba výslovně odkliknout.
+                    var bumpAck by remember(b) { mutableStateOf(false) }
+                    val needAck = b.highFee || b.mixedInputIds.isNotEmpty()
+                    if (needAck) Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.clickable { bumpAck = !bumpAck }) {
+                        Checkbox(bumpAck, { bumpAck = it })
+                        Text(L("Rozumím varování výše a chci pokračovat", "I understand the warning above and want to continue"), fontSize = 14.sp)
+                    }
                     Spacer(Modifier.height(8.dp))
                     HayekButton(
                         onClick = { vm.setNote(tx.txid, note); act.withSeed(vm, L("Urychlit transakci", "Speed up transaction")) { vm.broadcastBump(it) } },
-                        enabled = !vm.busy, modifier = Modifier.fillMaxWidth().height(52.dp)
+                        enabled = !vm.busy && (!needAck || bumpAck), modifier = Modifier.fillMaxWidth().height(52.dp)
                     ) { Icon(Icons.Default.Fingerprint, null); Spacer(Modifier.width(6.dp)); Text(L("Podepsat a odeslat", "Sign and send")) }
                     Text(L("Zatím se nic nezměnilo. Poplatek se zvýší až po podpisu.", "Nothing has changed yet. The fee is raised only after you sign."),
                         fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
