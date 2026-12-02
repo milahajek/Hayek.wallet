@@ -627,12 +627,12 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     /** Uživatel otisk potvrdil – uložíme ho a připojíme se. */
     fun acceptPin(hostPort: String, fingerprint: String) {
         prefs.edit().putString("pin:$hostPort", fingerprint).apply(); pinVersion++; pinNotice = null
-        if (isOpen) sync()
+        if (announceConnect) connectAndAnnounce() else if (isOpen) sync()
     }
     /** Právě nově uložený certifikát uzlu (adresa, otisk) – zobrazí se k porovnání. */
     var pinNotice by mutableStateOf<Pair<String, String>?>(null)
     fun rejectPin(hostPort: String) {
-        prefs.edit().remove("pin:$hostPort").apply(); pinVersion++; pinNotice = null; connected = false
+        prefs.edit().remove("pin:$hostPort").apply(); pinVersion++; pinNotice = null; connected = false; announceConnect = false
         // Odmítnutý server se nesmí dál používat přes už otevřené spojení.
         cores.values.forEach { it.disconnect() }
         PinnedRelay.forget(hostPort)
@@ -1151,6 +1151,34 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().putString("server", serverUrl).apply()
         cores.values.forEach { it.serverUrl = serverUrl }
         core?.serverUrl = serverUrl
+    }
+
+    /** Naposledy použitý vlastní (neveřejný) server – aby se k němu šlo po vyzkoušení veřejného vrátit jedním klepnutím. */
+    val lastOwnServer: String? get() = prefs.getString("last_own_server", null)
+    private fun rememberOwn(u: String) { if (u.isNotBlank() && !isPublicServer(u)) prefs.edit().putString("last_own_server", u).apply() }
+    private var announceConnect = false
+
+    /** Uloží server, hned se k němu zkusí připojit a napíše, jak to dopadlo. */
+    fun saveServer(url: String) {
+        rememberOwn(serverUrl)           // dosavadní vlastní uzel si zapamatujeme, než ho přepíšeme
+        setServer(url)
+        rememberOwn(serverUrl)
+        if (serverUrl.isBlank()) { message = L("Uloženo.", "Saved."); return }
+        announceConnect = true
+        connectAndAnnounce()
+    }
+
+    private fun connectAndAnnounce() = run {
+        val warn = if (serverUrl.startsWith("tcp://", true)) L("\n\n⚠ Spojení tcp:// není šifrované. V cizí síti (kavárna, hotel) může stejnou adresu nebo jméno mít kdokoli a uvidí adresy peněženky. Mimo domov raději peněženku neotvírejte, nebo použijte ssl://.", "\n\n⚠ A tcp:// connection isn't encrypted. On a foreign network (café, hotel) anyone can take the same address or name and see the wallet's addresses. Don't open the wallet away from home, or use ssl://.") else ""
+        try {
+            if (isOpen) syncNow() else withContext(Dispatchers.IO) { io.github.milahajek.hayek.testServer(serverUrl, pins) }
+            announceConnect = false
+            message = (if (connected != false) L("Uloženo a připojeno ✔", "Saved and connected ✔") else L("Uloženo, ale připojit se nepodařilo. Zkuste „Vyzkoušet“.", "Saved, but the connection failed. Try “Test”.")) + warn
+        } catch (e: Exception) {
+            if (isNewCert(e) != null) throw e      // ukáže se okno s certifikátem; hláška přijde po jeho potvrzení
+            announceConnect = false
+            message = L("Uloženo, ale připojit se nepodařilo.\n\n", "Saved, but the connection failed.\n\n") + friendly(e) + warn
+        }
     }
 
     fun testServer(url: String) = run {

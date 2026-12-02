@@ -43,7 +43,7 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             GlassButton(onClick = { vm.testServer(url) }, enabled = !vm.busy, modifier = Modifier.weight(1f)) { Text(L("Vyzkoušet", "Test")) }
-            HayekButton(onClick = { val save = { vm.setServer(url); vm.message = if (url.trim().startsWith("tcp://", true)) L("Uloženo.\n\n⚠ Spojení tcp:// není šifrované. V cizí síti (kavárna, hotel) může stejnou adresu nebo jméno mít kdokoli a uvidí adresy peněženky. Mimo domov raději peněženku neotvírejte, nebo použijte ssl://.", "Saved.\n\n⚠ A tcp:// connection isn't encrypted. On a foreign network (café, hotel) anyone can take the same address or name and see the wallet's addresses. Don't open the wallet away from home, or use ssl://.") else L("Uloženo.", "Saved.") }; if (vm.hasWallet) act.auth(vm, L("Změnit server", "Change server"), strong = true) { save() } else save() }, modifier = Modifier.weight(1f)) { Text(L("Uložit", "Save")) }
+            HayekButton(onClick = { if (vm.hasWallet) act.auth(vm, L("Změnit server", "Change server"), strong = true) { vm.saveServer(url) } else vm.saveServer(url) }, modifier = Modifier.weight(1f)) { Text(L("Uložit", "Save")) }
         }
         Spacer(Modifier.height(8.dp))
         if (!isPublicServer(url)) Text(L("Telefon musí být ve stejné síti jako uzel, nebo připojený domů přes VPN (např. WireGuard). Aplikace se sama od sebe nikdy nepřipojí k cizímu serveru.", "The phone must be on the same network as the node, or connected home via VPN (e.g. WireGuard). The app never connects to a foreign server on its own."),
@@ -98,6 +98,13 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        // Návrat k vlastnímu uzlu jedním klepnutím (např. po vyzkoušení veřejného serveru).
+        vm.lastOwnServer?.takeIf { it != normalizeServerUrl(url) && it != vm.serverUrl }?.let { own ->
+            Spacer(Modifier.height(8.dp))
+            HayekButton(onClick = { url = own; if (vm.hasWallet) act.auth(vm, L("Změnit server", "Change server"), strong = true) { vm.saveServer(own) } else vm.saveServer(own) }, Modifier.fillMaxWidth()) {
+                Text(L("Zpět na vlastní uzel (${own.substringAfter("://")})", "Back to my own node (${own.substringAfter("://")})"))
+            }
+        }
         Spacer(Modifier.height(8.dp))
         GlassButton(onClick = { pickPublic = true }, Modifier.fillMaxWidth()) {
             Icon(Icons.Default.Public, null); Spacer(Modifier.width(6.dp)); Text(L("Nemám vlastní uzel – veřejný server", "I have no node – public server"))
@@ -109,7 +116,7 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
                 text = {
                     Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
                         PublicServerPicker(vm) { name, u ->
-                            url = u; pickPublic = false; if (vm.hasWallet) act.auth(vm, L("Změnit server", "Change server"), strong = true) { vm.setServer(u) } else vm.setServer(u)
+                            url = u; pickPublic = false; if (vm.hasWallet) act.auth(vm, L("Změnit server", "Change server"), strong = true) { vm.saveServer(u) } else vm.saveServer(u)
                             vm.message = L("Peněženka teď používá veřejný server $name.\nNa svůj uzel se vrátíte zadáním jeho adresy a Uložit.", "The wallet now uses the public server $name.\nTo return to your node, enter its address and Save.")
                         }
                     }

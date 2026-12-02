@@ -1,0 +1,5 @@
+More convenient server settings:
+• After saving, the wallet connects right away and says "Saved and connected ✔", or why it failed.
+• The wallet remembers your own node. After trying a public server you can go back to it with one tap.
+
+Includes the new tests and small fixes from 1.27.2.

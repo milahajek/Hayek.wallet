@@ -1,0 +1,5 @@
+Pohodlnější nastavení serveru:
+• Po uložení se peněženka hned připojí a napíše „Uloženo a připojeno ✔“, nebo proč se to nepovedlo.
+• Peněženka si pamatuje váš vlastní uzel. Po vyzkoušení veřejného serveru se k němu vrátíte jedním klepnutím.
+
+Obsahuje i nové testy a drobné opravy z 1.27.2.
