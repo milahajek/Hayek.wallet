@@ -609,7 +609,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         override fun get(hostPort: String) = prefs.getString("pin:$hostPort", null)
         override fun set(hostPort: String, fingerprint: String) {
             // Lightning má vlastní potvrzení otisku předem (lnProbe) – sem přichází až potvrzený.
-            if (hostPort.startsWith("ln:")) { prefs.edit().putString("pin:$hostPort", fingerprint).apply(); return }
+            // Klíč Lightningu má tvar ln:host:port; Electrum server pojmenovaný „ln“ (ln:50002) sem nepatří.
+            if (hostPort.startsWith("ln:") && hostPort.count { it == ':' } >= 2) { prefs.edit().putString("pin:$hostPort", fingerprint).apply(); return }
             // Electrum uzel: certifikát se uloží až po potvrzení uživatelem a do té doby se nic neposílá
             // (jinak by server, který se za uzel jen vydává, dostal všechny adresy peněženky dřív, než to někdo zkontroluje).
             pinNotice = hostPort to fingerprint

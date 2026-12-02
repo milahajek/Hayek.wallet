@@ -1,0 +1,8 @@
+Fixes after the first part of a security review:
+• A payment is marked as sent only if the server returns exactly our transaction.
+• Public key and label backup only after strong authentication (fingerprint).
+• If fingerprint-change detection doesn't work, the warning is on the home screen.
+• Addresses with a leading zero (010.0.0.1) no longer pass as a home network.
+• An Electrum server named "ln" requires certificate confirmation.
+• Passphrase on wallet creation: keyboard without learning. Lightning node names are sanitised.
+• README: known limitations added, claims corrected.

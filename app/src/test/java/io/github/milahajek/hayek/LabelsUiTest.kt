@@ -54,7 +54,7 @@ class LabelsUiTest {
                     else if (dialog == 7) SuccessOverlay(Success("Odesláno", "150 000 sat")) {}
                     else if (dialog == 5) { Column(Modifier.padding(20.dp)) { ContactHint(vm, "bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g") }; ContactsDialog(vm, onDismiss = {}, onPick = {}) }
                     else if (dialog == 4) ReceiveScreen(vm, Triple(true, "150000", "Oběd s bráchou")) else Column(Modifier.padding(20.dp)) {
-                        if (dialog == 3) { DustSection(vm); Spacer(Modifier.height(16.dp)); DustPill() } else LabelsSection(vm)
+                        if (dialog == 3) { DustSection(vm); Spacer(Modifier.height(16.dp)); DustPill() } else LabelsSection(vm, act)
                     }
                     if (dialog == 1) ExportLabelsDialog(count = 12, onDismiss = {}, onConfirm = {})
                     if (dialog == 2) OfferLabelsImportDialog(vm)

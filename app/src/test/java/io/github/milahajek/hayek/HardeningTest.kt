@@ -10,7 +10,8 @@ class HardeningTest {
         listOf("tcp://192.168.1.10:50001", "tcp://10.0.0.5:50001", "tcp://172.20.1.1:50001", "tcp://127.0.0.1:50001",
             "tcp://raspiblitz.local:50001", "tcp://abcdefghijklmnop.onion:50001", "tcp://100.64.1.2:50001")
             .forEach { assertFalse(it, ServerAddr.parse(it).ssl) }
-        listOf("tcp://electrum.example.com:50001", "tcp://8.8.8.8:50001", "tcp://172.32.0.1:50001", "tcp://192.169.1.1:50001")
+        listOf("tcp://electrum.example.com:50001", "tcp://8.8.8.8:50001", "tcp://172.32.0.1:50001", "tcp://192.169.1.1:50001",
+            "tcp://010.0.0.1:50001", "tcp://0127.0.0.1:50001", "tcp://192.168.01.1:50001")
             .forEach { u -> assertThrows(u, IllegalArgumentException::class.java) { ServerAddr.parse(u) } }
         assertTrue(ServerAddr.parse("ssl://electrum.example.com:50002").ssl)
     }

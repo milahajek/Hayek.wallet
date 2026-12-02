@@ -282,6 +282,38 @@ class ServerAttackTest {
         assertFalse("neodeslaná transakce se nesmí zapsat jako vlastní", f.w.sentHere(Regex("TXID: ([0-9a-f]{64})").find(msg)!!.groupValues[1]))
     }
 
+    // ------------------------------------------------------------------ útok: „odesláno“, i když neodesláno
+
+    @Test fun attack_failedBroadcastAnsweredWithAnotherTx() {
+        // Odeslání selže a na dotaz „znáš tu transakci?“ server vrátí jinou, existující transakci.
+        val f = Funded()
+        val other = server.txs.values.first()
+        server.cheat = { m, _, _ -> when (m) {
+            "blockchain.transaction.broadcast" -> FakeElectrum.Err("rejected")
+            "blockchain.transaction.get" -> FakeElectrum.hex(other)
+            else -> null
+        } }
+        val p = f.w.prepare(attacker, 50_000, 2, false)
+        val e = assertThrows(Exception::class.java) { f.w.signAndBroadcast(p) }
+        val txid = Regex("TXID: ([0-9a-f]{64})").find(e.message.orEmpty())!!.groupValues[1]
+        assertFalse("cizí transakce nesmí potvrdit odeslání té naší", f.w.sentHere(txid))
+    }
+
+    @Test fun attack_broadcastEchoesWrongTxid() {
+        // Server „potvrdí“ odeslání cizím TXID a naši transakci nezná.
+        val f = Funded()
+        server.cheat = { m, _, _ -> if (m == "blockchain.transaction.broadcast") "00".repeat(32) else null }
+        val p = f.w.prepare(attacker, 50_000, 2, false)
+        val e = assertThrows(Exception::class.java) { f.w.signAndBroadcast(p) }
+        val txid = Regex("TXID: ([0-9a-f]{64})").find(e.message.orEmpty())!!.groupValues[1]
+        assertFalse(f.w.sentHere(txid))
+    }
+
+    @Test fun lnNamedElectrumServerStillNeedsConfirmation() {
+        val a = ServerAddr.parse("ssl://ln:50002")
+        assertEquals(1, "${a.host}:${a.port}".count { it == ':' })   // klíč Lightningu má dvě dvojtečky (ln:host:port)
+    }
+
     @Test fun untrustedTextIsNeutralised() {
         assertEquals("a b c", untrusted("a\nb\r\n\tc"))
         assertFalse(untrusted("go to http://evil.example/x?y=1 now").contains("evil"))

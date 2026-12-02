@@ -23,11 +23,18 @@ Aplikace nemá žádnou analytiku, reklamy ani telemetrii a komunikuje jen se se
 
 - **Slova jsou zamčená klíčem v čipu telefonu** a rozšifrují se jen na okamžik podpisu nebo zobrazení (od verze 1.22.0; ochranu aplikace nabídne po odemčení, do té doby jsou slova po odemčení v paměti jako dřív). Klíč v čipu přijme otisk i PIN telefonu – pravidlo „jen otiskem“ a kontrolu slov po změně otisků dál vynucuje aplikace, aby přidání otisku nezamklo peněženku navždy. Přístupový klíč k Lightning uzlu zůstává po odemčení v paměti.
 - **Potvrzené platby si peněženka ověřuje sama** (od verze 1.23.0): blok s platbou musí navazovat na kontrolní body zabudované v aplikaci a novější bloky musí mít odvedenou práci (proof-of-work) na obtížnosti, kterou si aplikace sama přepočítává. Server tak nemůže ukázat „potvrzenou“ platbu v bloku, který neexistuje. Dál serveru věří u nepotvrzených plateb, odhadu poplatků a v upozorněních na pozadí; server také může platbu zatajit. Proto: vlastní uzel přes `ssl://`.
-- Experimentální software bez profesionálního auditu. Nezávislá analýza (prosinec 2026) nenašla kritickou ani vysokou chybu; její nálezy střední a nízké závažnosti řeší verze 1.21.0 a další.
+- **Nešifrované `tcp://`** jde zadat jen pro adresy domácí sítě (192.168…, 10…, 172.16–31…, 100.64–127… kvůli VPN typu Tailscale) a jména `.local`, `.lan`, `.home.arpa`, `.onion`. Na cizí Wi-Fi ale může stejnou adresu nebo jméno mít kdokoli: uvidí pak adresy peněženky a může ukazovat falešné nepotvrzené platby. Aplikace neobsahuje Tor; `.onion` funguje jen s Torem v telefonu (např. Orbot jako VPN). Kde to jde, použijte `ssl://`.
+- **Lightning:** návod v aplikaci vytváří omezený přístupový klíč (jen platby a faktury), ale aplikace rozsah klíče neumí ověřit a přijme i plný (admin) klíč. Klíč nemá denní limit; limit je jen na jednu platbu v aplikaci.
+- **Sledovací peněženka:** při importu veřejného klíče se přísně neověřuje jeho typ ani kontrolní součet deskriptoru. Po importu si vždy porovnejte první adresu s Coldcardem.
+- **Místní prostředník pro ověření certifikátu** (běží jen v telefonu na 127.0.0.1) neověřuje, která aplikace se k němu připojuje.
+- **Záznamy uložené postaru** (veřejné klíče, sledovací peněženky, přístupový klíč k Lightningu) jsou šifrované klíčem telefonu, ale nejsou svázané s konkrétní peněženkou. Zaměnit je může jen někdo s úplným přístupem k telefonu (root).
+- **Hlídání změny otisků** se na některých telefonech nemusí podařit zapnout. Aplikace to pak hlásí na hlavní obrazovce; kdo zná PIN telefonu, si v takovém případě může přidat vlastní otisk.
+- Vydání není zmenšené ani zamlžené (R8). Automatické testy na GitHubu zatím neběží – testy pouští autor ručně před každým vydáním.
+- Experimentální software bez profesionálního auditu. Kód prošel v prosinci 2026 dvěma kontrolami pomocí AI (nejsou to nezávislé audity); jejich nálezy řeší verze 1.20.1 až 1.26.1.
 
 ## Testy proti zlému serveru
 
-Součástí testů je falešný Electrum server (`FakeElectrum`), proti kterému běží skutečná knihovna BDK. Testy `ServerAttackTest` hrají útočníka: vymyšlená potvrzená platba v blocích bez práce, jiný řetěz pro peněženku a jiný pro ověřování, falešný důkaz ve skutečném bloku, zadržené hlavičky, nesmyslné výšky, přemrštěné poplatky, podstrčené nepotvrzené platby, podvodné texty v chybách serveru a zahlcení odpověďmi. Spouští se s každým sestavením (`./gradlew testDebugUnitTest`).
+Součástí testů je falešný Electrum server (`FakeElectrum`), proti kterému běží skutečná knihovna BDK. Testy `ServerAttackTest` hrají útočníka: vymyšlená potvrzená platba v blocích bez práce, jiný řetěz pro peněženku a jiný pro ověřování, falešný důkaz ve skutečném bloku, zadržené hlavičky, nesmyslné výšky, přemrštěné poplatky, podstrčené nepotvrzené platby, podvodné texty v chybách serveru a zahlcení odpověďmi. Spouští se příkazem `./gradlew testDebugUnitTest`; autor je pouští ručně před každým vydáním (sestavení vydání je samo nespouští).
 
 ## Požadavky
 

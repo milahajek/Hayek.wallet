@@ -651,7 +651,9 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
     private fun broadcastAndApply(tx: org.bitcoindevkit.Transaction): String {
         val txid = tx.computeTxid().toString()
         try {
-            withClient { it.transactionBroadcast(tx) }
+            // Server musí vrátit TXID právě naší transakce – jiná odpověď není potvrzení odeslání.
+            val echoed = withClient { it.transactionBroadcast(tx) }.toString()
+            check(echoed.equals(txid, ignoreCase = true)) { "txid mismatch" }
         } catch (e: Exception) {
             // Odpověď se mohla jen ztratit (nebo „už ji znám“): zeptáme se uzlu, jestli transakci má.
             if (!isOwnTxKnown(txid)) {
@@ -674,8 +676,9 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         wallet.persist(persister)
     }
 
+    /** Zná server naši transakci? Nestačí „nějaká odpověď“: vrácená data musí být právě tato transakce. */
     private fun isOwnTxKnown(txid: String): Boolean = try {
-        withClient { it.transactionGetRaw(Txid.fromString(txid)) }; true
+        org.bitcoindevkit.Transaction(withClient { it.transactionGetRaw(Txid.fromString(txid)) }).computeTxid().toString().equals(txid, ignoreCase = true)
     } catch (_: Exception) { false }
 
     /**

@@ -179,7 +179,7 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
             }
             if (showContacts) ContactsDialog(vm, onDismiss = { showContacts = false })
             HorizontalDivider(Modifier.padding(vertical = 20.dp))
-            LabelsSection(vm)
+            LabelsSection(vm, act)
             HorizontalDivider(Modifier.padding(vertical = 20.dp))
             NotifySection(vm)
             HorizontalDivider(Modifier.padding(vertical = 20.dp))
@@ -215,7 +215,7 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
                     fontSize = 13.sp, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp))
             }
             if (!vm.watchOnly) GlassButton(onClick = { vm.screen = Screen.Seed }, Modifier.fillMaxWidth()) { Text(L("Zobrazit obnovovací frázi", "Show recovery phrase")) }
-            GlassButton(onClick = { vm.screen = Screen.Export }, Modifier.fillMaxWidth()) { Text(L("Veřejný klíč pro sledování (export)", "Public key for watching (export)")) }
+            GlassButton(onClick = { act.auth(vm, L("Zobrazit veřejný klíč", "Show public key"), strong = true) { vm.screen = Screen.Export } }, Modifier.fillMaxWidth()) { Text(L("Veřejný klíč pro sledování (export)", "Public key for watching (export)")) }
             GlassButton(onClick = { vm.lockApp() }, Modifier.fillMaxWidth()) { Text(L("Zamknout teď", "Lock now")) }
             var askShots by remember { mutableStateOf(false) }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {

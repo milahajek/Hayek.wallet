@@ -88,6 +88,13 @@ fun HomeScreen(vm: WalletViewModel, act: FragmentActivity) {
                             }
                     }
                 }
+                if (!vm.watchOnly && vm.store.canaryProblem() != null) item {
+                    GlassCard(Modifier.fillMaxWidth().padding(bottom = 8.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                        Text(L("⚠ Hlídání změny otisků prstů v tomhle telefonu nefunguje. Kdo zná PIN telefonu, může si přidat vlastní otisk a peněženka to nepozná. Nedávejte PIN nikomu a větší částky držte jinde.",
+                            "⚠ Fingerprint-change detection doesn't work on this phone. Anyone who knows the phone's PIN can add their own fingerprint and the wallet won't notice. Don't share the PIN and keep larger amounts elsewhere."),
+                            Modifier.padding(14.dp), fontSize = 14.sp, color = MaterialTheme.colorScheme.onErrorContainer)
+                    }
+                }
                 if (vm.chainProof.values.any { !it }) item {
                     GlassCard(Modifier.fillMaxWidth().padding(bottom = 8.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                         Text(L("⚠ Server ukazuje potvrzenou platbu v bloku, který neodpovídá skutečnému řetězu bitcoinových bloků. Zůstatku nevěřte a připojte se k jinému serveru (nejlépe vlastnímu uzlu).",

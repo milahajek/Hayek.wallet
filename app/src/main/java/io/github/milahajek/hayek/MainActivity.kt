@@ -327,7 +327,7 @@ fun App(vm: WalletViewModel, act: FragmentActivity) {
                 Screen.ServerSetup -> ServerSetupScreen(vm)
                 is Screen.Intro -> IntroScreen(vm, s.back)
                 Screen.Dice -> DiceScreen(vm)
-                is Screen.ShowSeed -> ShowSeedScreen(s.words, vm)
+                is Screen.ShowSeed -> IncognitoKeyboard { ShowSeedScreen(s.words, vm) }
                 is Screen.Verify -> IncognitoKeyboard { VerifyScreen(s, vm, act) }
                 Screen.Restore -> IncognitoKeyboard { RestoreScreen(vm, act) }
                 Screen.WatchImport -> IncognitoKeyboard { WatchImportScreen(vm, act) }

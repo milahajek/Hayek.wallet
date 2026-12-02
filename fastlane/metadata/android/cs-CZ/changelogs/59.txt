@@ -1,0 +1,8 @@
+Opravy po první části bezpečnostní kontroly:
+• Platba se označí jako odeslaná, jen když server vrátí právě naši transakci.
+• Veřejný klíč a záloha štítků jen po silném ověření (otisk).
+• Když hlídání změny otisků nefunguje, upozornění je na hlavní obrazovce.
+• Adresy s úvodní nulou (010.0.0.1) už neprojdou jako domácí síť.
+• Electrum server pojmenovaný „ln“ vyžaduje potvrzení certifikátu.
+• Heslo k frázi při zakládání: klávesnice bez učení. Jména Lightning uzlů se čistí.
+• README: doplněná známá omezení a opravená tvrzení.

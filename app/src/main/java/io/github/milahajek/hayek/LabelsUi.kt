@@ -23,7 +23,7 @@ import java.util.Locale
 
 /** Nastavení → záloha poznámek, značek KYC a zmrazení mincí (BIP-329). */
 @Composable
-fun LabelsSection(vm: WalletViewModel) {
+fun LabelsSection(vm: WalletViewModel, act: androidx.fragment.app.FragmentActivity) {
     var askExport by remember { mutableStateOf(false) }
     var exportPw by remember { mutableStateOf("") }
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
@@ -52,7 +52,8 @@ fun LabelsSection(vm: WalletViewModel) {
     }
     Spacer(Modifier.height(8.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        GlassButton(onClick = { askExport = true }, Modifier.weight(1f), enabled = !vm.busy) {
+        // Štítky prozrazují historii, kontakty a poznámky – ven jen po silném ověření, ne po pouhém odemčení PINem.
+        GlassButton(onClick = { act.auth(vm, L("Zálohovat štítky", "Back up labels"), strong = true) { askExport = true } }, Modifier.weight(1f), enabled = !vm.busy) {
             Icon(Icons.Default.Upload, null); Spacer(Modifier.width(6.dp)); Text(L("Zálohovat", "Back up"))
         }
         GlassButton(onClick = { vm.pickerOpen = true; openLauncher.launch(arrayOf("*/*")) }, Modifier.weight(1f), enabled = !vm.busy) {

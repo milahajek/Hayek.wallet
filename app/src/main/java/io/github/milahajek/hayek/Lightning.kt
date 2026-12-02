@@ -15,8 +15,9 @@ import javax.net.ssl.X509TrustManager
 /**
  * Lightning přes váš vlastní LND uzel (RaspiBlitz). Telefon je jen „dálkové ovládání“:
  * peníze jsou v kanálech na uzlu, telefon posílá uzlu příkazy přes jeho REST API (port 8080)
- * s omezeným přístupovým klíčem (macaroon), který umí jen Lightning platby a faktury –
- * nedovolí vybrat bitcoiny z uzlu, otevírat ani zavírat kanály.
+ * s přístupovým klíčem (macaroon). Návod v aplikaci vytváří omezený klíč, který umí jen Lightning platby
+ * a faktury (nedovolí vybrat bitcoiny z uzlu, otevírat ani zavírat kanály). POZOR: aplikace rozsah klíče
+ * neumí ověřit – přijme i plný (admin) klíč, pokud ho uživatel vloží.
  *
  * Certifikát uzlu se při prvním spojení připne (TOFU), stejně jako u Fulcrumu.
  */
@@ -42,8 +43,8 @@ data class LndConfig(val hostPort: String, val macaroonHex: String, val certFp: 
 
 /**
  * Přečte připojení k LND z QR kódu / textu:
- *  - `lndconnect://host:port?macaroon=…` (macaroon hex nebo base64url, případný cert se ignoruje –
- *    certifikát si připneme sami při prvním spojení),
+ *  - `lndconnect://host:port?macaroon=…` (macaroon hex nebo base64url; z případného certu nebo certfp se vezme otisk
+ *    a nabídne se k potvrzení),
  *  - nebo jen samotný macaroon (hex), pokud je zadaná adresa zvlášť.
  */
 fun parseLndConnect(raw: String, fallbackHost: String? = null): LndConfig {
@@ -224,7 +225,7 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
     /** Jméno a barva uzlu z mapy sítě (null, pokud ho uzel ještě nezná). */
     fun nodeAlias(pubkey: String): Pair<String?, String?> = aliasCache[pubkey] ?: try {
         val n = JSONObject(request("GET", "/v1/graph/node/$pubkey?include_channels=false")).optJSONObject("node")
-        ((n?.optString("alias")?.takeIf { it.isNotBlank() }) to n?.optString("color")).also { if (it.first != null) aliasCache[pubkey] = it }
+        ((n?.optString("alias")?.let { untrusted(it, 40) }?.takeIf { it.isNotBlank() }) to n?.optString("color")?.takeIf { it.matches(Regex("#[0-9a-fA-F]{6}")) }).also { if (it.first != null) aliasCache[pubkey] = it }
     } catch (e: LndException) {
         null to null
     }

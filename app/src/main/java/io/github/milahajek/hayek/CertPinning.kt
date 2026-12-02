@@ -117,7 +117,7 @@ data class ServerAddr(val ssl: Boolean, val host: String, val port: Int) {
                 )
             require(host.isNotBlank()) { L("V adrese chybí IP nebo název uzlu", "The address is missing the node's IP or name") }
             // Nešifrované spojení jde odposlechnout i podvrhnout (falešné zůstatky, poplatky, „potvrzené“ platby).
-            // Povolíme ho jen tam, kde to dává smysl: domácí síť, tento telefon, Tor (.onion se ověřuje sám).
+            // Povolíme ho jen tam, kde to dává smysl: domácí síť, tento telefon, Tor (.onion – jen s Torem v telefonu, např. Orbot jako VPN).
             require(ssl || isPrivateHost(host)) {
                 L("Nešifrované tcp:// jde jen v domácí síti (192.168…, 10…, .local) nebo přes Tor (.onion). Pro server na internetu použijte ssl://.",
                     "Unencrypted tcp:// is only allowed on a home network (192.168…, 10…, .local) or over Tor (.onion). Use ssl:// for a server on the internet.")
@@ -305,7 +305,8 @@ fun isPrivateHost(hostIn: String): Boolean {
     val host = hostIn.trim().trim('[', ']').lowercase()
     if (host == "localhost" || host.endsWith(".local") || host.endsWith(".lan") || host.endsWith(".home.arpa") || host.endsWith(".onion")) return true
     if (host == "::1" || host.startsWith("fe80:") || host.startsWith("fc") || host.startsWith("fd")) return host.contains(':')
-    val p = host.split('.').map { it.toIntOrNull() ?: return false }
+    // Jen čistý desítkový zápis: „010.0.0.1“ by systém mohl číst osmičkově (= 8.0.0.1, adresa na internetu).
+    val p = host.split('.').map { part -> part.toIntOrNull()?.takeIf { it.toString() == part } ?: return false }
     if (p.size != 4 || p.any { it !in 0..255 }) return false
     return p[0] == 10 || p[0] == 127 || (p[0] == 172 && p[1] in 16..31) || (p[0] == 192 && p[1] == 168) || (p[0] == 100 && p[1] in 64..127)
 }
