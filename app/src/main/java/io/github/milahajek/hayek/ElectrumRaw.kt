@@ -24,13 +24,19 @@ class ElectrumRaw private constructor(private val socket: Socket) : Closeable {
 
     private fun call(method: String, vararg params: Any): Any {
         val my = ++id
-        out.write((JSONObject().put("id", my).put("method", method).put("params", JSONArray(params.toList())).toString() + "\n").toByteArray())
+        out.write(
+            (JSONObject().put("id", my).put("method", method).put("params", JSONArray(params.toList()))
+                .toString() + "\n")
+                .toByteArray()
+        )
         out.flush()
         while (true) {
             val line = readLineBounded()
             val o = JSONObject(line)
             if (o.optInt("id", -1) != my) continue   // oznámení od serveru přeskočit
-            if (o.has("error") && !o.isNull("error")) throw java.io.IOException("server: " + o.get("error").toString().take(200))
+            if (o.has("error") && !o.isNull("error")) throw java.io.IOException(
+                "server: " + o.get("error").toString().take(200)
+            )
             return o.get("result")
         }
     }
@@ -49,7 +55,8 @@ class ElectrumRaw private constructor(private val socket: Socket) : Closeable {
     }
 
     /** Výška posledního bloku podle serveru (jen údaj, kam až stahovat – ověřuje se až řetěz hlaviček). */
-    fun tipHeight(): Int = (call("blockchain.headers.subscribe") as JSONObject).getInt("height").also { require(it in 0..100_000_000) { "height" } }
+    fun tipHeight(): Int = (call("blockchain.headers.subscribe") as JSONObject).getInt("height")
+        .also { require(it in 0..100_000_000) { "height" } }
 
     /** [count] hlaviček od výšky [start], surově po 80 bajtech. */
     fun headers(start: Int, count: Int): ByteArray {
@@ -78,8 +85,10 @@ class ElectrumRaw private constructor(private val socket: Socket) : Closeable {
                 }
                 addr.ssl -> {
                     val raw = Socket().apply { connect(InetSocketAddress(addr.host, addr.port), 10_000) }
-                    (SSLSocketFactory.getDefault() as SSLSocketFactory).createSocket(raw, addr.host, addr.port, true).let { s ->
-                        (s as SSLSocket).sslParameters = SSLParameters().apply { endpointIdentificationAlgorithm = "HTTPS" }.also { p ->
+                    (SSLSocketFactory.getDefault() as SSLSocketFactory)
+                        .createSocket(raw, addr.host, addr.port, true).let { s ->
+                        (s as SSLSocket).sslParameters = SSLParameters()
+                            .apply { endpointIdentificationAlgorithm = "HTTPS" }.also { p ->
                             p.protocols = s.sslParameters.protocols; p.cipherSuites = s.sslParameters.cipherSuites
                         }
                         s.startHandshake(); s
