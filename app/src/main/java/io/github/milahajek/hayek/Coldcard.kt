@@ -16,7 +16,12 @@ object ColdcardNfc {
     const val MAX_NFC = 7_800   // Coldcard sdílí přes NFC max. ~8 000 B
 
     private fun <T> withNdef(tag: Tag, block: (Ndef) -> T): T {
-        val ndef = Ndef.get(tag) ?: throw IOException(L("Zařízení nepodporuje NDEF – je to Coldcard s zapnutým NFC?", "The device doesn't support NDEF – is it a Coldcard with NFC on?"))
+        val ndef = Ndef.get(tag) ?: throw IOException(
+            L(
+                "Zařízení nepodporuje NDEF – je to Coldcard s zapnutým NFC?",
+                "The device doesn't support NDEF – is it a Coldcard with NFC on?"
+            )
+        )
         ndef.connect()
         try { return block(ndef) } finally { runCatching { ndef.close() } }
     }
@@ -25,8 +30,17 @@ object ColdcardNfc {
     fun writePsbt(tag: Tag, psbt: ByteArray) = withNdef(tag) { ndef ->
         val msg = NdefMessage(arrayOf(NdefRecord.createExternal("bitcoin.org", "psbt", psbt)))
         if (msg.byteArrayLength > ndef.maxSize) throw IOException(
-            L("Transakce je na NFC moc velká (${msg.byteArrayLength} B). Použijte paměťovou kartu.", "The transaction is too large for NFC (${msg.byteArrayLength} B). Use the memory card."))
-        if (!ndef.isWritable) throw IOException(L("Coldcard teď nepřijímá data. Na Coldcardu zvolte Advanced/Tools → NFC Tools → Sign PSBT.", "The Coldcard isn't accepting data right now. On the Coldcard choose Advanced/Tools → NFC Tools → Sign PSBT."))
+            L(
+                "Transakce je na NFC moc velká (${msg.byteArrayLength} B). Použijte paměťovou kartu.",
+                "The transaction is too large for NFC (${msg.byteArrayLength} B). Use the memory card."
+            )
+        )
+        if (!ndef.isWritable) throw IOException(
+            L(
+                "Coldcard teď nepřijímá data. Na Coldcardu zvolte Advanced/Tools → NFC Tools → Sign PSBT.",
+                "The Coldcard isn't accepting data right now. On the Coldcard choose Advanced/Tools → NFC Tools → Sign PSBT."
+            )
+        )
         ndef.writeNdefMessage(msg)
     }
 
@@ -39,7 +53,8 @@ object ColdcardNfc {
     fun recordType(r: NdefRecord): String = when (r.tnf) {
         NdefRecord.TNF_EXTERNAL_TYPE -> String(r.type, Charsets.US_ASCII).lowercase()
         NdefRecord.TNF_MIME_MEDIA -> "mime:" + String(r.type, Charsets.US_ASCII).lowercase()
-        NdefRecord.TNF_WELL_KNOWN -> if (r.type.contentEquals(NdefRecord.RTD_TEXT)) "text" else if (r.type.contentEquals(NdefRecord.RTD_URI)) "uri" else "wk"
+        NdefRecord.TNF_WELL_KNOWN -> if (r.type.contentEquals(NdefRecord.RTD_TEXT)) "text"
+            else if (r.type.contentEquals(NdefRecord.RTD_URI)) "uri" else "wk"
         else -> "other"
     }
 
@@ -56,12 +71,15 @@ object ColdcardNfc {
      */
     fun signedFrom(records: List<Pair<String, ByteArray>>, written: ByteArray?): ByteArray? {
         records.firstOrNull { it.first == "bitcoin.org:txn" }?.let { return it.second }
-        return records.firstOrNull { it.first == "bitcoin.org:psbt" && !(written != null && it.second.contentEquals(written)) }?.second
+        return records.firstOrNull {
+            it.first == "bitcoin.org:psbt" && !(written != null && it.second.contentEquals(written))
+        }?.second
     }
 
     /** Veřejný popis peněženky z exportu Coldcardu (deskriptor, nebo „Generic JSON“), případně zpub/xpub. */
     fun watchSource(text: String): String? {
-        Regex("""(wpkh|tr|sh\(wpkh)\(\[[0-9a-fA-F]{8}[^\]]*\][a-zA-Z0-9]+/[^\s"]*\*\)+(#[a-z0-9]{8})?""").find(text)?.let { return it.value }
+        Regex("""(wpkh|tr|sh\(wpkh)\(\[[0-9a-fA-F]{8}[^\]]*\][a-zA-Z0-9]+/[^\s"]*\*\)+(#[a-z0-9]{8})?""").find(text)
+            ?.let { return it.value }
         try {
             val j = JSONObject(text.trim())
             val b = j.optJSONObject("bip84") ?: return@watchSource null
