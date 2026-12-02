@@ -54,87 +54,169 @@ fun HomeScreen(vm: WalletViewModel, act: FragmentActivity) {
                     GlassCard(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
                         Column(Modifier.padding(16.dp)) {
                             Text(L("Nastavte svůj uzel", "Set up your node"), fontWeight = FontWeight.Bold)
-                            Text(L("Zadejte v Nastavení adresu svého Electrum serveru (Fulcrum, ElectRS). Kdo vlastní uzel nemá, může si tam vybrat veřejný server.", "Enter your Electrum server address (Fulcrum, ElectRS) in Settings. Without your own node you can choose a public server there."), fontSize = 13.sp)
+                            Text(
+                                L(
+                                    "Zadejte v Nastavení adresu svého Electrum serveru (Fulcrum, ElectRS). Kdo vlastní uzel nemá, může si tam vybrat veřejný server.",
+                                    "Enter your Electrum server address (Fulcrum, ElectRS) in Settings. Without your own node you can choose a public server there."
+                                ),
+                                fontSize = 13.sp
+                            )
                             Spacer(Modifier.height(8.dp))
-                            HayekButton(onClick = { vm.screen = Screen.Settings }, Modifier.fillMaxWidth()) { Text(L("Otevřít Nastavení", "Open Settings")) }
+                            HayekButton(onClick = { vm.screen = Screen.Settings }, Modifier.fillMaxWidth()) {
+                                Text(L("Otevřít Nastavení", "Open Settings"))
+                            }
                         }
                     }
                 }
-                if (vm.wallets.size > 1) item { WalletSwitcher(vm); Spacer(Modifier.height(10.dp)) }
+                if (vm.wallets.size > 1) item {
+                    WalletSwitcher(vm)
+                    Spacer(Modifier.height(10.dp))
+                }
                 item {
                     // Zůstatek bez karty – na stejném tmavém pozadí jako zbytek obrazovky.
                     Box(Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(
+                                Modifier.padding(top = 12.dp).fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
                                 // Klepnutí = všechny transakce, podržení = skrýt / zobrazit částky.
                                 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
                                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).combinedClickable(
                                     onClick = { vm.openHistory(null) },
-                                    onLongClick = { view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); vm.toggleHideBalance() },
+                                    onLongClick = {
+                                        view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                                        vm.toggleHideBalance()
+                                    },
                                 ), horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(L("Zůstatek", "Balance"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     Text(vm.amount(st?.totalSat ?: 0), fontSize = 32.sp, fontWeight = FontWeight.Bold)
-                                    Text(if (vm.hideBalance) L("skryto · podržením zobrazíte", "hidden · hold to show") else formatBtc(st?.totalSat ?: 0), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text(L("Všechny transakce ›", "All transactions ›"), fontSize = 12.sp, color = HayekOrange)
+                                    Text(
+                                        if (vm.hideBalance) L("skryto · podržením zobrazíte", "hidden · hold to show")
+                                        else formatBtc(st?.totalSat ?: 0),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        L("Všechny transakce ›", "All transactions ›"),
+                                        fontSize = 12.sp, color = HayekOrange
+                                    )
                                 }
                                 val pending = st?.pendingSat ?: 0
                                 if (pending > 0 && !vm.hideBalance) {
-                                    Text(L("z toho čeká na potvrzení: ${formatSat(pending)}", "of which unconfirmed: ${formatSat(pending)}"), color = HayekOrange, fontSize = 13.sp)
+                                    Text(
+                                        L(
+                                            "z toho čeká na potvrzení: ${formatSat(pending)}",
+                                            "of which unconfirmed: ${formatSat(pending)}"
+                                        ),
+                                        color = HayekOrange, fontSize = 13.sp
+                                    )
                                 }
                                 TagBalances(vm)
                             }
                             IconButton(onClick = { vm.toggleHideBalance() }, Modifier.align(Alignment.TopEnd)) {
-                                Icon(if (vm.hideBalance) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                    if (vm.hideBalance) L("Zobrazit zůstatek", "Show balance") else L("Skrýt zůstatek", "Hide balance"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(
+                                    if (vm.hideBalance) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                    if (vm.hideBalance) L("Zobrazit zůstatek", "Show balance")
+                                    else L("Skrýt zůstatek", "Hide balance"),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                     }
                 }
                 if (!vm.watchOnly && vm.store.canaryProblem() != null) item {
-                    GlassCard(Modifier.fillMaxWidth().padding(bottom = 8.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                        Text(L("⚠ Hlídání změny otisků prstů v tomhle telefonu nefunguje. Kdo zná PIN telefonu, může si přidat vlastní otisk a peněženka to nepozná. Nedávejte PIN nikomu a větší částky držte jinde.",
-                            "⚠ Fingerprint-change detection doesn't work on this phone. Anyone who knows the phone's PIN can add their own fingerprint and the wallet won't notice. Don't share the PIN and keep larger amounts elsewhere."),
-                            Modifier.padding(14.dp), fontSize = 14.sp, color = MaterialTheme.colorScheme.onErrorContainer)
+                    GlassCard(
+                        Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                    ) {
+                        Text(
+                            L(
+                                "⚠ Hlídání změny otisků prstů v tomhle telefonu nefunguje. Kdo zná PIN telefonu, může si přidat vlastní otisk a peněženka to nepozná. Nedávejte PIN nikomu a větší částky držte jinde.",
+                                "⚠ Fingerprint-change detection doesn't work on this phone. Anyone who knows the phone's PIN can add their own fingerprint and the wallet won't notice. Don't share the PIN and keep larger amounts elsewhere."
+                            ),
+                            Modifier.padding(14.dp), fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
                     }
                 }
                 if (vm.chainProof.values.any { !it }) item {
-                    GlassCard(Modifier.fillMaxWidth().padding(bottom = 8.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                        Text(L("⚠ Server ukazuje potvrzenou platbu v bloku, který neodpovídá skutečnému řetězu bitcoinových bloků. Zůstatku nevěřte a připojte se k jinému serveru (nejlépe vlastnímu uzlu).",
-                            "⚠ The server shows a confirmed payment in a block that doesn't match the real chain of Bitcoin blocks. Don't trust the balance and connect to another server (ideally your own node)."),
-                            Modifier.padding(14.dp), fontSize = 14.sp, color = MaterialTheme.colorScheme.onErrorContainer)
+                    GlassCard(
+                        Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                    ) {
+                        Text(
+                            L(
+                                "⚠ Server ukazuje potvrzenou platbu v bloku, který neodpovídá skutečnému řetězu bitcoinových bloků. Zůstatku nevěřte a připojte se k jinému serveru (nejlépe vlastnímu uzlu).",
+                                "⚠ The server shows a confirmed payment in a block that doesn't match the real chain of Bitcoin blocks. Don't trust the balance and connect to another server (ideally your own node)."
+                            ),
+                            Modifier.padding(14.dp), fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
                     }
                 }
-                else if (vm.proofDone && (vm.state?.txs.orEmpty()).any { it.confirmed && it.deltaSat > 0 && it.txid !in vm.chainProof }) item {
+                else if (
+                    vm.proofDone &&
+                        (vm.state?.txs.orEmpty()).any { it.confirmed && it.deltaSat > 0 && it.txid !in vm.chainProof }
+                ) item {
                     GlassCard(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-                        Text(L("⚠ U některých příchozích plateb se nepodařilo ověřit potvrzení proti řetězu bloků. Dokud se neověří, berte je jako nepotvrzené. Zkuste obnovit (stáhnout dolů).",
-                            "⚠ For some incoming payments the confirmation couldn't be verified against the block chain. Until verified, treat them as unconfirmed. Try refreshing (pull down)."),
-                            Modifier.padding(14.dp), fontSize = 13.sp, color = HayekOrange)
+                        Text(
+                            L(
+                                "⚠ U některých příchozích plateb se nepodařilo ověřit potvrzení proti řetězu bloků. Dokud se neověří, berte je jako nepotvrzené. Zkuste obnovit (stáhnout dolů).",
+                                "⚠ For some incoming payments the confirmation couldn't be verified against the block chain. Until verified, treat them as unconfirmed. Try refreshing (pull down)."
+                            ),
+                            Modifier.padding(14.dp), fontSize = 13.sp, color = HayekOrange
+                        )
                     }
                 }
                 if (vm.watchOnly) item {
                     Text(
-                        L("Jen sledování: telefon nemá soukromé klíče. Platby připraví a podepíšete je hardwarovou peněženkou (Coldcard přes NFC nebo kartu).", "Watch-only: the phone holds no private keys. It prepares payments and you sign them with a hardware wallet (Coldcard via NFC or memory card)."),
-                        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp)
+                        L(
+                            "Jen sledování: telefon nemá soukromé klíče. Platby připraví a podepíšete je hardwarovou peněženkou (Coldcard přes NFC nebo kartu).",
+                            "Watch-only: the phone holds no private keys. It prepares payments and you sign them with a hardware wallet (Coldcard via NFC or memory card)."
+                        ),
+                        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp)
                     )
                 }
                 // Mince a Lightning vedle sebe – uvolní místo pro transakce.
                 item {
-                    Row(Modifier.fillMaxWidth().padding(top = 10.dp).height(homeTileHeight()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 10.dp).height(homeTileHeight()),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         CoinsTile(vm, Modifier.weight(1f).fillMaxHeight())
                         if (vm.lnConfig != null) {
                             @Suppress("UNUSED_VARIABLE") val bv = vm.lnBackupVersion
                             val b = vm.lnBalance
                             HomeTile(
-                                icon = { Icon(Icons.Default.Bolt, null, tint = Color(0xFFF2B705), modifier = Modifier.size(16.dp)) },
+                                icon = {
+                                    Icon(
+                                        Icons.Default.Bolt, null, tint = Color(0xFFF2B705),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                },
                                 title = "Lightning",
-                                value = when { b != null -> vm.amount(b.canSendSat); vm.lnError != null -> L("nedostupný", "unreachable"); else -> "…" },
+                                value = when {
+                                    b != null -> vm.amount(b.canSendSat)
+                                    vm.lnError != null -> L("nedostupný", "unreachable")
+                                    else -> "…"
+                                },
                                 warning = vm.lnBackupNeeded,
                                 modifier = Modifier.weight(1f).fillMaxHeight(),
                             ) { vm.openLightning() }
                         }
                     }
                 }
-                item { Text(L("Poslední transakce", "Latest transactions"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)) }
+                item {
+                    Text(
+                        L("Poslední transakce", "Latest transactions"), fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
+                    )
+                }
                 if (txs.isEmpty()) item {
-                    Text(if (vm.busy) L("Načítám z vašeho uzlu…", "Loading from your node…") else L("Zatím žádné transakce.", "No transactions yet."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        if (vm.busy) L("Načítám z vašeho uzlu…", "Loading from your node…")
+                        else L("Zatím žádné transakce.", "No transactions yet."),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 items(recent, key = { it.txid }) { tx -> TxRow(tx, vm) { vm.openTxDetail(tx) } }
                 if (txs.size > recent.size) item {
@@ -146,12 +228,19 @@ fun HomeScreen(vm: WalletViewModel, act: FragmentActivity) {
             }
         }
         // Hlavní akce dole v dosahu palce.
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             HayekButton(onClick = { vm.screen = Screen.Receive }, Modifier.weight(1f).height(56.dp)) {
-                Icon(Icons.AutoMirrored.Filled.CallReceived, null); Spacer(Modifier.width(6.dp)); Text(L("Přijmout", "Receive"), fontSize = 16.sp)
+                Icon(Icons.AutoMirrored.Filled.CallReceived, null)
+                Spacer(Modifier.width(6.dp))
+                Text(L("Přijmout", "Receive"), fontSize = 16.sp)
             }
             HayekButton(onClick = { vm.openSend() }, Modifier.weight(1f).height(56.dp)) {
-                Icon(Icons.AutoMirrored.Filled.CallMade, null); Spacer(Modifier.width(6.dp)); Text(L("Odeslat", "Send"), fontSize = 16.sp)
+                Icon(Icons.AutoMirrored.Filled.CallMade, null)
+                Spacer(Modifier.width(6.dp))
+                Text(L("Odeslat", "Send"), fontSize = 16.sp)
             }
         }
     }
@@ -169,15 +258,27 @@ fun TxRow(tx: TxItem, vm: WalletViewModel, onClick: () -> Unit) {
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.clickable(onClick = onClick),
         leadingContent = {
-            Icon(if (incoming) Icons.AutoMirrored.Filled.CallReceived else Icons.AutoMirrored.Filled.CallMade, null,
-                tint = if (incoming) Color(0xFF2E9E4F) else HayekOrange, modifier = Modifier.pendingPulse(!tx.confirmed))
+            Icon(
+                if (incoming) Icons.AutoMirrored.Filled.CallReceived else Icons.AutoMirrored.Filled.CallMade, null,
+                tint = if (incoming) Color(0xFF2E9E4F) else HayekOrange, modifier = Modifier.pendingPulse(!tx.confirmed)
+            )
         },
         headlineContent = { Text(vm.amount(tx.deltaSat, sign = true), fontWeight = FontWeight.SemiBold) },
         supportingContent = {
             Column {
                 if (note.isNotBlank()) Text(note, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                Text(if (tx.confirmed) L("Potvrzeno${date?.let { " · $it" } ?: ""}", "Confirmed${date?.let { " · $it" } ?: ""}") else L("Čeká na potvrzení", "Waiting for confirmation") + if (tx.canBump) L(" · lze urychlit", " · can be sped up") else "", fontSize = 13.sp)
-                if (vm.txHasDust(tx.txid)) Box(Modifier.padding(top = 4.dp)) { DustPill(vm.coins.any { it.txid == tx.txid && it.frozen }) }
+                Text(
+                    if (tx.confirmed) L(
+                        "Potvrzeno${date?.let { " · $it" } ?: ""}",
+                        "Confirmed${date?.let { " · $it" } ?: ""}"
+                    )
+                    else L("Čeká na potvrzení", "Waiting for confirmation") +
+                        if (tx.canBump) L(" · lze urychlit", " · can be sped up") else "",
+                    fontSize = 13.sp
+                )
+                if (vm.txHasDust(tx.txid)) Box(Modifier.padding(top = 4.dp)) {
+                    DustPill(vm.coins.any { it.txid == tx.txid && it.frozen })
+                }
                 else TxTagChip(vm, tx.txid, incoming)
             }
         },
@@ -198,43 +299,81 @@ fun ReceiveScreen(vm: WalletViewModel, preview: Triple<Boolean, String, String>?
     val uri = buildPaymentUri(addr, sat, lbl)
     val isRequest = sat != null || lbl != null
     val bmp = remember(uri) { if (addr.isNotEmpty()) qrBitmap(uri) else null }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Text(L("Přijmout bitcoiny", "Receive bitcoin"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
         WalletBadge(vm)
         Spacer(Modifier.height(16.dp))
-        bmp?.let { Image(it.asImageBitmap(), L("QR kód adresy", "Address QR code"), Modifier.size(260.dp).background(Color.White).padding(8.dp)) }
+        bmp?.let {
+            Image(
+                it.asImageBitmap(), L("QR kód adresy", "Address QR code"),
+                Modifier.size(260.dp).background(Color.White).padding(8.dp)
+            )
+        }
         if (isRequest) {
             Spacer(Modifier.height(10.dp))
-            Text(listOfNotNull(sat?.let { formatSat(it) }, lbl).joinToString(" · "), fontWeight = FontWeight.SemiBold, fontSize = 17.sp, textAlign = TextAlign.Center)
+            Text(
+                listOfNotNull(sat?.let { formatSat(it) }, lbl).joinToString(" · "),
+                fontWeight = FontWeight.SemiBold, fontSize = 17.sp, textAlign = TextAlign.Center
+            )
         }
         Spacer(Modifier.height(12.dp))
         androidx.compose.foundation.text.selection.SelectionContainer {
-            Text(addr.chunked(4).joinToString(" "), fontFamily = FontFamily.Monospace, fontSize = 16.sp, textAlign = TextAlign.Center)
+            Text(
+                addr.chunked(4).joinToString(" "),
+                fontFamily = FontFamily.Monospace, fontSize = 16.sp, textAlign = TextAlign.Center
+            )
         }
         Spacer(Modifier.height(12.dp))
         GlassCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
-                Row(Modifier.fillMaxWidth().clickable { withAmount = !withAmount }, verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.fillMaxWidth().clickable { withAmount = !withAmount },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Column(Modifier.weight(1f)) {
                         Text(L("Požadovat částku", "Request an amount"), fontWeight = FontWeight.SemiBold)
-                        Text(L("QR kód bude obsahovat částku a popis – plátce je nemusí přepisovat.", "The QR code will include the amount and description – the payer doesn't have to type them."), fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            L(
+                                "QR kód bude obsahovat částku a popis – plátce je nemusí přepisovat.",
+                                "The QR code will include the amount and description – the payer doesn't have to type them."
+                            ),
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     Switch(checked = withAmount, onCheckedChange = { withAmount = it })
                 }
                 if (withAmount) {
                     OutlinedTextField(
                         value = amount, onValueChange = { amount = it.filter(Char::isDigit).take(16) },
-                        label = { Text(L("Částka v satoshi", "Amount in satoshi")) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        label = { Text(L("Částka v satoshi", "Amount in satoshi")) }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        supportingText = { Text(if (sat != null) formatBtc(sat) else L("1 BTC = 100 000 000 sat", "1 BTC = 100,000,000 sat")) }
+                        supportingText = {
+                            Text(
+                                if (sat != null) formatBtc(sat)
+                                else L("1 BTC = 100 000 000 sat", "1 BTC = 100,000,000 sat")
+                            )
+                        }
                     )
                     OutlinedTextField(
                         value = label, onValueChange = { label = it.take(100) },
-                        label = { Text(L("Popis (nepovinný)", "Description (optional)")) }, placeholder = { Text(L("např. Oběd s bráchou", "e.g. Lunch with my brother")) }, singleLine = true,
+                        label = { Text(L("Popis (nepovinný)", "Description (optional)")) },
+                        placeholder = { Text(L("např. Oběd s bráchou", "e.g. Lunch with my brother")) },
+                        singleLine = true,
                         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                        supportingText = { Text(L("Po přijetí se popis sám uloží jako poznámka k platbě.", "Once received, the description is saved as the payment's note automatically.")) }
+                        supportingText = {
+                            Text(
+                                L(
+                                    "Po přijetí se popis sám uloží jako poznámka k platbě.",
+                                    "Once received, the description is saved as the payment's note automatically."
+                                )
+                            )
+                        }
                     )
                 }
             }
@@ -243,19 +382,38 @@ fun ReceiveScreen(vm: WalletViewModel, preview: Triple<Boolean, String, String>?
         val shareText = if (isRequest) uri else addr
         HayekButton(onClick = {
             if (lbl != null) vm.rememberRequest(addr, lbl)
-            copy(ctx, shareText); vm.message = if (isRequest) L("Žádost o platbu zkopírována.", "Payment request copied.") else L("Adresa zkopírována.", "Address copied.")
+            copy(ctx, shareText)
+            vm.message = if (isRequest) L("Žádost o platbu zkopírována.", "Payment request copied.")
+            else L("Adresa zkopírována.", "Address copied.")
         }, Modifier.fillMaxWidth().height(52.dp)) {
-            Icon(Icons.Default.ContentCopy, null); Spacer(Modifier.width(6.dp)); Text(if (isRequest) L("Kopírovat žádost", "Copy request") else L("Kopírovat adresu", "Copy address"))
+            Icon(Icons.Default.ContentCopy, null)
+            Spacer(Modifier.width(6.dp))
+            Text(if (isRequest) L("Kopírovat žádost", "Copy request") else L("Kopírovat adresu", "Copy address"))
         }
         GlassButton(onClick = {
             if (lbl != null) vm.rememberRequest(addr, lbl)
-            ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, shareText),
-                if (isRequest) L("Sdílet žádost o platbu", "Share payment request") else L("Sdílet adresu", "Share address")))
+            ctx.startActivity(
+                Intent.createChooser(
+                    Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, shareText),
+                    if (isRequest) L("Sdílet žádost o platbu", "Share payment request")
+                    else L("Sdílet adresu", "Share address")
+                )
+            )
         }, Modifier.fillMaxWidth()) { Text(L("Sdílet", "Share")) }
-        if (lbl != null) LaunchedEffect(lbl, addr) { kotlinx.coroutines.delay(800); vm.rememberRequest(addr, lbl) }
-        TextButton(onClick = { vm.newAddress() }, enabled = !vm.busy) { Text(L("Vygenerovat novou adresu", "Generate a new address")) }
-        Text(L("Pro každou platbu je lepší nová adresa (soukromí). Staré adresy ale fungují dál.", "A new address for each payment is better (privacy). Old addresses still work."),
-            fontSize = 13.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (lbl != null) LaunchedEffect(lbl, addr) {
+            kotlinx.coroutines.delay(800)
+            vm.rememberRequest(addr, lbl)
+        }
+        TextButton(onClick = { vm.newAddress() }, enabled = !vm.busy) {
+            Text(L("Vygenerovat novou adresu", "Generate a new address"))
+        }
+        Text(
+            L(
+                "Pro každou platbu je lepší nová adresa (soukromí). Staré adresy ale fungují dál.",
+                "A new address for each payment is better (privacy). Old addresses still work."
+            ),
+            fontSize = 13.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         ReceiveTagPicker(vm, addr)
     }
 }
@@ -270,21 +428,51 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
     var note by remember { mutableStateOf<String?>(null) }
     var pickContact by remember { mutableStateOf(false) }
     val p = vm.prepared
-    if (pickContact) ContactsDialog(vm, onDismiss = { pickContact = false }, onPick = { c -> to = c.address; note = null; vm.prepared = null; pickContact = false })
-    if (scanning) QrScanDialog(L("Načíst adresu příjemce", "Scan recipient address"), onDismiss = { scanning = false }, onResult = { raw ->
+    if (pickContact) ContactsDialog(
+        vm,
+        onDismiss = { pickContact = false },
+        onPick = { c ->
+            to = c.address
+            note = null
+            vm.prepared = null
+            pickContact = false
+        }
+    )
+    if (scanning) QrScanDialog(
+        L("Načíst adresu příjemce", "Scan recipient address"),
+        onDismiss = { scanning = false },
+        onResult = { raw ->
         scanning = false
         val req = parsePaymentQr(raw)
         if (req == null) {
             if (LndClient.looksLikeInvoice(raw) && vm.lnConfig != null) vm.openLnPay(raw)
-            else vm.message = if (raw.trim().lowercase().let { it.startsWith("lightning:") || it.startsWith("lnbc") || it.startsWith("lnurl") })
-                L("Tohle je Lightning platba. Připojte v ⚙ Nastavení svůj Lightning uzel (LND) a pak ji zaplatíte přes ⚡ Lightning.", "This is a Lightning payment. Connect your Lightning node (LND) in ⚙ Settings and then pay it via ⚡ Lightning.")
-            else L("QR kód neobsahuje bitcoinovou adresu:\n\n${raw.take(200)}", "The QR code doesn't contain a bitcoin address:\n\n${raw.take(200)}")
+            else vm.message = if (
+                raw.trim().lowercase().let {
+                    it.startsWith("lightning:") || it.startsWith("lnbc") || it.startsWith("lnurl")
+                }
+            )
+                L(
+                    "Tohle je Lightning platba. Připojte v ⚙ Nastavení svůj Lightning uzel (LND) a pak ji zaplatíte přes ⚡ Lightning.",
+                    "This is a Lightning payment. Connect your Lightning node (LND) in ⚙ Settings and then pay it via ⚡ Lightning."
+                )
+            else L(
+                "QR kód neobsahuje bitcoinovou adresu:\n\n${raw.take(200)}",
+                "The QR code doesn't contain a bitcoin address:\n\n${raw.take(200)}"
+            )
         } else {
             to = req.address
-            req.amountSat?.let { amount = it.toString(); all = false }
+            req.amountSat?.let {
+                amount = it.toString()
+                all = false
+            }
             note = listOfNotNull(
                 req.label?.let { L("Popis: $it", "Description: $it") },
-                req.amountSat?.let { L("Částka převzata z QR kódu – zkontrolujte ji.", "Amount taken from the QR code – please check it.") }
+                req.amountSat?.let {
+                    L(
+                        "Částka převzata z QR kódu – zkontrolujte ji.",
+                        "Amount taken from the QR code – please check it."
+                    )
+                }
             ).joinToString("\n").ifEmpty { null }
             vm.prepared = null
         }
@@ -292,22 +480,46 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Text(L("Odeslat", "Send"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
         WalletBadge(vm)
-        Text(L("K dispozici: ${formatSat(vm.coins.filter { !it.frozen }.sumOf { it.valueSat })}", "Available: ${formatSat(vm.coins.filter { !it.frozen }.sumOf { it.valueSat })}") +
-            if (vm.coins.any { it.frozen }) L(" (bez zmrazených)", " (excluding frozen)") else "", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            L(
+                "K dispozici: ${formatSat(vm.coins.filter { !it.frozen }.sumOf { it.valueSat })}",
+                "Available: ${formatSat(vm.coins.filter { !it.frozen }.sumOf { it.valueSat })}"
+            ) +
+                if (vm.coins.any { it.frozen }) L(" (bez zmrazených)", " (excluding frozen)") else "",
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
-            value = to, onValueChange = { to = it.filterNot { c -> c.isWhitespace() }.removePrefix("bitcoin:").substringBefore("?"); note = null; vm.prepared = null },
-            label = { Text(L("Adresa příjemce", "Recipient address")) }, placeholder = { Text("bc1… / 1… / 3…") }, modifier = Modifier.fillMaxWidth(),
+            value = to,
+            onValueChange = {
+                to = it.filterNot { c -> c.isWhitespace() }.removePrefix("bitcoin:").substringBefore("?")
+                note = null
+                vm.prepared = null
+            },
+            label = { Text(L("Adresa příjemce", "Recipient address")) }, placeholder = { Text("bc1… / 1… / 3…") },
+            modifier = Modifier.fillMaxWidth(),
             trailingIcon = {
                 Row {
-                    IconButton(onClick = { pickContact = true }) { Icon(Icons.Default.Person, L("Adresář", "Address book")) }
-                    IconButton(onClick = { scanning = true }) { Icon(Icons.Default.QrCodeScanner, L("Načíst QR kód", "Scan QR code")) }
+                    IconButton(onClick = { pickContact = true }) {
+                        Icon(Icons.Default.Person, L("Adresář", "Address book"))
+                    }
+                    IconButton(onClick = { scanning = true }) {
+                        Icon(Icons.Default.QrCodeScanner, L("Načíst QR kód", "Scan QR code"))
+                    }
                     IconButton(onClick = {
                         paste(ctx)?.let { raw ->
                             val req = parsePaymentQr(raw)
-                            to = req?.address ?: raw.filterNot { it.isWhitespace() }.removePrefix("bitcoin:").substringBefore("?")
-                            req?.amountSat?.let { amount = it.toString(); all = false }
-                            note = L("Vloženo ze schránky – porovnejte začátek i konec adresy s tím, co vám příjemce poslal.", "Pasted from the clipboard – compare the start and end of the address with what the recipient sent you."); vm.prepared = null
+                            to = req?.address
+                                ?: raw.filterNot { it.isWhitespace() }.removePrefix("bitcoin:").substringBefore("?")
+                            req?.amountSat?.let {
+                                amount = it.toString()
+                                all = false
+                            }
+                            note = L(
+                                "Vloženo ze schránky – porovnejte začátek i konec adresy s tím, co vám příjemce poslal.",
+                                "Pasted from the clipboard – compare the start and end of the address with what the recipient sent you."
+                            )
+                            vm.prepared = null
                         }
                     }) { Icon(Icons.Default.ContentPaste, L("Vložit", "Paste")) }
                 }
@@ -316,16 +528,43 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
         )
         ContactHint(vm, to)
         OwnWalletHint(vm, to)
-        if (to.isEmpty()) OwnWalletChips(vm) { a -> to = a; note = null; vm.prepared = null }
+        if (to.isEmpty()) OwnWalletChips(vm) { a ->
+            to = a
+            note = null
+            vm.prepared = null
+        }
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
-            value = amount, onValueChange = { amount = it.filter(Char::isDigit); vm.prepared = null },
-            label = { Text(L("Částka v satoshi", "Amount in satoshi")) }, enabled = !all, modifier = Modifier.fillMaxWidth(),
+            value = amount,
+            onValueChange = {
+                amount = it.filter(Char::isDigit)
+                vm.prepared = null
+            },
+            label = { Text(L("Částka v satoshi", "Amount in satoshi")) }, enabled = !all,
+            modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            supportingText = { Text(if (amount.isNotEmpty()) formatBtc(amount.toLongOrNull() ?: 0) else L("1 BTC = 100 000 000 sat", "1 BTC = 100,000,000 sat")) }
+            supportingText = {
+                Text(
+                    if (amount.isNotEmpty()) formatBtc(amount.toLongOrNull() ?: 0)
+                    else L("1 BTC = 100 000 000 sat", "1 BTC = 100,000,000 sat")
+                )
+            }
         )
-        Row(Modifier.clickable { all = !all; vm.prepared = null }, verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = all, onCheckedChange = { all = it; vm.prepared = null }); Text(L("Poslat vše", "Send all"))
+        Row(
+            Modifier.clickable {
+                all = !all
+                vm.prepared = null
+            },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = all,
+                onCheckedChange = {
+                    all = it
+                    vm.prepared = null
+                }
+            )
+            Text(L("Poslat vše", "Send all"))
         }
         val sel = vm.coins.filter { it.id in vm.selected }
         GlassCard(Modifier.fillMaxWidth().clickable { vm.openCoins(Screen.Send) }) {
@@ -333,10 +572,19 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
                 Icon(Icons.Default.Toll, null, tint = HayekOrange)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(L("Mince k utracení (coin control)", "Coins to spend (coin control)"), fontWeight = FontWeight.SemiBold)
                     Text(
-                        if (sel.isEmpty()) L("Automaticky (zmrazené se nepoužijí)", "Automatic (frozen coins are not used)")
-                        else L("Ručně: ${sel.size} ${if (sel.size == 1) "mince" else "mincí"} · ${formatSat(sel.sumOf { it.valueSat })}", "Manual: ${sel.size} ${if (sel.size == 1) "coin" else "coins"} · ${formatSat(sel.sumOf { it.valueSat })}"),
+                        L("Mince k utracení (coin control)", "Coins to spend (coin control)"),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        if (sel.isEmpty()) L(
+                            "Automaticky (zmrazené se nepoužijí)",
+                            "Automatic (frozen coins are not used)"
+                        )
+                        else L(
+                            "Ručně: ${sel.size} ${if (sel.size == 1) "mince" else "mincí"} · ${formatSat(sel.sumOf { it.valueSat })}",
+                            "Manual: ${sel.size} ${if (sel.size == 1) "coin" else "coins"} · ${formatSat(sel.sumOf { it.valueSat })}"
+                        ),
                         fontSize = 13.sp
                     )
                 }
@@ -347,7 +595,11 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
         Spacer(Modifier.height(8.dp))
         FeePicker(
             estimates = vm.feeEstimates, choice = vm.feeChoice, rate = vm.feeRate,
-            onChoice = { vm.chooseFee(it) }, onCustomRate = { vm.feeRate = it; vm.prepared = null },
+            onChoice = { vm.chooseFee(it) },
+            onCustomRate = {
+                vm.feeRate = it
+                vm.prepared = null
+            },
             loading = vm.feeEstimates == null && vm.connected != false
         )
         Spacer(Modifier.height(16.dp))
@@ -356,10 +608,15 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
             HayekButton(onClick = { vm.prepare(to, amount, all) },
                 enabled = ready && !vm.busy,
                 modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(L("Zkontrolovat platbu", "Review payment")) }
-            Text(if (!ready) L("Nejdřív zadejte adresu a částku.", "Enter the address and amount first.")
-                else L("Zatím se nic neodešle – v dalším kroku platbu zkontrolujete a podepíšete.", "Nothing is sent yet – in the next step you check and sign the payment."),
+            Text(
+                if (!ready) L("Nejdřív zadejte adresu a částku.", "Enter the address and amount first.")
+                else L(
+                    "Zatím se nic neodešle – v dalším kroku platbu zkontrolujete a podepíšete.",
+                    "Nothing is sent yet – in the next step you check and sign the payment."
+                ),
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+            )
         } else {
             @Suppress("UNUSED_VARIABLE") val tv = vm.tagsVersion
             val inputTags = remember(p, vm.tagsVersion) { vm.inputTags(p) }
@@ -367,43 +624,114 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
             // Vysoký poplatek (může ho nadiktovat i server odhadem) – nestačí červený text, musí se odkliknout.
             val highFee = p.highFee
             var feeAck by remember(p) { mutableStateOf(false) }
-            GlassCard(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+            GlassCard(
+                Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+            ) {
                 Column(Modifier.padding(16.dp)) {
-                    Text(L("Zkontrolujte platbu – nejde vrátit!", "Check the payment – it can't be reversed!"), fontWeight = FontWeight.Bold)
+                    Text(
+                        L("Zkontrolujte platbu – nejde vrátit!", "Check the payment – it can't be reversed!"),
+                        fontWeight = FontWeight.Bold
+                    )
                     Spacer(Modifier.height(6.dp))
-                    Text(L("Komu:", "To:") + (vm.contactFor(p.to)?.let { " 👤 ${it.name}" } ?: ""), fontWeight = if (vm.contactFor(p.to) != null) FontWeight.SemiBold else null)
-                    if (vm.contactFor(p.to)?.isNew() == true) Text(L("⚠ Kontakt byl přidán v posledních 7 dnech. Zkontrolujte adresu.", "⚠ This contact was added in the last 7 days. Check the address."), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                    Text(
+                        L("Komu:", "To:") + (vm.contactFor(p.to)?.let { " 👤 ${it.name}" } ?: ""),
+                        fontWeight = if (vm.contactFor(p.to) != null) FontWeight.SemiBold else null
+                    )
+                    if (vm.contactFor(p.to)?.isNew() == true) Text(
+                        L(
+                            "⚠ Kontakt byl přidán v posledních 7 dnech. Zkontrolujte adresu.",
+                            "⚠ This contact was added in the last 7 days. Check the address."
+                        ),
+                        color = MaterialTheme.colorScheme.error, fontSize = 13.sp
+                    )
                     Text(p.to.chunked(4).joinToString(" "), fontFamily = FontFamily.Monospace, fontSize = 14.sp)
                     Spacer(Modifier.height(4.dp))
                     Text(L("Částka: ${formatSat(p.amountSat)}", "Amount: ${formatSat(p.amountSat)}"))
-                    Text(L("Poplatek: ${formatSat(p.feeSat)} (${p.feeRate} sat/vB)", "Fee: ${formatSat(p.feeSat)} (${p.feeRate} sat/vB)"))
+                    Text(
+                        L(
+                            "Poplatek: ${formatSat(p.feeSat)} (${p.feeRate} sat/vB)",
+                            "Fee: ${formatSat(p.feeSat)} (${p.feeRate} sat/vB)"
+                        )
+                    )
                     Text(L("Použité mince: ${p.inputs}", "Coins used: ${p.inputs}"))
                     MixWarning(inputTags, mixAck) { mixAck = it }
-                    Text(L("Celkem: ${formatSat(p.amountSat + p.feeSat)}", "Total: ${formatSat(p.amountSat + p.feeSat)}"), fontWeight = FontWeight.Bold)
-                    if (p.feeSat > p.amountSat / 10) Text(L("⚠ Poplatek je přes 10 % částky.", "⚠ The fee is over 10 % of the amount."), color = MaterialTheme.colorScheme.error)
-                    else if (p.feeSat > 100_000) Text(L("⚠ Poplatek je nezvykle vysoký (${formatSat(p.feeSat)}). Zkontrolujte ho.", "⚠ The fee is unusually high (${formatSat(p.feeSat)}). Please check it."), color = MaterialTheme.colorScheme.error)
-                    else if (p.feeRate > 100) Text(L("⚠ Sazba ${p.feeRate} sat/vB je nezvykle vysoká. Běžně stačí jednotky až desítky.", "⚠ A rate of ${p.feeRate} sat/vB is unusually high. Usually single digits to tens are enough."), color = MaterialTheme.colorScheme.error)
-                    if (highFee) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { feeAck = !feeAck }) {
+                    Text(
+                        L(
+                            "Celkem: ${formatSat(p.amountSat + p.feeSat)}",
+                            "Total: ${formatSat(p.amountSat + p.feeSat)}"
+                        ),
+                        fontWeight = FontWeight.Bold
+                    )
+                    if (p.feeSat > p.amountSat / 10) Text(
+                        L("⚠ Poplatek je přes 10 % částky.", "⚠ The fee is over 10 % of the amount."),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    else if (p.feeSat > 100_000) Text(
+                        L(
+                            "⚠ Poplatek je nezvykle vysoký (${formatSat(p.feeSat)}). Zkontrolujte ho.",
+                            "⚠ The fee is unusually high (${formatSat(p.feeSat)}). Please check it."
+                        ),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    else if (p.feeRate > 100) Text(
+                        L(
+                            "⚠ Sazba ${p.feeRate} sat/vB je nezvykle vysoká. Běžně stačí jednotky až desítky.",
+                            "⚠ A rate of ${p.feeRate} sat/vB is unusually high. Usually single digits to tens are enough."
+                        ),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    if (highFee) Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable { feeAck = !feeAck }
+                    ) {
                         Checkbox(feeAck, { feeAck = it })
                         Text(L("Rozumím, poplatek je vysoký", "I understand the fee is high"), fontSize = 14.sp)
                     }
-                    if (p.untrustedInputs > 0) Text(L("⚠ Platíte i z nepotvrzené příchozí platby. Když ji odesílatel zruší, zmizí i tahle platba.", "⚠ You're also paying from an unconfirmed incoming payment. If the sender cancels it, this payment disappears too."), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                    if (p.untrustedInputs > 0) Text(
+                        L(
+                            "⚠ Platíte i z nepotvrzené příchozí platby. Když ji odesílatel zruší, zmizí i tahle platba.",
+                            "⚠ You're also paying from an unconfirmed incoming payment. If the sender cancels it, this payment disappears too."
+                        ),
+                        color = MaterialTheme.colorScheme.error, fontSize = 13.sp
+                    )
                 }
             }
             Spacer(Modifier.height(12.dp))
             var coldcard by remember { mutableStateOf(false) }
             if (coldcard) ColdcardSignDialog(vm) { coldcard = false }
             if (vm.watchOnly) {
-                if (!vm.hasKeyOrigin) Text(L("⚠ Sledovací peněženka byla načtena bez otisku hardwarové peněženky (jen zpub). Coldcard takovou transakci nemusí přijmout – načtěte raději deskriptor z Coldcardu.",
-                    "⚠ This watch-only wallet was imported without the hardware wallet fingerprint (zpub only). The Coldcard may reject the transaction – import the descriptor from the Coldcard instead."),
-                    color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
-                HayekButton(onClick = { coldcard = true },
-                    enabled = !vm.busy && (!mixesNoKyc(inputTags) || mixAck) && (!highFee || feeAck), modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                    Icon(Icons.Default.Contactless, null); Spacer(Modifier.width(6.dp)); Text(L("Podepsat Coldcardem", "Sign with Coldcard"))
+                if (!vm.hasKeyOrigin) Text(
+                    L(
+                        "⚠ Sledovací peněženka byla načtena bez otisku hardwarové peněženky (jen zpub). Coldcard takovou transakci nemusí přijmout – načtěte raději deskriptor z Coldcardu.",
+                        "⚠ This watch-only wallet was imported without the hardware wallet fingerprint (zpub only). The Coldcard may reject the transaction – import the descriptor from the Coldcard instead."
+                    ),
+                    color = MaterialTheme.colorScheme.error, fontSize = 13.sp,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+                HayekButton(
+                    onClick = { coldcard = true },
+                    enabled = !vm.busy && (!mixesNoKyc(inputTags) || mixAck) && (!highFee || feeAck),
+                    modifier = Modifier.fillMaxWidth().height(52.dp)
+                ) {
+                    Icon(Icons.Default.Contactless, null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(L("Podepsat Coldcardem", "Sign with Coldcard"))
                 }
-            } else HayekButton(onClick = { act.withSeed(vm, L("Potvrdit platbu ${formatSat(p.amountSat)}", "Confirm payment ${formatSat(p.amountSat)}")) { vm.broadcast(it) } },
-                enabled = !vm.busy && (!mixesNoKyc(inputTags) || mixAck) && (!highFee || feeAck), modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                Icon(Icons.Default.Fingerprint, null); Spacer(Modifier.width(6.dp)); Text(L("Podepsat a odeslat", "Sign and send"))
+            } else HayekButton(
+                onClick = {
+                    act.withSeed(
+                        vm, L("Potvrdit platbu ${formatSat(p.amountSat)}", "Confirm payment ${formatSat(p.amountSat)}")
+                    ) {
+                        vm.broadcast(it)
+                    }
+                },
+                enabled = !vm.busy && (!mixesNoKyc(inputTags) || mixAck) && (!highFee || feeAck),
+                modifier = Modifier.fillMaxWidth().height(52.dp)
+            ) {
+                Icon(Icons.Default.Fingerprint, null)
+                Spacer(Modifier.width(6.dp))
+                Text(L("Podepsat a odeslat", "Sign and send"))
             }
             TextButton(onClick = { vm.prepared = null }, Modifier.fillMaxWidth()) { Text(L("Zrušit", "Cancel")) }
         }
@@ -415,7 +743,12 @@ fun SeedScreen(vm: WalletViewModel, act: FragmentActivity) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Text(L("Obnovovací fráze", "Recovery phrase"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
         WalletBadge(vm)
-        Text(L("Nikomu ji neukazujte. Nikdo (ani podpora) ji po vás nikdy nepotřebuje.", "Don't show it to anyone. Nobody (not even support) will ever need it from you."))
+        Text(
+            L(
+                "Nikomu ji neukazujte. Nikdo (ani podpora) ji po vás nikdy nepotřebuje.",
+                "Don't show it to anyone. Nobody (not even support) will ever need it from you."
+            )
+        )
         Spacer(Modifier.height(12.dp))
         if (vm.revealSeed) {
             SeedGrid(vm.seedWords ?: "")
@@ -424,23 +757,40 @@ fun SeedScreen(vm: WalletViewModel, act: FragmentActivity) {
                 Spacer(Modifier.height(12.dp))
                 GlassCard(Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Key, null, tint = HayekOrange); Spacer(Modifier.width(10.dp))
+                        Icon(Icons.Default.Key, null, tint = HayekOrange)
+                        Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(L("Heslo navíc (passphrase)", "Passphrase"), fontWeight = FontWeight.SemiBold)
-                            Text(if (showP) "„$p“" else "•".repeat(minOf(p.length, 16)), fontFamily = FontFamily.Monospace)
+                            Text(
+                                if (showP) "„$p“" else "•".repeat(minOf(p.length, 16)),
+                                fontFamily = FontFamily.Monospace
+                            )
                         }
-                        IconButton(onClick = { showP = !showP }) { Icon(if (showP) Icons.Default.VisibilityOff else Icons.Default.Visibility, null) }
+                        IconButton(onClick = { showP = !showP }) {
+                            Icon(if (showP) Icons.Default.VisibilityOff else Icons.Default.Visibility, null)
+                        }
                     }
                 }
             }
             vm.walletFingerprint?.let { fp ->
                 Spacer(Modifier.height(8.dp))
-                Text(L("Otisk peněženky: $fp", "Wallet fingerprint: $fp") + if (vm.seedPassphrase != null) L(" – při obnově se slovy a heslem musí vyjít stejný.", " – restoring with the words and passphrase must give the same one.") else "",
-                    fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    L("Otisk peněženky: $fp", "Wallet fingerprint: $fp") +
+                        if (vm.seedPassphrase != null) L(
+                            " – při obnově se slovy a heslem musí vyjít stejný.",
+                            " – restoring with the words and passphrase must give the same one."
+                        ) else "",
+                    fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
-        else HayekButton(onClick = { act.withSeed(vm, L("Zobrazit obnovovací frázi", "Show recovery phrase")) { vm.showSeed(it) } }, Modifier.fillMaxWidth()) {
-            Icon(Icons.Default.Fingerprint, null); Spacer(Modifier.width(6.dp)); Text(L("Zobrazit slova", "Show words"))
+        else HayekButton(
+            onClick = { act.withSeed(vm, L("Zobrazit obnovovací frázi", "Show recovery phrase")) { vm.showSeed(it) } },
+            Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.Default.Fingerprint, null)
+            Spacer(Modifier.width(6.dp))
+            Text(L("Zobrazit slova", "Show words"))
         }
     }
 }
@@ -454,8 +804,14 @@ fun CoinsScreen(vm: WalletViewModel) {
             Text(L("Mince (UTXO)", "Coins (UTXO)"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(
                 (if (false) ""
-                else L("Zaškrtněte mince, které se mají v příští platbě utratit. ❄ zmrazí minci – nikdy se nepoužije, dokud ji nerozmrazíte.", "Tick the coins to spend in the next payment. ❄ freezes a coin – it's never used until you unfreeze it.")) +
-                    L(" Štítkem označíte původ mince (Bez KYC / KYC), aby se omylem nesmíchaly.", " The tag marks a coin's origin (No KYC / KYC) so they don't get mixed by accident."),
+                else L(
+                    "Zaškrtněte mince, které se mají v příští platbě utratit. ❄ zmrazí minci – nikdy se nepoužije, dokud ji nerozmrazíte.",
+                    "Tick the coins to spend in the next payment. ❄ freezes a coin – it's never used until you unfreeze it."
+                )) +
+                    L(
+                        " Štítkem označíte původ mince (Bez KYC / KYC), aby se omylem nesmíchaly.",
+                        " The tag marks a coin's origin (No KYC / KYC) so they don't get mixed by accident."
+                    ),
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -470,22 +826,38 @@ fun CoinsScreen(vm: WalletViewModel) {
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     modifier = Modifier.clickable(enabled = !c.frozen) { vm.toggleSelect(c.id) },
                     leadingContent = {
-                        Checkbox(checked = c.id in vm.selected, enabled = !c.frozen, onCheckedChange = { vm.toggleSelect(c.id) })
+                        Checkbox(
+                            checked = c.id in vm.selected, enabled = !c.frozen,
+                            onCheckedChange = { vm.toggleSelect(c.id) }
+                        )
                     },
                     headlineContent = {
-                        Text(formatSat(c.valueSat), fontWeight = FontWeight.SemiBold,
-                            color = if (c.frozen) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+                        Text(
+                            formatSat(c.valueSat), fontWeight = FontWeight.SemiBold,
+                            color = if (c.frozen) MaterialTheme.colorScheme.onSurfaceVariant
+                            else MaterialTheme.colorScheme.onSurface
+                        )
                     },
                     supportingContent = {
                         Column {
-                            Text(c.address.take(14) + "…" + c.address.takeLast(6), fontFamily = FontFamily.Monospace, fontSize = 12.sp)
                             Text(
-                                (if (c.confirmed) L("Potvrzeno v bloku ${c.height}", "Confirmed in block ${c.height}") else L("Čeká na potvrzení", "Waiting for confirmation")) + (if (c.change) L(" · drobné", " · change") else "") + if (c.frozen) L(" · ZMRAZENO", " · FROZEN") else "",
-                                fontSize = 12.sp, color = if (c.frozen) Color(0xFF3B8ED6) else MaterialTheme.colorScheme.onSurfaceVariant
+                                c.address.take(14) + "…" + c.address.takeLast(6),
+                                fontFamily = FontFamily.Monospace, fontSize = 12.sp
+                            )
+                            Text(
+                                (if (c.confirmed) L("Potvrzeno v bloku ${c.height}", "Confirmed in block ${c.height}")
+                                else L("Čeká na potvrzení", "Waiting for confirmation")) +
+                                    (if (c.change) L(" · drobné", " · change") else "") +
+                                    if (c.frozen) L(" · ZMRAZENO", " · FROZEN") else "",
+                                fontSize = 12.sp,
+                                color = if (c.frozen) Color(0xFF3B8ED6) else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             if (!c.frozen) CoinSpendCost(c.valueSat, spendRate)
                             if (tag != null || vm.isDust(c)) Row(Modifier.padding(top = 4.dp)) {
-                                tag?.let { TagPill(it.key); Spacer(Modifier.width(6.dp)) }
+                                tag?.let {
+                                    TagPill(it.key)
+                                    Spacer(Modifier.width(6.dp))
+                                }
                                 if (vm.isDust(c)) DustPill(c.frozen)
                             }
                         }
@@ -497,8 +869,11 @@ fun CoinsScreen(vm: WalletViewModel) {
                                 Icon(Icons.AutoMirrored.Filled.OpenInNew, "Detail", Modifier.size(20.dp))
                             }
                             IconButton(onClick = { vm.setFrozen(c, !c.frozen) }, enabled = !vm.busy) {
-                                Icon(Icons.Default.AcUnit, if (c.frozen) L("Rozmrazit", "Unfreeze") else L("Zmrazit", "Freeze"),
-                                    tint = if (c.frozen) Color(0xFF3B8ED6) else MaterialTheme.colorScheme.outline)
+                                Icon(
+                                    Icons.Default.AcUnit,
+                                    if (c.frozen) L("Rozmrazit", "Unfreeze") else L("Zmrazit", "Freeze"),
+                                    tint = if (c.frozen) Color(0xFF3B8ED6) else MaterialTheme.colorScheme.outline
+                                )
                             }
                         }
                     }
@@ -509,25 +884,53 @@ fun CoinsScreen(vm: WalletViewModel) {
         GlassCard(Modifier.padding(10.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                 Text(
-                    if (sel.isEmpty()) L("Nic nevybráno – platba vybere mince automaticky.", "Nothing selected – the payment picks coins automatically.")
-                    else L("Vybráno ${sel.size} · ${formatSat(sel.sumOf { it.valueSat })}", "Selected ${sel.size} · ${formatSat(sel.sumOf { it.valueSat })}"),
+                    if (sel.isEmpty()) L(
+                        "Nic nevybráno – platba vybere mince automaticky.",
+                        "Nothing selected – the payment picks coins automatically."
+                    )
+                    else L(
+                        "Vybráno ${sel.size} · ${formatSat(sel.sumOf { it.valueSat })}",
+                        "Selected ${sel.size} · ${formatSat(sel.sumOf { it.valueSat })}"
+                    ),
                     fontWeight = FontWeight.SemiBold
                 )
                 if (sel.isNotEmpty()) {
                     val selTags = sel.map { vm.coinTag(it) }
-                    if (mixesNoKyc(selTags)) Text(L("⚠ Výběr míchá mince Bez KYC s ostatními.", "⚠ The selection mixes No-KYC coins with others."), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                    if (mixesNoKyc(selTags)) Text(
+                        L(
+                            "⚠ Výběr míchá mince Bez KYC s ostatními.",
+                            "⚠ The selection mixes No-KYC coins with others."
+                        ),
+                        color = MaterialTheme.colorScheme.error, fontSize = 13.sp
+                    )
                     Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(L("Označit vybrané:", "Tag selected:"), fontSize = 13.sp)
                         Spacer(Modifier.width(8.dp))
-                        TagPill(CoinTag.NOKYC.key, selected = selTags.all { it == CoinTag.NOKYC }) { vm.setCoinTag(sel.map { it.id }, CoinTag.NOKYC) }
+                        TagPill(CoinTag.NOKYC.key, selected = selTags.all { it == CoinTag.NOKYC }) {
+                            vm.setCoinTag(sel.map { it.id }, CoinTag.NOKYC)
+                        }
                         Spacer(Modifier.width(6.dp))
-                        TagPill(CoinTag.KYC.key, selected = selTags.all { it == CoinTag.KYC }) { vm.setCoinTag(sel.map { it.id }, CoinTag.KYC) }
+                        TagPill(CoinTag.KYC.key, selected = selTags.all { it == CoinTag.KYC }) {
+                            vm.setCoinTag(sel.map { it.id }, CoinTag.KYC)
+                        }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    GlassButton(onClick = { vm.selected = emptySet(); vm.prepared = null }, enabled = sel.isNotEmpty(), modifier = Modifier.weight(1f)) { Text(L("Zrušit výběr", "Clear selection")) }
-                    HayekButton(onClick = { vm.prepared = null; vm.screen = Screen.Send }, modifier = Modifier.weight(1f)) { Text(L("K platbě", "To payment")) }
+                    GlassButton(
+                        onClick = {
+                            vm.selected = emptySet()
+                            vm.prepared = null
+                        },
+                        enabled = sel.isNotEmpty(), modifier = Modifier.weight(1f)
+                    ) { Text(L("Zrušit výběr", "Clear selection")) }
+                    HayekButton(
+                        onClick = {
+                            vm.prepared = null
+                            vm.screen = Screen.Send
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { Text(L("K platbě", "To payment")) }
                 }
             }
         }
@@ -539,24 +942,49 @@ fun ExportScreen(vm: WalletViewModel) {
     val ctx = LocalContext.current
     val desc = vm.publicDescriptor ?: ""
     val bmp = remember(desc) { if (desc.isNotEmpty()) qrBitmap(desc, 800) else null }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Text(L("Veřejný klíč pro sledování", "Public key for watching"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
         WalletBadge(vm)
         Spacer(Modifier.height(6.dp))
         Text(
-            L("Tento deskriptor vložte do jiné aplikace (Sparrow, tato aplikace v režimu sledování…) a uvidíte tam zůstatek bez možnosti utrácet. ", "Paste this descriptor into another app (Sparrow, this app in watch mode…) to see the balance there without being able to spend. ") +
-                L("Bitcoiny s ním nikdo neukradne, ale kdo ho má, vidí všechny vaše adresy a transakce – sdílejte ho jen se svými zařízeními.", "Nobody can steal bitcoin with it, but whoever has it sees all your addresses and transactions – share it only with your own devices."),
+            L(
+                "Tento deskriptor vložte do jiné aplikace (Sparrow, tato aplikace v režimu sledování…) a uvidíte tam zůstatek bez možnosti utrácet. ",
+                "Paste this descriptor into another app (Sparrow, this app in watch mode…) to see the balance there without being able to spend. "
+            ) +
+                L(
+                    "Bitcoiny s ním nikdo neukradne, ale kdo ho má, vidí všechny vaše adresy a transakce – sdílejte ho jen se svými zařízeními.",
+                    "Nobody can steal bitcoin with it, but whoever has it sees all your addresses and transactions – share it only with your own devices."
+                ),
             fontSize = 13.sp, textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(12.dp))
-        bmp?.let { Image(it.asImageBitmap(), L("QR deskriptoru", "Descriptor QR"), Modifier.size(280.dp).background(Color.White).padding(8.dp)) }
+        bmp?.let {
+            Image(
+                it.asImageBitmap(), L("QR deskriptoru", "Descriptor QR"),
+                Modifier.size(280.dp).background(Color.White).padding(8.dp)
+            )
+        }
         Spacer(Modifier.height(12.dp))
         androidx.compose.foundation.text.selection.SelectionContainer {
             Text(desc, fontFamily = FontFamily.Monospace, fontSize = 12.sp, textAlign = TextAlign.Center)
         }
         Spacer(Modifier.height(12.dp))
-        HayekButton(onClick = { copy(ctx, desc, sensitive = true); vm.message = L("Deskriptor zkopírován (ze schránky se za minutu smaže).", "Descriptor copied (it will be cleared from the clipboard in a minute).") }, Modifier.fillMaxWidth().height(52.dp)) {
-            Icon(Icons.Default.ContentCopy, null); Spacer(Modifier.width(6.dp)); Text(L("Kopírovat", "Copy"))
+        HayekButton(
+            onClick = {
+                copy(ctx, desc, sensitive = true)
+                vm.message = L(
+                    "Deskriptor zkopírován (ze schránky se za minutu smaže).",
+                    "Descriptor copied (it will be cleared from the clipboard in a minute)."
+                )
+            },
+            Modifier.fillMaxWidth().height(52.dp)
+        ) {
+            Icon(Icons.Default.ContentCopy, null)
+            Spacer(Modifier.width(6.dp))
+            Text(L("Kopírovat", "Copy"))
         }
     }
 }
@@ -574,24 +1002,40 @@ fun HistoryScreen(vm: WalletViewModel, act: FragmentActivity, filter: String?) {
         Text(L("Transakce", "Transactions"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
         WalletBadge(vm)
         Spacer(Modifier.height(8.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             FilterChip(selected = filter == null, onClick = { vm.openHistory(null) }, label = { Text(L("Vše", "All")) })
             listOf(CoinTag.NOKYC.key, CoinTag.KYC.key, CoinTag.NONE)
                 .filter { k -> k == filter || k in groups || (k != CoinTag.NONE && TX_MIXED in groups) }
                 .forEach { k -> TagPill(k, selected = filter == k) { vm.openHistory(if (filter == k) null else k) } }
         }
         Text(
-            when (shown.size) { 1 -> L("1 transakce", "1 transaction"); in 2..4 -> L("${shown.size} transakce", "${shown.size} transactions"); else -> L("${shown.size} transakcí", "${shown.size} transactions") } +
+            when (shown.size) {
+                1 -> L("1 transakce", "1 transaction")
+                in 2..4 -> L("${shown.size} transakce", "${shown.size} transactions")
+                else -> L("${shown.size} transakcí", "${shown.size} transactions")
+            } +
                 if (filter != null && !vm.hideBalance) {
                     val sum = shown.sumOf { it.deltaSat }
                     L(" · celkem ${vm.amount(sum, sign = true)}", " · total ${vm.amount(sum, sign = true)}")
                 } else "",
-            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
         )
         if (filter != null && TX_MIXED in groups && filter != CoinTag.NONE)
-            Text(L("Platby, které použily mince s různými značkami, jsou v obou skupinách.", "Payments that used coins with different tags appear in both groups."),
-                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (shown.isEmpty()) Text(L("Žádné transakce.", "No transactions."), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
+            Text(
+                L(
+                    "Platby, které použily mince s různými značkami, jsou v obou skupinách.",
+                    "Payments that used coins with different tags appear in both groups."
+                ),
+                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        if (shown.isEmpty()) Text(
+            L("Žádné transakce.", "No transactions."), color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 12.dp)
+        )
         LazyColumn(Modifier.fillMaxSize()) {
             items(shown, key = { it.txid }) { tx -> TxRow(tx, vm) { vm.openTxDetail(tx) } }
         }
@@ -611,16 +1055,29 @@ private val TileTint = Color(0xFF9AA0AA)
 
 /** Malá dlaždice na hlavní stránce (Lightning) – stejný vystouplý styl jako Bez KYC / KYC. */
 @Composable
-private fun HomeTile(icon: @Composable () -> Unit, title: String, value: String, modifier: Modifier, warning: Boolean = false, onClick: () -> Unit) {
+private fun HomeTile(
+    icon: @Composable () -> Unit,
+    title: String,
+    value: String,
+    modifier: Modifier,
+    warning: Boolean = false,
+    onClick: () -> Unit
+) {
     RaisedTile(TileTint, onClick, modifier, horizontalAlignment = Alignment.Start) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             icon()
             Spacer(Modifier.width(6.dp))
             Text("$title ›", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (warning) { Spacer(Modifier.width(4.dp)); Box(Modifier.size(7.dp).clip(androidx.compose.foundation.shape.CircleShape).background(HayekOrange)) }
+            if (warning) {
+                Spacer(Modifier.width(4.dp))
+                Box(Modifier.size(7.dp).clip(androidx.compose.foundation.shape.CircleShape).background(HayekOrange))
+            }
         }
         Spacer(Modifier.weight(1f))
-        Text(value, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(
+            value, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -640,16 +1097,28 @@ private fun CoinsTile(vm: WalletViewModel, modifier: Modifier) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Toll, null, tint = HayekOrange, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(L("Mince · ${coins.size} ›", "Coins · ${coins.size} ›"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    L("Mince · ${coins.size} ›", "Coins · ${coins.size} ›"),
+                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             Spacer(Modifier.weight(1f))
             if (coins.isEmpty()) Text(L("žádné", "none"), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            else Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
                 coins.take(maxDots).forEach { c ->
                     val color = if (c.frozen) Color(0xFF3B8ED6) else vm.coinTag(c)?.color ?: CoinTag.UNTAGGED_COLOR
-                    Box(Modifier.size(10.dp).clip(androidx.compose.foundation.shape.CircleShape).background(color.copy(alpha = if (c.confirmed) 1f else 0.45f)))
+                    Box(
+                        Modifier.size(10.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(color.copy(alpha = if (c.confirmed) 1f else 0.45f))
+                    )
                 }
-                if (coins.size > maxDots) Text("+${coins.size - maxDots}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (coins.size > maxDots) Text(
+                    "+${coins.size - maxDots}", fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             Spacer(Modifier.weight(1f))
             if (active.isNotEmpty() && rate != null) {
@@ -657,7 +1126,10 @@ private fun CoinsTile(vm: WalletViewModel, modifier: Modifier) {
                 val dust = active.count { SpendCost.level(it.valueSat, rate) == SpendCost.Level.DUST }
                 Text(
                     if (dust > 0) L("$dust se nevyplatí utratit", "$dust not worth spending")
-                    else L("utratit ≈ ${if (vm.hideBalance) "•••" else formatSat(cost)}", "to spend ≈ ${if (vm.hideBalance) "•••" else formatSat(cost)}"),
+                    else L(
+                        "utratit ≈ ${if (vm.hideBalance) "•••" else formatSat(cost)}",
+                        "to spend ≈ ${if (vm.hideBalance) "•••" else formatSat(cost)}"
+                    ),
                     fontSize = 11.sp, maxLines = 1,
                     color = if (dust > 0) SpendCost.Level.DUST.color else MaterialTheme.colorScheme.onSurfaceVariant
                 )
