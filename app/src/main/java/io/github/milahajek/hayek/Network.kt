@@ -37,8 +37,15 @@ data class NetworkStats(
 
     fun toJson(): String = JSONObject().apply {
         put("at", fetchedAt); put("ver", serverVersion); put("proto", protocol); pruning?.let { put("prune", it) }
-        put("ping", latencyMs); put("tip", tipHeight); put("recent", JSONArray(recentTimes)); put("day", dayAgoTime)
-        put("epoch", epochStartTime); put("bits", bits); put("fast", fastFee); put("normal", normalFee); put("slow", slowFee)
+        put("ping", latencyMs)
+        put("tip", tipHeight)
+        put("recent", JSONArray(recentTimes))
+        put("day", dayAgoTime)
+        put("epoch", epochStartTime)
+        put("bits", bits)
+        put("fast", fastFee)
+        put("normal", normalFee)
+        put("slow", slowFee)
         put("relay", relayFee)
     }.toString()
 
@@ -48,7 +55,8 @@ data class NetworkStats(
                 val o = JSONObject(it)
                 val r = o.getJSONArray("recent")
                 NetworkStats(
-                    o.getLong("at"), o.getString("ver"), o.getString("proto"), if (o.has("prune")) o.getLong("prune") else null,
+                    o.getLong("at"), o.getString("ver"), o.getString("proto"),
+                    if (o.has("prune")) o.getLong("prune") else null,
                     o.getLong("ping"), o.getLong("tip"), List(r.length()) { i -> r.getLong(i) }, o.getLong("day"),
                     o.getLong("epoch"), o.getLong("bits"), o.getLong("fast"), o.getLong("normal"), o.getLong("slow"),
                     o.getDouble("relay"),
@@ -98,7 +106,9 @@ object ChainMath {
         return total
     }
 
-    data class Retarget(val blocksDone: Long, val blocksLeft: Long, val avgSec: Double?, val change: Double?, val etaSec: Long)
+    data class Retarget(
+        val blocksDone: Long, val blocksLeft: Long, val avgSec: Double?, val change: Double?, val etaSec: Long
+    )
 
     /** Stav období obtížnosti; [epochStartTime] = čas bloku tip − tip % 2016. */
     fun retarget(tip: Long, tipTime: Long, epochStartTime: Long): Retarget {
@@ -111,12 +121,17 @@ object ChainMath {
         return Retarget(done, left, avg, change, (left * (avg ?: TARGET_SPACING)).toLong())
     }
 
-    data class Halving(val nextHeight: Long, val blocksLeft: Long, val subsidyNow: Long, val subsidyNext: Long, val progress: Float, val etaSec: Long)
+    data class Halving(
+        val nextHeight: Long, val blocksLeft: Long, val subsidyNow: Long, val subsidyNext: Long, val progress: Float,
+        val etaSec: Long
+    )
 
     fun halving(tip: Long): Halving {
         val next = (tip / HALVING + 1) * HALVING
         val left = next - tip
-        return Halving(next, left, subsidy(tip), subsidy(next), (tip % HALVING).toFloat() / HALVING, (left * TARGET_SPACING).toLong())
+        return Halving(
+            next, left, subsidy(tip), subsidy(next), (tip % HALVING).toFloat() / HALVING, (left * TARGET_SPACING).toLong()
+        )
     }
 }
 
@@ -143,7 +158,8 @@ fun readNetworkStats(c: ElectrumClient, fees: FeeEstimates? = null): NetworkStat
     val fast = fees?.fast ?: maxOf(est(2) ?: normal, normal)
     val relay = runCatching { c.relayFee() * 100_000_000 / 1000 }.getOrDefault(1.0)
     return NetworkStats(
-        System.currentTimeMillis(), untrusted(features.serverVersion, 40), untrusted(features.protocolMax, 12), features.pruning,
+        System.currentTimeMillis(), untrusted(features.serverVersion, 40), untrusted(features.protocolMax, 12),
+        features.pruning,
         latency, h, recent, day, epoch, tip.header.bits.toLong() and 0xffffffffL, fast, normal, slow, relay,
     )
 }
@@ -156,7 +172,8 @@ object NetworkCache {
     fun kind(ctx: Context): String? = prefs(ctx).getString("kind", null)
     fun lastAttemptOk(ctx: Context) = prefs(ctx).getBoolean("ok", true)
     fun save(ctx: Context, s: NetworkStats, public: Boolean) {
-        prefs(ctx).edit().putString("stats", s.toJson()).putString("kind", if (public) "public" else "own").putBoolean("ok", true).apply()
+        prefs(ctx).edit().putString("stats", s.toJson()).putString("kind", if (public) "public" else "own")
+            .putBoolean("ok", true).apply()
     }
     fun failed(ctx: Context) { prefs(ctx).edit().putBoolean("ok", false).apply() }
 }
@@ -182,7 +199,8 @@ class NetworkWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
             try { readNetworkStats(c) } finally { runCatching { c.close() } }
         }.onSuccess { NetworkCache.save(ctx, it, isPublicServer(server)) }
             .onFailure { NetworkCache.failed(ctx) }.isSuccess
-        // Těžaře (adresy v domácí síti) zkoušíme na pozadí jen tehdy, když jsme právě dosáhli vlastního uzlu v domácí síti –
+        // Těžaře (adresy v domácí síti) zkoušíme na pozadí jen tehdy,
+        // když jsme právě dosáhli vlastního uzlu v domácí síti –
         // v cizí síti by se jinak dalo vidět, že telefon hledá zařízení na konkrétních adresách.
         val home = reached && runCatching { isPrivateHost(ServerAddr.parse(server).host) }.getOrDefault(false)
         if (home) runCatching { MinerStore.refresh(ctx) }
