@@ -38,6 +38,30 @@ Aplikace nemá žádnou analytiku, reklamy ani telemetrii a komunikuje jen se se
 
 Součástí testů je falešný Electrum server (`FakeElectrum`), proti kterému běží skutečná knihovna BDK. Testy `ServerAttackTest` hrají útočníka: vymyšlená potvrzená platba v blocích bez práce, jiný řetěz pro peněženku a jiný pro ověřování, falešný důkaz ve skutečném bloku, zadržené hlavičky, nesmyslné výšky, přemrštěné poplatky, podstrčené nepotvrzené platby, podvodné texty v chybách serveru a zahlcení odpověďmi. Spouští se příkazem `./gradlew testDebugUnitTest`; autor je pouští ručně před každým vydáním (sestavení vydání je samo nespouští).
 
+## Jak pomoct s testováním
+
+Peněženku vyvíjí jeden člověk s pomocí AI a každá zkušenost z běžného používání pomůže víc než další čtení kódu.
+
+**Pravidla**
+- Jen malé částky, jejichž ztrátu unesete.
+- Slova si zapište na papír a zálohu hned ověřte (aplikace se zeptá). Slova nefoťte, nekopírujte a nikam je nepište.
+- Když se něco zdá divné (zůstatek nesedí, mince nejdou utratit), **nemažte aplikaci ani její data**. Peníze jsou na blockchainu; nejdřív napište.
+- Pokud můžete, používejte vlastní uzel přes `ssl://`.
+
+**Co stojí za vyzkoušení**
+1. Založit peněženku kostkami, zapsat slova a obnovit ji ze slov na jiném telefonu nebo v jiné peněžence (Sparrow, Electrum) – sedí adresy?
+2. Přijmout a odeslat malou platbu; TXID zkontrolovat v nezávislém průzkumníku.
+3. Poslat dvě platby za sebou s nízkým poplatkem a zkusit urychlit první (má odmítnout) a pak druhou.
+4. Coldcard: sledovací peněženka, podpis přes NFC i soubor; první adresu porovnat s Coldcardem.
+5. Víc peněženek: přepínat mezi nimi během načítání a odesílání.
+6. Otočit telefon nebo zhasnout displej uprostřed akce (odemykání, odesílání, záloha štítků).
+7. Přidat nebo smazat otisk prstu v telefonu – vyžádá si peněženka kontrolu slov?
+8. Těžaři (Bitaxe, NerdAxe, Avalon), i přes VPN domů.
+
+**Kam hlásit**
+- Běžné chyby a nápady: [Issues](https://github.com/milahajek/Hayek.wallet/issues). Uveďte verzi aplikace, výrobce telefonu a verzi Androidu, typ serveru (vlastní / veřejný) a co přesně jste udělali. Snímky obrazovky vítány – nikdy ne z obrazovek se slovy.
+- **Bezpečnostní chyby prosím ne veřejně**, ale soukromě přes [nahlášení zranitelnosti](https://github.com/milahajek/Hayek.wallet/security/advisories/new) (viz `SECURITY.md`).
+
 ## Požadavky
 
 - Android 11 nebo novější, nastavený zámek obrazovky (PIN / otisk).
@@ -79,6 +103,8 @@ GNU General Public License v3.0 nebo novější – viz [`LICENSE`](LICENSE). Li
 ---
 
 ## English
+
+> **Want to help test?** Use small amounts only, write the seed words on paper, and never delete the app when something looks wrong – write first. Ordinary bugs go to [Issues](https://github.com/milahajek/Hayek.wallet/issues); security issues please report privately via [Report a vulnerability](https://github.com/milahajek/Hayek.wallet/security/advisories/new) (see `SECURITY.md`).
 
 > ⚠️ **Experimental, unaudited software.** Use with small amounts only. Provided "as is", without any warranty (see `LICENSE`). The app is available in English and Czech.
 
