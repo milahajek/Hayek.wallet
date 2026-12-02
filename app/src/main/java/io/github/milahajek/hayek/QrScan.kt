@@ -83,7 +83,9 @@ class QrDecoder {
 fun QrScanDialog(title: String, onResult: (String) -> Unit, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     var granted by remember {
-        mutableStateOf(ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        )
     }
     var denied by remember { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
@@ -95,7 +97,10 @@ fun QrScanDialog(title: String, onResult: (String) -> Unit, onDismiss: () -> Uni
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             if (granted) CameraPreview(onResult)
             else Text(
-                if (denied) L("Bez povolení fotoaparátu nelze QR kód načíst. Povolte ho v Nastavení telefonu → Aplikace → Hayek Wallet → Oprávnění.", "Without camera permission the QR code can't be scanned. Allow it in phone Settings → Apps → Hayek Wallet → Permissions.")
+                if (denied) L(
+                    "Bez povolení fotoaparátu nelze QR kód načíst. Povolte ho v Nastavení telefonu → Aplikace → Hayek Wallet → Oprávnění.",
+                    "Without camera permission the QR code can't be scanned. Allow it in phone Settings → Apps → Hayek Wallet → Permissions."
+                )
                 else L("Čekám na povolení fotoaparátu…", "Waiting for camera permission…"),
                 color = Color.White, textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.Center).padding(32.dp)
@@ -111,7 +116,10 @@ fun QrScanDialog(title: String, onResult: (String) -> Unit, onDismiss: () -> Uni
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium)
-                Text(L("Namiřte fotoaparát na QR kód", "Point the camera at a QR code"), color = Color(0xCCFFFFFF), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    L("Namiřte fotoaparát na QR kód", "Point the camera at a QR code"), color = Color(0xCCFFFFFF),
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
             FilledTonalIconButton(
                 onClick = onDismiss,
