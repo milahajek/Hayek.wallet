@@ -108,6 +108,29 @@ class ServerAttackTest {
         assertEquals(mapOf(id to true), proof(w, world.verifier()))
     }
 
+    /**
+     * Server jednou selže uprostřed synchronizace → withClient to zopakuje. Opakování musí dostat NOVÝ
+     * FullScanRequest; se starým (už spotřebovaným) BDK hlásilo RequestAlreadyConsumed.
+     */
+    @Test fun syncRetryAfterServerErrorUsesFreshRequest() {
+        val world = World(); repeat(4) { world.mine() }
+        val w = wallet()
+        val pay = payment(w.state().address, 150_000, 1)
+        val h = world.mine(merkleOf(txid(pay))); repeat(6) { world.mine() }
+        server.headers = world.chain
+        serve(pay, w.state().address, h)
+        val failedOnce = java.util.concurrent.atomic.AtomicBoolean(false)
+        server.cheat = { m, _, _ ->
+            if (m == "blockchain.scripthash.get_history" && failedOnce.compareAndSet(false, true)) {
+                FakeElectrum.Err("temporary failure")
+            } else null
+        }
+
+        w.sync()
+        assertTrue(failedOnce.get())
+        assertEquals(150_000L, w.state().txs.single().deltaSat)
+    }
+
     /** Poctivý základ pro další útoky: peněženka s jednou skutečně potvrzenou platbou 150 000 sat. */
     private inner class Funded {
         val world = World().also { w -> repeat(4) { w.mine() } }
