@@ -65,9 +65,9 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- Více peněženek ----------
     /** Seznam peněženek. Stávající jediná peněženka se stane první („Kapesní“) a její data zůstanou, kde byla. */
-    var wallets by mutableStateOf(WalletRegistry.loadOrMigrate(prefs.getString("wallets", null), store.hasSeed(), ""))
+    var wallets by mutableStateOf(WalletRegistry.loadOrMigrate(settings.walletsJson(), store.hasSeed(), ""))
         private set
-    var activeId by mutableStateOf(prefs.getString("active_wallet", null)?.takeIf { id -> wallets.any { it.id == id } }
+    var activeId by mutableStateOf(settings.activeWallet()?.takeIf { id -> wallets.any { it.id == id } }
         ?: wallets.firstOrNull()?.id ?: WalletRegistry.PRIMARY_ID)
         private set
     val activeWallet: WalletInfo? get() = wallets.find { it.id == activeId }
@@ -126,7 +126,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     private fun saveWallets(list: List<WalletInfo>) {
         wallets = list
         // commit: seznam musí být na disku dřív, než se smaže nebo přidá tajemství
-        prefs.edit().putString("wallets", WalletRegistry.toJson(list)).commit()
+        settings.saveWalletsJson(WalletRegistry.toJson(list))
     }
 
     /** Jen pro náhledy obrazovek v testech: kanály jsou zálohované. */
@@ -171,7 +171,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun activate(id: String) {
         activeId = id
-        prefs.edit().putString("active_wallet", id).apply()
+        settings.setActiveWallet(id)
         core = cores[id]
         state = states[id]
         coins = emptyList()
@@ -788,7 +788,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
                 store.saveExtra(store.pubName(w.slot), cores[w.id]!!.sealedSecret())
             }
         }
-        if (fixed != wallets || !prefs.contains("wallets")) saveWallets(fixed)
+        if (fixed != wallets || !settings.hasWallets()) saveWallets(fixed)
         // Úklid po nedokončeném mazání (pád mezi uložením seznamu a smazáním tajemství):
         // záznamy, které už žádné peněžence nepatří.
         // Maže se jen to, co bylo výslovně určeno ke smazání a co už v seznamu peněženek není – nikdy „cokoli navíc“.
@@ -884,8 +884,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         val first = wallets.isEmpty()
         // Číslo se nikdy nepoužije dvakrát (ani po smazání), aby se data staré a nové peněženky nemohla potkat.
         val id = if (first) WalletRegistry.PRIMARY_ID
-        else WalletRegistry.newId(wallets, prefs.getInt("wallet_seq", 1)).also {
-            prefs.edit().putInt("wallet_seq", it.removePrefix("w").toIntOrNull() ?: 1).commit()
+        else WalletRegistry.newId(wallets, settings.walletSeq()).also {
+            settings.setWalletSeq(it.removePrefix("w").toIntOrNull() ?: 1)
         }
         val kind = if (words.startsWith(WalletCore.WATCH_PREFIX)) "watch" else "hot"
         val slot = if (first) WalletRegistry.SLOT_SEED else "wallet_$id"
@@ -1312,7 +1312,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         }
         // Číslo smazané peněženky se už nepřidělí znovu.
         id.removePrefix("w").toIntOrNull()?.let { n ->
-            if (n > prefs.getInt("wallet_seq", 1)) prefs.edit().putInt("wallet_seq", n).commit()
+            if (n > settings.walletSeq()) settings.setWalletSeq(n)
         }
         // Nejdřív seznam (commit), pak tajemství: při pádu uprostřed zůstane nanejvýš nepoužitý šifrovaný záznam
         // (uklidí se při příštím odemčení), nikdy záměna.
@@ -1324,8 +1324,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         cores.remove(id); states.remove(id); balances = balances - id
         sp(WalletRegistry.notesPrefs(id)).edit().clear().apply()
         sp(WalletRegistry.tagPrefs(id)).edit().clear().apply()
-        if (id == WalletRegistry.PRIMARY_ID) prefs.edit().remove("label_changes").remove("labels_backup_at")
-            .remove("dust_seen").remove("dust_ids").apply()
+        if (id == WalletRegistry.PRIMARY_ID) settings.removePrimaryWalletKeys()
         else sp(WalletRegistry.walletPrefs(id)).edit().clear().apply()
         val db = dbFile(id)
         WalletCore.files(db).forEach { it.delete() }
@@ -1371,9 +1370,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         adding = false
         activeId = WalletRegistry.PRIMARY_ID
         notesPrefs = sp("notes"); tagPrefs = sp("coin_tags"); wPrefs = prefs
-        prefs.edit().remove("wallets").remove("active_wallet").remove("contacts").remove("ln_limit")
-            .remove("ln_backup_set").remove("ln_backup_at").remove("hide_balance").remove("label_changes")
-            .remove("labels_backup_at").remove("dust_seen").remove("dust_ids").apply()
+        settings.removeOnDeleteEverything()
         dbFile(WalletRegistry.PRIMARY_ID).let { db -> WalletCore.files(db).forEach { it.delete() } }
         core = null
         state = null
