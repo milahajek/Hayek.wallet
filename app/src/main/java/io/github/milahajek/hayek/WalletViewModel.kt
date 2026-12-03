@@ -250,34 +250,26 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     fun amount(sat: Long, sign: Boolean = false): String =
         if (hideBalance) "••••• sat" else (if (sign && sat >= 0) "+" else "") + formatSat(sat)
 
-    // ---------- Poznámky k transakcím (jen v telefonu) ----------
+    // ---------- Poznámky a značky mincí KYC / bez KYC (jen v telefonu) – viz LabelsModel.kt ----------
+    // Soubory zobrazené peněženky; mění je activate() a deleteEverything(), LabelsModel je čte přes funkce.
     private var notesPrefs = sp(WalletRegistry.notesPrefs(activeId))
-    var notesVersion by mutableIntStateOf(0)
-        private set
-    fun note(txid: String): String = notesPrefs.getString(txid, "").orEmpty()
-    fun setNote(txid: String, text: String) {
-        if (note(txid) == text.trim().take(200)) return
-        notesPrefs.edit().apply { if (text.isBlank()) remove(txid) else putString(txid, text.trim().take(200)) }.apply()
-        notesVersion++; labelChanged()
-    }
-
-    // ---------- Značky mincí KYC / bez KYC (jen v telefonu) ----------
     private var tagPrefs = sp(WalletRegistry.tagPrefs(activeId))
-    var tagsVersion by mutableIntStateOf(0)
-        private set
-    private fun tagRaw(k: String): String? = tagPrefs.getString(k, null)
-    fun coinTag(c: CoinItem): CoinTag? { tagsVersion; return resolveTag(c, ::tagRaw) }
-    fun coinTagKey(c: CoinItem): String = CoinTag.keyOf(coinTag(c))
-    fun addressTag(address: String): CoinTag? { tagsVersion; return CoinTag.of(tagRaw("a:$address")) }
-    fun setCoinTag(ids: Collection<String>, tag: CoinTag?) {
-        tagPrefs.edit().apply { ids.forEach { putString("c:$it", CoinTag.keyOf(tag)) } }.apply()
-        tagsVersion++; prepared = null; labelChanged()
-    }
-    fun setAddressTag(address: String, tag: CoinTag?) {
-        if (addressTag(address) == tag) return
-        tagPrefs.edit().apply { if (tag == null) remove("a:$address") else putString("a:$address", tag.key) }.apply()
-        tagsVersion++; labelChanged()
-    }
+    private val labelsModel = LabelsModel({ notesPrefs }, { tagPrefs }, { state }, { prepared = null }, { labelChanged() })
+    var notesVersion: Int
+        get() = labelsModel.notesVersion
+        private set(v) { labelsModel.notesVersion = v }
+    fun note(txid: String): String = labelsModel.note(txid)
+    fun setNote(txid: String, text: String) = labelsModel.setNote(txid, text)
+
+    var tagsVersion: Int
+        get() = labelsModel.tagsVersion
+        private set(v) { labelsModel.tagsVersion = v }
+    private fun tagRaw(k: String): String? = labelsModel.tagRaw(k)
+    fun coinTag(c: CoinItem): CoinTag? = labelsModel.coinTag(c)
+    fun coinTagKey(c: CoinItem): String = labelsModel.coinTagKey(c)
+    fun addressTag(address: String): CoinTag? = labelsModel.addressTag(address)
+    fun setCoinTag(ids: Collection<String>, tag: CoinTag?) = labelsModel.setCoinTag(ids, tag)
+    fun setAddressTag(address: String, tag: CoinTag?) = labelsModel.setAddressTag(address, tag)
     /** Ze které skupiny platit, když jsou v peněžence mince s různými značkami (klíč CoinTag nebo „none“). */
     var payFrom by mutableStateOf<String?>(null)
     /** Skupiny nezmrazených mincí: klíč → součet. */
@@ -286,29 +278,10 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     /**
      * Do které skupiny transakce patří: klíč CoinTag, [CoinTag.NONE], nebo [TX_MIXED].
      * Odeslaná platba podle utracených mincí (nebo uložené značky „t:“), přijatá podle vlastních výstupů.
-     * Funguje i u mincí, které už jsou utracené (značky zůstávají uložené u txid:vout a adres).
      */
-    fun txGroup(tx: TxItem): String {
-        tagsVersion
-        tagRaw("t:${tx.txid}")?.let { return it }
-        val index = ownOutIndex()
-        val src = if (tx.deltaSat < 0 && tx.ins.isNotEmpty()) tx.ins.mapNotNull { index[it] } else tx.outs
-        val tags = src.map { CoinTag.keyOf(resolveTag(it.asCoin(), ::tagRaw)) }.distinct().filter { it != CoinTag.NONE }
-        return when (tags.size) { 0 -> CoinTag.NONE; 1 -> tags[0]; else -> TX_MIXED }
-    }
+    fun txGroup(tx: TxItem): String = labelsModel.txGroup(tx)
     /** Patří transakce do filtru (null = všechny)? Smíšená transakce patří do obou značek. */
-    fun txMatches(tx: TxItem, filter: String?): Boolean =
-        filter == null || txGroup(tx).let { it == filter || (it == TX_MIXED && filter != CoinTag.NONE) }
-    private var outIndexState: WalletState? = null
-    private var outIndex: Map<String, OwnOut> = emptyMap()
-    private fun ownOutIndex(): Map<String, OwnOut> {
-        val st = state
-        if (st !== outIndexState) {
-            outIndex = st?.txs.orEmpty().flatMap { it.outs }.associateBy { it.id }
-            outIndexState = st
-        }
-        return outIndex
-    }
+    fun txMatches(tx: TxItem, filter: String?): Boolean = labelsModel.txMatches(tx, filter)
     fun openHistory(filter: String?) { screen = Screen.History(filter) }
 
     // ---- Stav sítě – viz NetworkModel.kt ----
