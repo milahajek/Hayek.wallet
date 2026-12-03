@@ -1,0 +1,58 @@
+# Bezpečnostní revize rozdílu (differential review) – refaktor fáze 1 a 2
+
+- **Rozsah:** větev `refaktor` (7b47db4) proti tagu `pred-refaktorem` (a9cac17), 53 commitů.
+- **Metoda:** skill *differential-review* (Trail of Bits), strategie FOCUSED (střední projekt).
+- **Datum:** 3. 12. 2026.
+
+## Shrnutí
+
+| Riziko | Počet | Poznámka |
+|---|---|---|
+| Vysoké | 0 | – |
+| Střední | 0 | – |
+| Nízké / informativní | 5 | Viz níže. Žádné nevyžaduje změnu kódu. |
+
+**Závěr:** Změny nemění chování aplikace. Klíče ve SharedPreferences, pořadí zápisů, zacházení se soubory aktivní peněženky, tok potvrzení certifikátu uzlu ani souběh (zámek spojení, korutiny) se nezměnily. Míra jistoty: **vysoká** pro fázi 1 (ověřeno bajtkódem), **vysoká až střední** pro fázi 2 (ověřeno testy, snímky, porovnáním textů a ručním čtením; přepnutí peněženky za běhu nemá vlastní test, viz bod 3).
+
+## Fáze 1 – jen zalamování řádků (42 commitů)
+
+- Po každé skupině souborů se porovnával normalizovaný bajtkód s referencí (`bytecheck.sh` / `semantic.py`). Výsledek byl vždy „CHOVÁNÍ SHODNÉ“.
+- Zakázaná zóna (`WalletCore`, `SecureStore`, `SealBox`, `CertPinning`, `Headers`, `ElectrumRaw`, `Bip174`, `DiceCheck`, `Passphrase`, `Util`) dostala jen nové zalomení řádků. `SealBox` a `Bip174` nebylo potřeba měnit vůbec, `DiceCheck` zůstal beze změny.
+- Riziko: **nízké**. Bajtkódová kontrola vylučuje změnu logiky.
+
+## Fáze 2 – přesun částí WalletViewModelu do pomocných tříd (8 commitů)
+
+| Krok | Nová třída | Riziko podle obsahu | Testy, které přesun hlídají |
+|---|---|---|---|
+| 2.1 | MinersModel | nízké (jen domácí síť, čtení) | PrefsCharacterizationTest (klíč `miners`), PromoTest p22 |
+| 2.2 | NetworkModel | střední (spojení, zámek) | PromoTest p22 (snímek), NetworkCache testy |
+| 2.3 | ContactsModel | střední (adresy příjemců) | PrefsCharacterizationTest (`contacts`, `rq:`), LabelsUiTest |
+| 2.4 | LabelsModel | střední (KYC značky → výběr mincí) | PrefsCharacterizationTest (značky, txGroup), PromoTest.txGroups |
+| 2.5 | NotifyModel | nízké | PrefsCharacterizationTest (`notify`/`enabled`) |
+| 2.6 | LabelsBackup | **vysoké** (import cizího souboru, zmrazení mincí) | PrefsCharacterizationTest (zlatý export, import jen doplňuje), Bip329 testy |
+| 2.7 | Appearance | nízké | PrefsCharacterizationTest (všechny 4 klíče) |
+| 2.8 | PinsModel | **vysoké** (ověření certifikátu uzlu) | PrefsCharacterizationTest (accept/reject/forget, `pin:`), PinKeyTest |
+
+### Co bylo ověřeno
+
+1. **Texty a klíče:** skript `strcheck.py` porovnal všechny řetězce v uvozovkách v celém modulu `app/src/main` mezi tagem `pred-refaktorem` a HEAD (komentáře se vynechávají). Výsledek: **0 zmizelých, 0 nových**. Žádný klíč SharedPreferences, žádná hláška ani formátovací řetězec se nezměnily ani neztratily.
+2. **Aktivní peněženka:** soubory poznámek, značek a nastavení peněženky (`notesPrefs`, `tagPrefs`, `wPrefs`) dál drží ViewModel a mění je jen `activate()` a `deleteEverything()`. Pomocné třídy je dostávají jako funkce (`{ notesPrefs }`), takže je při každém použití čtou znovu, stejně jako dřív. V `LabelsBackup.importLabels` se soubor uloží do proměnné až po posledním čekání (čtení souboru, dešifrování) a mezi uložením a použitím už se nečeká, takže chování je shodné s původním.
+3. **Pořadí zápisů:** všechny `edit()…apply()` jsou přesunuté doslova a ve stejném pořadí vzhledem k `notesVersion++`, `tagsVersion++` a `labelChanged()`. V `rejectPin` zůstalo pořadí: smazání pinu → `pinVersion++` → `pinNotice = null` → `connected = false` → `announceConnect = false` → odpojení jader → `PinnedRelay.forget` → hláška.
+4. **Certifikát uzlu:** úložiště otisků `pins` (PinStore), které při novém certifikátu vyhazuje `NewCertException` a nic neuloží, zůstalo beze změny ve ViewModelu. `PinsModel` se vytváří **před** ním, takže `pinNotice` je k dispozici dřív, než ho `pins.set` může nastavit.
+5. **Souběh:** pomocné třídy dostávají stejný objekt `lock` (Mutex) a `viewModelScope` přes funkci. `setNotify`, `exportLabels` a `importLabels` dál běží ve ViewModelu přes `run { }`, takže se zachoval příznak `busy` i převod chyb na hlášky (včetně dialogu nového certifikátu).
+6. **Viditelnost:** pomocné objekty jsou ve ViewModelu `private val`. Vlastnosti, které měly `private set` (`contacts`, `notesVersion`, `tagsVersion`, `labelChanges`, `hideBalance`, `theme`, `explorerUrl`, `allowScreenshots`, `notifyEnabled`), ho mají dál. Veřejné settery v pomocných třídách nejsou zvenku ViewModelu dosažitelné.
+
+### Nálezy (nízké / informativní)
+
+| # | Kde | Popis | Dopad |
+|---|---|---|---|
+| R1 | `WalletViewModel` – `appearance` | Nastavení vzhledu se při startu čtou o něco dřív než dřív: `theme`, `explorer` a `allow_screenshots` se teď čtou spolu s `hide_balance`. Mezi původní a novou pozicí nic tyto klíče nezapisuje (zapisují je jen jejich settery). | Žádný. |
+| R2 | `LabelsModel` / `ContactsModel` → `labelChanged()` | Funkce volá `labelsBackup`, který se vytváří později než tyto dvě třídy. Volá se ale jen při akci uživatele nebo po synchronizaci, nikdy během vytváření ViewModelu. Testy, které ViewModel vytvářejí (přes 60), by chybu odhalily. | Žádný; jen poznámka pro budoucí úpravy. |
+| R3 | Přepnutí peněženky za běhu | Žádný test nepřepíná peněženku za běhu (`switchWallet` potřebuje odemčená jádra) a pak nezapisuje poznámku nebo značku. Správnost je dána stavbou kódu (funkce čtou aktuální soubor) a nepřímo ji hlídají testy `activeSecondWalletUsesItsOwnFiles` a `removeSecondWalletClearsOnlyItsFiles`, které soubory za běhu mění přes `activate()`. | Doporučení: na S10 ručně ověřit (kontrolní seznam, bod „Více peněženek“). |
+| R4 | Zmrazení mincí při importu BIP-329 | Větev, kde import zmrazí mince přes `WalletCore.setFrozen`, nemá test (potřebuje jádro peněženky). Kód je přesunutý doslova (stejné texty, stejný zámek, jen zmrazit, nikdy rozmrazit). | Doporučení: ruční ověření na S10. |
+| R5 | Kontrolní skript `step2.sh` | První pokus o krok 2.6 neprošel kompilací, ale skript ho vyhodnotil jako zelený (0 testů = „0 chyb“) a commit vytvořil. Commit byl hned vrácen (`git reset --soft`, nikam neodešel) a skript nově vyžaduje, aby nebyla chyba kompilace a proběhlo aspoň 267 testů. Kroky 2.1–2.5 měly ve výstupu 267 testů a fáze 1 měla navíc bajtkódovou kontrolu, takže chyba nikde jinde nezpůsobila škodu. | Žádný na kód aplikace. |
+
+### Rozsah, který revize nepokryla
+
+- Žádný běh na skutečném zařízení ani připojení k uzlu (podle pravidla 6 záměrně nic nesahá na reálné peněženky).
+- Mimo `app/src/main` přibyl jen nový test `PrefsCharacterizationTest.kt` (fáze 0, žádný existující test se neměnil) a dokumenty v `docs/`. `build.gradle.kts`, manifest ani závislosti se nezměnily (`git diff --stat pred-refaktorem HEAD`).
