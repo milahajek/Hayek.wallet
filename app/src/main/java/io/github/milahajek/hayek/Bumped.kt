@@ -38,3 +38,35 @@ class BumpedTxs(private val wPrefs: () -> SharedPreferences) {
         if (kept != ids) save(kept)
     }
 }
+
+/** Text za „Čeká na potvrzení“ v seznamu transakcí. Urychlená má přednost před „lze urychlit“. */
+fun pendingSuffix(canBump: Boolean, bumped: Boolean): String = when {
+    bumped -> L(" · urychleno", " · sped up")
+    canBump -> L(" · lze urychlit", " · can be sped up")
+    else -> ""
+}
+
+/** Poplatek nepotvrzené transakce proti doporučení sítě pro rychlé potvrzení (obojí v sat/vB). */
+data class FeeAdvice(val feeRate: Long, val fastRate: Long) {
+    /** Stejný nebo vyšší poplatek než doporučení stačí. */
+    val enough: Boolean get() = feeRate >= fastRate
+
+    fun recommendation(): String = L(
+        "Doporučení sítě pro rychlé potvrzení: $fastRate sat/vB",
+        "Network recommendation for fast confirmation: $fastRate sat/vB"
+    )
+
+    fun text(): String =
+        if (enough) L(
+            "Poplatek stačí na rychlé potvrzení, urychlovat není potřeba.",
+            "The fee is enough for fast confirmation, no need to speed it up."
+        )
+        else L(
+            "Poplatek je nižší než aktuální doporučení ($fastRate sat/vB), urychlení může pomoct.",
+            "The fee is lower than the current recommendation ($fastRate sat/vB), speeding up may help."
+        )
+}
+
+/** null, když chybí sazba transakce nebo odhad sítě – pak se ukáže jen poplatek. */
+fun feeAdvice(feeRate: Long?, estimates: FeeEstimates?): FeeAdvice? =
+    if (feeRate == null || estimates == null) null else FeeAdvice(feeRate, estimates.fast)
