@@ -1,0 +1,4 @@
+• A sped-up payment now shows "sped up" in the list, so you don't speed it up again needlessly.
+• The details of an unconfirmed payment show its fee, the network recommendation and whether speeding up would help.
+• Fewer needless "node unreachable" messages on a weak signal.
+• Internal code cleanup and new tests that make sure your saved data stays readable.

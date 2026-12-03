@@ -1,0 +1,4 @@
+• U urychlené platby uvidíte v seznamu „urychleno“, ať ji zbytečně neurychlujete znovu.
+• Detail nepotvrzené platby ukáže její poplatek a doporučení sítě, a jestli urychlení pomůže.
+• Méně zbytečných hlášek o nedostupném uzlu při slabém signálu.
+• Vnitřní úklid kódu a nové testy, které hlídají, že vaše uložená data zůstanou čitelná.
