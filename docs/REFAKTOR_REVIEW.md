@@ -52,6 +52,16 @@
 | R4 | Zmrazení mincí při importu BIP-329 | Větev, kde import zmrazí mince přes `WalletCore.setFrozen`, nemá test (potřebuje jádro peněženky). Kód je přesunutý doslova (stejné texty, stejný zámek, jen zmrazit, nikdy rozmrazit). | Doporučení: ruční ověření na S10. |
 | R5 | Kontrolní skript `step2.sh` | První pokus o krok 2.6 neprošel kompilací, ale skript ho vyhodnotil jako zelený (0 testů = „0 chyb“) a commit vytvořil. Commit byl hned vrácen (`git reset --soft`, nikam neodešel) a skript nově vyžaduje, aby nebyla chyba kompilace a proběhlo aspoň 267 testů. Kroky 2.1–2.5 měly ve výstupu 267 testů a fáze 1 měla navíc bajtkódovou kontrolu, takže chyba nikde jinde nezpůsobila škodu. | Žádný na kód aplikace. |
 
+## Nezávislé code review (skill requesting-code-review)
+
+Samostatný revizor dostal jen rozsah commitů 0430dc1..7b47db4 a pravidla. Každý přesunutý blok porovnal s původním
+souborem. **Verdikt: připraveno ke sloučení, 0 kritických, 0 důležitých nálezů.** Potvrdil pořadí zápisů, klíče,
+čtení souborů aktivní peněženky, pořadí inicializace, tok potvrzení a odmítnutí certifikátu i viditelnost členů.
+Drobnosti: dvě nezapsané odchylky od plánu a skryté riziko pořadí inicializace. Obojí je doplněno v commitu 49ae773
+(zápis v plánu a komentář v kódu). Veřejné settery v pomocných třídách a `val ctx = app` v NotifyModel jsou neškodné
+a zůstaly beze změny. Doporučení: před sloučením ruční kontrola na telefonu, že se obrazovky po změně překreslují
+(viz `REFAKTOR_S10.md`).
+
 ### Rozsah, který revize nepokryla
 
 - Žádný běh na skutečném zařízení ani připojení k uzlu (podle pravidla 6 záměrně nic nesahá na reálné peněženky).

@@ -1,7 +1,7 @@
 # Ruční kontrola na Galaxy S10 po refaktoru (fáze 1 a 2)
 
 Debug APK: `app/build/outputs/apk/debug/app-debug.apk` (ve Windows i ve WSL),
-SHA-256 `73e1a58bb66a91ad2c622163ee6d1decaf0131f54d4b4d78e810d711558cb436`.
+SHA-256 `3de2320ba7a0adcd1be8490ab57527bf437837984e5127dcd86eb6ef5921cd4e` (sestaveno z commitu 49ae773).
 
 > ⚠ **POZOR – debug verze má stejné `applicationId` jako ostrá (`io.github.milahajek.hayek`), ale je podepsaná
 > ladicím klíčem.** Na telefonu, kde je nainstalovaná ostrá Hayek Wallet se skutečnými penězi:
