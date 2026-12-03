@@ -13,3 +13,11 @@ Podle pravidla 1 zadání se chyby nalezené po cestě neopravují, jen zapisuj�
 | 7 | 5 | `Settings.setPin()` (sharp edges SE1) | Veřejná funkce uloží otisk certifikátu bez potvrzení uživatelem; budoucí úprava ji může zavolat z místa, kde certifikát přichází ze sítě, a obejít potvrzovací dialog. | Dnes žádný (volá ji jen `acceptPin` a větev Lightningu). Doporučení: přejmenovat na `saveConfirmedPin`, zúžit viditelnost. |
 | 8 | 5 | Konstruktory `LabelsModel` / `LabelsBackup` (SE2), konstanty klíčů peněženky v `Settings` (SE3) | Několik parametrů stejného typu `() -> SharedPreferences` předávaných pozičně; klíče jedné peněženky leží ve třídě nastavení aplikace. Prohození nebo záměna souboru se přeloží bez chyby. | Dnes žádný (hlídají testy). Doporučení: pojmenované argumenty / obalové typy, `WalletKeys` zvlášť. |
 | 9 | 5 | `Settings.prefs` veřejné, `setRequest(…, null)` = smazat, `removePin("ln:…")` skládané (SE4–SE6) | Drobné ostré hrany nových rozhraní. | Dnes žádný. Doporučení v `REFAKTOR_REVIEW.md`, oddíl Sharp edges. |
+
+## Nápady na příští verzi
+
+Nejsou to chyby, ale úpravy chování. Do refaktoru proto nepatří.
+
+| # | Odkud | Nápad | Proč |
+|---|---|---|---|
+| N1 | test na S10 po refaktoru (3. 12. 2026) | U urychlené transakce zobrazit „urychleno“ místo „lze urychlit“. V detailu transakce ukázat její aktuální poplatek (sat/vB) proti doporučení sítě. | Aby lidé neurychlovali zbytečně a opakovaně transakci, jejíž poplatek už doporučení sítě odpovídá. Každé další urychlení stojí další poplatek. |
