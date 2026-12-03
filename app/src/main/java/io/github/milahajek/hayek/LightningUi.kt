@@ -41,41 +41,6 @@ import java.util.Locale
 private val Bolt = Color(0xFFF7B500)
 private val Green = Color(0xFF2E9E4F)
 
-/** Karta na hlavní obrazovce. */
-@Composable
-fun LightningHomeCard(vm: WalletViewModel) {
-    val b = vm.lnBalance
-    GlassCard(Modifier.fillMaxWidth().clickable { vm.openLightning() }) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Bolt, null, tint = Bolt, modifier = Modifier.size(30.dp))
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Lightning", fontWeight = FontWeight.Bold)
-                Text(
-                    when {
-                        b != null -> L(
-                            "Můžete poslat ${vm.amount(b.canSendSat)}",
-                            "You can send ${vm.amount(b.canSendSat)}"
-                        )
-                        vm.lnError != null -> L(
-                            "Uzel nedostupný – klepněte pro detail",
-                            "Node unreachable – tap for details"
-                        )
-                        else -> L("Načítám z vašeho uzlu…", "Loading from your node…")
-                    },
-                    fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                @Suppress("UNUSED_VARIABLE") val bv = vm.lnBackupVersion
-                if (vm.lnBackupNeeded) Text(
-                    L("● Kanály nejsou zálohované", "● Channels are not backed up"),
-                    fontSize = 13.sp, color = HayekOrange, fontWeight = FontWeight.Medium
-                )
-            }
-            Icon(Icons.Default.ChevronRight, null)
-        }
-    }
-}
-
 @Composable
 fun LightningScreen(vm: WalletViewModel) {
     val ctx = LocalContext.current
