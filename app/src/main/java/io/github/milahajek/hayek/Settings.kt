@@ -59,6 +59,8 @@ class Settings(val prefs: SharedPreferences) {
         const val LABELS_BACKUP_AT = "labels_backup_at"
         const val DUST_SEEN = "dust_seen"
         const val DUST_IDS = "dust_ids"
+        /** Nepotvrzené transakce, které tahle peněženka urychlila (verze 1.29.0). Jen v telefonu – obnova ze slov je nezná. */
+        const val BUMPED_TXIDS = "bumped_txids"
     }
 
     // ---------- Více peněženek ----------
@@ -74,13 +76,13 @@ class Settings(val prefs: SharedPreferences) {
     /** Smazání hlavní peněženky: její klíče v souboru „settings“. */
     fun removePrimaryWalletKeys() {
         prefs.edit().remove(LABEL_CHANGES).remove(LABELS_BACKUP_AT)
-            .remove(DUST_SEEN).remove(DUST_IDS).apply()
+            .remove(DUST_SEEN).remove(DUST_IDS).remove(BUMPED_TXIDS).apply()
     }
     /** Úplné smazání: vše kromě nastavení aplikace (server, vzhled, otisky certifikátů…). */
     fun removeOnDeleteEverything() {
         prefs.edit().remove(WALLETS).remove(ACTIVE_WALLET).remove(CONTACTS).remove(LN_LIMIT)
             .remove(LN_BACKUP_SET).remove(LN_BACKUP_AT).remove(HIDE_BALANCE).remove(LABEL_CHANGES)
-            .remove(LABELS_BACKUP_AT).remove(DUST_SEEN).remove(DUST_IDS).apply()
+            .remove(LABELS_BACKUP_AT).remove(DUST_SEEN).remove(DUST_IDS).remove(BUMPED_TXIDS).apply()
     }
 
     // ---------- Úvod a server ----------

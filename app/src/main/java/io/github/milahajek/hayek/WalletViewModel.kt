@@ -179,6 +179,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         notesPrefs = sp(WalletRegistry.notesPrefs(id)); notesVersion++
         tagPrefs = sp(WalletRegistry.tagPrefs(id)); tagsVersion++
         wPrefs = sp(WalletRegistry.walletPrefs(id))
+        bumpedTxs.reload()
         dustIds = wPrefs.getStringSet("dust_ids", emptySet())!!.toSet()
         labelChanges = wPrefs.getInt("label_changes", 0)
         selected = emptySet(); prepared = null; payFrom = null; ownTarget = null
@@ -431,6 +432,9 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     var txDetail by mutableStateOf<TxItem?>(null)
     var bumpPrepared by mutableStateOf<PreparedBump?>(null)
     var bumpSuggested by mutableStateOf<Long?>(null)
+    /** Nepotvrzené transakce, které tahle peněženka urychlila (v seznamu „urychleno“). */
+    val bumpedTxs = BumpedTxs { wPrefs }
+    fun isBumped(txid: String): Boolean = bumpedTxs.isBumped(txid)
 
     fun openTxDetail(tx: TxItem) {
         txDetail = tx; bumpPrepared = null; bumpSuggested = null
@@ -468,6 +472,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         val c = core ?: return@run
         val b = bumpPrepared ?: return@run
         val newId = lock.withLock { withContext(Dispatchers.IO) { c.signAndBroadcastBump(b, seed) } }
+        bumpedTxs.mark(newId)
         note(b.oldTxid).takeIf { it.isNotBlank() }?.let { setNote(newId, it) }
         // Drobné zdědí značku původní platby; když se musely přibrat mince jiné skupiny, platí značka směsi.
         val tags = listOf(CoinTag.of(tagRaw("t:${b.oldTxid}"))) +
@@ -989,6 +994,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
                 // Mezitím mohl uživatel přepnout na jinou peněženku – pak se zobrazení nemění.
                 if (activeId == wid) {
                     state = s; coins = cs
+                    bumpedTxs.prune(s.txs)
                     guardDust(c)
                     applyRequestNotes()
                     selected = selected.filter { id -> coins.any { it.id == id && !it.frozen } }.toSet()
@@ -1371,6 +1377,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         activeId = WalletRegistry.PRIMARY_ID
         notesPrefs = sp("notes"); tagPrefs = sp("coin_tags"); wPrefs = prefs
         settings.removeOnDeleteEverything()
+        bumpedTxs.reload()
         dbFile(WalletRegistry.PRIMARY_ID).let { db -> WalletCore.files(db).forEach { it.delete() } }
         core = null
         state = null

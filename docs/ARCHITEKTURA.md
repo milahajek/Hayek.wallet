@@ -69,7 +69,7 @@ flowchart TB
 | Obrazovky | `K/*Screens.kt`, `K/*Ui.kt`, `K/TxDetail.kt` | Jen zobrazení a sběr vstupu. Nerozhodují o bezpečnosti. |
 | Aktivita | `K/MainActivity.kt` | Zámky (zhasnutí displeje, 30 s na pozadí, 5 min nečinnosti), dialog ověření, zákaz snímků. |
 | Stav a akce | `K/WalletViewModel.kt` | Jediný držitel stavu. Volá jádro, hlídá souběh zámkem `lock`. Funkce vytažené do částí jen přeposílá dál, takže zvenku (pro obrazovky a testy) vypadá stejně jako dřív. |
-| Části ViewModelu | `K/Appearance.kt` (vzhled, skrytí zůstatku, prohlížeč, snímky), `K/ContactsModel.kt` (kontakty, žádosti o platbu), `K/LabelsModel.kt` (poznámky a značky), `K/LabelsBackup.kt` (export a import štítků BIP-329, počítadlo změn), `K/NotifyModel.kt` (upozornění na příchozí platby), `K/NetworkModel.kt` (stav sítě), `K/MinersModel.kt` (domácí těžaři), `K/PinsModel.kt` (potvrzení a odmítnutí certifikátu) | Nedrží vlastní soubory. Soubory **zobrazené** peněženky dostávají jako funkci, takže čtou vždy správnou peněženku. Spojení, zámky a příznak `busy` zůstaly ve ViewModelu. |
+| Části ViewModelu | `K/Appearance.kt` (vzhled, skrytí zůstatku, prohlížeč, snímky), `K/ContactsModel.kt` (kontakty, žádosti o platbu), `K/LabelsModel.kt` (poznámky a značky), `K/LabelsBackup.kt` (export a import štítků BIP-329, počítadlo změn), `K/NotifyModel.kt` (upozornění na příchozí platby), `K/NetworkModel.kt` (stav sítě), `K/MinersModel.kt` (domácí těžaři), `K/PinsModel.kt` (potvrzení a odmítnutí certifikátu), `K/Bumped.kt` (urychlené transakce a rada k poplatku, od 1.29.0) | Nedrží vlastní soubory. Soubory **zobrazené** peněženky dostávají jako funkci, takže čtou vždy správnou peněženku. Spojení, zámky a příznak `busy` zůstaly ve ViewModelu. |
 | Nastavení | `K/Settings.kt` | Jediné místo, které zná klíče souboru „settings“, jejich výchozí hodnoty a způsob uložení (`commit()` u seznamu a čísla peněženky, jinak `apply()`). Klíče se nesmí měnit (jsou v nich data uživatelů), hlídá je `SettingsKeysTest`. Soubory jednotlivých peněženek (`w_…`, `notes_…`, `coin_tags_…`) refaktor nezměnil. Stejně tak čtení „settings“ v `Lang`, `Miners`, `IncomingNotifier` a `Network`. |
 | Jádro peněženky | `K/WalletCore.kt` | Vše kolem transakcí. **Bezpečnostní pravidla plateb patří sem.** |
 | Ověření bloků | `K/Headers.kt`, `resources/checkpoints.txt` | Kontrolní body, proof-of-work, přepočet obtížnosti. |
@@ -231,6 +231,21 @@ flowchart TB
   G --> H
   H --> I["Podpis otiskem → odeslání"]
 ```
+
+**„Urychleno“ a rada k poplatku (od verze 1.29.0, `K/Bumped.kt`).**
+- Po úspěšném urychlení si peněženka uloží txid nové transakce do svého nastavení pod klíčem `bumped_txids`. U první peněženky je to soubor „settings“, u ostatních `w_<id>`.
+- Dokud transakce čeká na potvrzení, seznam u ní ukáže „Čeká na potvrzení · urychleno“ místo „· lze urychlit“.
+- Po každé úspěšné synchronizaci zobrazené peněženky se ze záznamu smažou transakce, které už nejsou nepotvrzené: potvrzené a ty, které ze seznamu zmizely (znovu urychlené nebo vyhozené z mempoolu). Záznam tak neroste.
+- Detail nepotvrzené odeslané platby ukáže doporučení sítě pro rychlé potvrzení (odhad „Rychle“ z uzlu) a jednu větu:
+  - když poplatek doporučení stačí (je stejný nebo vyšší), „urychlovat není potřeba“;
+  - jinak „urychlení může pomoct“.
+- Bez odhadu nebo bez známé sazby zůstane jen řádek s poplatkem. Tlačítko Urychlit se řídí stejnými pravidly jako dřív (diagram výše), rada ho nikdy neskryje.
+
+**Známé omezení (v pořádku, záměrně):** záznam „urychleno“ je jen v telefonu. Po obnově peněženky ze slov nebo na jiném telefonu se ztratí. Stejně se ztratí i záznam o tom, které platby odeslal tento telefon (`<db>.sent` ve `WalletCore`). Nepotvrzená urychlená platba se proto po obnově ukáže jako cizí:
+- v seznamu jen „Čeká na potvrzení“, bez „urychleno“ i bez „lze urychlit“;
+- v detailu upozornění, že ji tento telefon neodeslal, a bez tlačítka Urychlit (bezpečnostní pravidlo „Odeslala ji tahle peněženka?“).
+
+Rada k poplatku se v detailu ukáže i tak. Po potvrzení platby už informace není potřeba.
 
 ## Pravidla formy
 

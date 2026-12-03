@@ -54,6 +54,8 @@ class SettingsKeysTest {
             Settings.LABELS_BACKUP_AT to "labels_backup_at",
             Settings.DUST_SEEN to "dust_seen",
             Settings.DUST_IDS to "dust_ids",
+            // Nový klíč ve verzi 1.29.0 (nepotvrzené urychlené transakce, jen v telefonu):
+            Settings.BUMPED_TXIDS to "bumped_txids",
         )
         expected.forEach { (constant, literal) -> assertEquals(literal, constant) }
     }
@@ -103,7 +105,8 @@ class SettingsKeysTest {
     @Test fun removersTouchOnlyTheirKeys() {
         raw().edit().putString("rq:a", "1").putString("rq:b", "2").putString("pin:h:1", "X").putString("theme_x", "keep")
             .putInt("label_changes", 3).putLong("labels_backup_at", 4).putStringSet("dust_seen", setOf("s"))
-            .putStringSet("dust_ids", setOf("i")).putString("server", "ssl://keep:1").commit()
+            .putStringSet("dust_ids", setOf("i")).putString("server", "ssl://keep:1")
+            .putStringSet("bumped_txids", setOf("t")).commit()
         s.setRequest("a", null)
         assertFalse(raw().contains("rq:a")); assertTrue(raw().contains("rq:b"))
         s.removeAllRequests()
@@ -111,7 +114,8 @@ class SettingsKeysTest {
         s.removePin("h:1")
         assertFalse(raw().contains("pin:h:1"))
         s.removePrimaryWalletKeys()
-        listOf("label_changes", "labels_backup_at", "dust_seen", "dust_ids").forEach { assertFalse(it, raw().contains(it)) }
+        listOf("label_changes", "labels_backup_at", "dust_seen", "dust_ids", "bumped_txids")
+            .forEach { assertFalse(it, raw().contains(it)) }
         assertEquals("ssl://keep:1", raw().getString("server", null))
         assertEquals("keep", raw().getString("theme_x", null))
 
@@ -120,10 +124,11 @@ class SettingsKeysTest {
 
         s.saveWalletsJson("[]"); s.setActiveWallet("w1"); s.setContactsJson("[]"); s.setLnLimit(1)
         s.setLnBackedUp("x", 1); s.setHideBalance(true); s.setTheme(2); s.setPin("h:2", "Y")
-        raw().edit().putInt("label_changes", 1).commit()
+        raw().edit().putInt("label_changes", 1).putStringSet("bumped_txids", setOf("t")).commit()
         s.removeOnDeleteEverything()
         listOf("wallets", "active_wallet", "contacts", "ln_limit", "ln_backup_set", "ln_backup_at", "hide_balance",
-            "label_changes", "labels_backup_at", "dust_seen", "dust_ids").forEach { assertFalse(it, raw().contains(it)) }
+            "label_changes", "labels_backup_at", "dust_seen", "dust_ids", "bumped_txids")
+            .forEach { assertFalse(it, raw().contains(it)) }
         // Nastavení aplikace zůstává:
         assertEquals(2, raw().getInt("theme", -1))
         assertEquals("Y", raw().getString("pin:h:2", null))

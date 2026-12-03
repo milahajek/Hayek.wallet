@@ -242,6 +242,48 @@ class PrefsCharacterizationTest {
         assertEquals("Pocket", vm.walletName("w1"))   // testy běží v angličtině
     }
 
+    // ---------- Urychlené transakce (nový klíč ve verzi 1.29.0) ----------
+
+    @Test fun bumpedTxidsAreStoredPerWallet() {
+        sp("settings").edit()
+            .putString("wallets", """[{"id":"w1","name":"","slot":"seed","kind":"hot"},{"id":"w2","name":"","slot":"wallet_w2","kind":"hot"}]""")
+            .putString("active_wallet", "w2").commit()
+        val vm = vm()
+        vm.bumpedTxs.mark(txB)
+        assertTrue(vm.isBumped(txB))
+        assertEquals(setOf(txB), sp("w_w2").getStringSet("bumped_txids", null))
+        assertFalse(sp("settings").contains("bumped_txids"))
+        assertTrue(vm().isBumped(txB))            // po restartu aplikace
+        sp("settings").edit().putString("active_wallet", "w1").commit()
+        assertFalse(vm().isBumped(txB))           // první peněženka o urychlení ve druhé neví
+    }
+
+    @Test fun bumpedTxidsRemovedWithPrimaryWallet() {
+        sp("settings").edit()
+            .putString("wallets", """[{"id":"w1","name":"","slot":"seed","kind":"hot"}]""")
+            .putString("active_wallet", "w1").putInt("theme", 2).putStringSet("bumped_txids", setOf(txA)).commit()
+        runCatching { androidx.work.WorkManager.initialize(ctx, androidx.work.Configuration.Builder().build()) }
+        val vm = vm()
+        assertTrue(vm.isBumped(txA))
+        vm.deleteWallet()
+        idleUntil { true }
+        assertFalse(sp("settings").contains("bumped_txids"))
+        assertEquals(2, sp("settings").getInt("theme", -1))   // nastavení aplikace zůstává
+        assertFalse(vm.isBumped(txA))
+    }
+
+    @Test fun pruneKeepsOnlyPendingTxids() {
+        val txC = "c".repeat(64)
+        sp("settings").edit()
+            .putString("wallets", """[{"id":"w1","name":"","slot":"seed","kind":"hot"}]""")
+            .putStringSet("bumped_txids", setOf(txA, txB, txC)).commit()
+        val vm = vm()
+        // txA čeká na potvrzení, txB se potvrdila, txC v seznamu už není (znovu urychlená nebo vyhozená z mempoolu).
+        vm.bumpedTxs.prune(listOf(TxItem(txA, -1_000, 141, false, null, null), TxItem(txB, -1_000, 141, true, 5, 1)))
+        assertEquals(setOf(txA), sp("settings").getStringSet("bumped_txids", null))
+        assertTrue(vm.isBumped(txA)); assertFalse(vm.isBumped(txB)); assertFalse(vm.isBumped(txC))
+    }
+
     @Test fun unknownActiveWalletFallsBackToFirst() {
         sp("settings").edit()
             .putString("wallets", """[{"id":"w1","name":"","slot":"seed","kind":"hot"}]""")
