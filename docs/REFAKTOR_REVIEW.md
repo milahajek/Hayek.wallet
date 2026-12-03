@@ -62,6 +62,24 @@ Drobnosti: dvě nezapsané odchylky od plánu a skryté riziko pořadí iniciali
 a zůstaly beze změny. Doporučení: před sloučením ruční kontrola na telefonu, že se obrazovky po změně překreslují
 (viz `REFAKTOR_S10.md`).
 
+## Fáze 3 – jedno místo pro soubor nastavení (`Settings.kt`, commity 3.1–3.7)
+
+Rozsah: dab484a..0cc42ba. Riziko podle obsahu je **vysoké**, protože se mění všechny zápisy do souboru `settings`, včetně seznamu peněženek a otisků certifikátů. Proto jsem prošel celý rozdíl řádek po řádku.
+
+| Kontrola | Výsledek |
+|---|---|
+| Klíče | Každá konstanta v `Settings` = doslovný řetězec z 1.27.3 (nový test `SettingsKeysTest`, 4 testy). Klíče s předponou se skládají jinak (`"$PIN_PREFIX$hostPort"`, `"ln:${…}"`), ale za běhu z nich vznikne doslova stejný text (`pin:host:port`, `pin:ln:host:port`, `rq:adresa`). Hlídá to SettingsKeysTest i PrefsCharacterizationTest. Žádný jiný text v uvozovkách nepřibyl (`strcheck.py`). |
+| `commit()` vs `apply()` | `commit()` zůstal přesně na 3 místech, kde byl: seznam peněženek a dvakrát číslo peněženky. Všude jinde `apply()`. |
+| Transakce | Vícenásobné zápisy zůstaly jednou transakcí se stejným pořadím klíčů: záloha kanálů (set + čas), smazání zálohy kanálů, klíče hlavní peněženky (4 klíče), úplné smazání (11 klíčů), smazání všech `rq:`. |
+| Výchozí hodnoty | Čtení vrací přesně totéž co SharedPreferences, včetně null. Úpravy u volajícího (`?: DEFAULT_SERVER`, `isNullOrBlank()`, `?: DEFAULT_EXPLORER`) zůstaly beze změny. |
+| Pořadí vyhodnocení | U `setLnBackedUp` a `setRequest` se hodnota (otisk kanálů, čas, zkrácený popis) spočítá těsně před `edit()` místo uvnitř něj. `edit()` nemá žádný pozorovatelný účinek, takže výsledek je stejný. |
+| Inicializace | `settings` vzniká hned za `prefs`, dřív než cokoli, co ho používá (seznam peněženek, obrazovka, server). |
+| Certifikát uzlu | `pins.get/set`, potvrzení, odmítnutí a zapomenutí jen zaměnily volání. Pořadí kroků v `rejectPin` je beze změny. |
+
+**Nálezy:** žádné vysoké ani střední.
+- F3-1 (informativní): mimo ViewModel a pomocné třídy čtou soubor `settings` dál přímo `Lang.kt` (`lang`), `Miners.kt` (`miners`), `IncomingNotifier.kt` a `Network.kt` (`server`, `hide_balance`). Plán fáze 3 je mimo svůj rozsah nechává. Konstanty `LANG` a `MINERS` v `Settings` už jsou, takže je půjde přepojit později.
+- F3-2 (informativní): soubory jednotlivých peněženek (`w_<id>`, `notes*`, `coin_tags*`) se čtou dál přímo. Nejsou to nastavení aplikace a plán je do fáze 3 nezahrnul. Konstanty pro klíče peněženky (`label_changes`, `labels_backup_at`, `dust_seen`, `dust_ids`) v `Settings` jsou, protože u hlavní peněženky leží v souboru `settings`.
+
 ### Rozsah, který revize nepokryla
 
 - Žádný běh na skutečném zařízení ani připojení k uzlu (podle pravidla 6 záměrně nic nesahá na reálné peněženky).
