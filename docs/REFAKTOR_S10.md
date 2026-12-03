@@ -1,7 +1,13 @@
-# Ruční kontrola na Galaxy S10 po refaktoru (fáze 1 a 2)
+# Ruční kontrola na Galaxy S10 po refaktoru (fáze 1–3)
 
-Debug APK: `app/build/outputs/apk/debug/app-debug.apk` (ve Windows i ve WSL),
-SHA-256 `3de2320ba7a0adcd1be8490ab57527bf437837984e5127dcd86eb6ef5921cd4e` (sestaveno z commitu 49ae773).
+Dva debug APK ve složce `C:\Users\milah\Desktop\zdrojaky\`, oba podepsané **stejným** ladicím klíčem
+(certifikát „Android Debug“, SHA-256 otisku `2cc7da2293fdec5d8c9151242cea4c73c6c4ed9665e4b47f669c8e3c585d8a8d`),
+oba `io.github.milahajek.hayek`, versionCode 66, versionName 1.27.3:
+
+| Soubor | Z čeho | SHA-256 |
+|---|---|---|
+| `hayek-pred-debug.apk` | tag `pred-refaktorem` (a9cac17) | `a72005ee8dd856e760a944bf895a38b867e1b30263912191b0429f9d1c939e7d` |
+| `hayek-refaktor-debug.apk` | větev `refaktor` (a573d9d, fáze 1–3) | `55c23749f907f8c82a5e59a3ec9e4d8d8b507015a5aaf172e82edac355aadaa2` |
 
 > ⚠ **POZOR – debug verze má stejné `applicationId` jako ostrá (`io.github.milahajek.hayek`), ale je podepsaná
 > ladicím klíčem.** Na telefonu, kde je nainstalovaná ostrá Hayek Wallet se skutečnými penězi:
@@ -13,10 +19,39 @@ SHA-256 `3de2320ba7a0adcd1be8490ab57527bf437837984e5127dcd86eb6ef5921cd4e` (sest
 > a s **testovací** peněženkou (nová, nebo sledovací bez peněz). Pravidla refaktoru zakazují měnit nastavení buildu,
 > proto jsem odlišné `applicationId` pro debug nepřidal; je to v nálezech jako bod 5.
 
-Instalace z Windows (telefon připojený kabelem, ladění USB zapnuté, ostrá aplikace na něm není):
-`adb install app\build\outputs\apk\debug\app-debug.apk`
-
 U každého bodu: ✅ funguje jako dřív / ❌ jinak (napište, co přesně).
+
+## 0. Aktualizace ze staré verze na novou (hlavní test fáze 3: data musí zůstat čitelná)
+
+Příkazy z PowerShellu ve složce `C:\Users\milah\Desktop\zdrojaky` (telefon připojený kabelem, ladění USB zapnuté,
+ostrá aplikace na telefonu **není**).
+
+1. [ ] Nainstalovat starou verzi: `adb install hayek-pred-debug.apk`
+2. [ ] Ve staré verzi nastavit co nejvíc věcí (a zapsat si je):
+   - testovací peněženka (nová; nebo sledovací bez peněz) a **druhá** peněženka, druhá ať je zobrazená;
+   - vlastní server a **potvrzený** otisk certifikátu;
+   - tmavý motiv, skrytý zůstatek, povolené snímky obrazovky, vlastní prohlížeč bloků;
+   - práh ochrany proti prachu jiný než 1 000 sat; (máte-li Lightning) limit a záloha kanálů;
+   - 2 kontakty v adresáři, žádost o platbu s popisem;
+   - poznámka k transakci a značka KYC v obou peněženkách;
+   - uložit zálohu štítků (počítadlo změn se vynuluje), pak udělat ještě 1 změnu (počítadlo = 1);
+   - upozornění na příchozí platby zapnutá; (máte-li) domácí těžař; jazyk aplikace jiný než podle telefonu.
+3. [ ] Aplikaci zavřít a **přeinstalovat novou verzí přes starou** (data zůstávají):
+   `adb install -r hayek-refaktor-debug.apk`
+   (stejný podpis a stejná verze 66 → Android to vezme jako aktualizaci; nic neodinstalovávejte).
+4. [ ] Otevřít novou verzi. Odemknout. **Všechno z bodu 2 musí zůstat:**
+   - [ ] obě peněženky, zobrazená je ta druhá, jména sedí;
+   - [ ] server stejný a **neptá se znovu** na otisk certifikátu;
+   - [ ] motiv, skrytý zůstatek, snímky obrazovky, prohlížeč bloků, jazyk;
+   - [ ] práh prachu, limit a datum zálohy Lightningu;
+   - [ ] kontakty, poznámky a značky v obou peněženkách; popis žádosti o platbu;
+   - [ ] počítadlo změn štítků = 1 a datum poslední zálohy štítků;
+   - [ ] upozornění zapnutá, těžař v seznamu.
+5. [ ] Přidat třetí peněženku → dostane nové číslo (nesmí převzít data smazané nebo existující peněženky).
+6. [ ] Pak projít body A–H níže.
+
+Kdyby cokoli z bodu 4 chybělo, **nic dalšího nedělejte**, napište mi, co chybí. Starou verzi lze vrátit
+`adb install -r hayek-pred-debug.apk` (stejná verze 66, takže to není „downgrade“; data zůstanou).
 
 ## A. Spuštění a vzhled (krok 2.7)
 - [ ] Aplikace se spustí a ukáže zamčenou / uvítací obrazovku jako dřív.
