@@ -242,13 +242,14 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         screen = if (isOpen) Screen.Home else Screen.Welcome
     }
 
-    // ---------- Skrytí zůstatku ----------
-    var hideBalance by mutableStateOf(prefs.getBoolean("hide_balance", false))
-        private set
-    fun toggleHideBalance() { hideBalance = !hideBalance; prefs.edit().putBoolean("hide_balance", hideBalance).apply() }
+    // ---------- Vzhled: skrytí zůstatku, motiv, prohlížeč bloků, snímky obrazovky – viz Appearance.kt ----------
+    private val appearance = Appearance(prefs)
+    var hideBalance: Boolean
+        get() = appearance.hideBalance
+        private set(v) { appearance.hideBalance = v }
+    fun toggleHideBalance(): Unit = appearance.toggleHideBalance()
     /** Částka, nebo hvězdičky, pokud je zůstatek skrytý. */
-    fun amount(sat: Long, sign: Boolean = false): String =
-        if (hideBalance) "••••• sat" else (if (sign && sat >= 0) "+" else "") + formatSat(sat)
+    fun amount(sat: Long, sign: Boolean = false): String = appearance.amount(sat, sign)
 
     // ---------- Poznámky a značky mincí KYC / bez KYC (jen v telefonu) – viz LabelsModel.kt ----------
     // Soubory zobrazené peněženky; mění je activate() a deleteEverything(), LabelsModel je čte přes funkce.
@@ -502,21 +503,19 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     var revealSeed by mutableStateOf(false)
     var connected by mutableStateOf<Boolean?>(null)
     /** 0 = podle telefonu, 1 = světlý, 2 = tmavý */
-    var theme by mutableIntStateOf(prefs.getInt("theme", 0))
-        private set
+    var theme: Int
+        get() = appearance.theme
+        private set(v) { appearance.theme = v }
     var coins by mutableStateOf<List<CoinItem>>(emptyList())
     var selected by mutableStateOf<Set<String>>(emptySet())
-    var explorerUrl by mutableStateOf(prefs.getString("explorer", DEFAULT_EXPLORER) ?: DEFAULT_EXPLORER)
-        private set
+    var explorerUrl: String
+        get() = appearance.explorerUrl
+        private set(v) { appearance.explorerUrl = v }
 
-    fun setExplorer(url: String) {
-        explorerUrl = url.trim().trimEnd('/')
-        prefs.edit().putString("explorer", explorerUrl).apply()
-    }
+    fun setExplorer(url: String): Unit = appearance.setExplorer(url)
 
     /** Adresa transakce ve vlastním Mempoolu, nebo null, když není nastaven. */
-    fun txLink(txid: String, vout: Int? = null): String? =
-        explorerUrl.takeIf { it.isNotBlank() }?.let { "$it/tx/$txid" + (vout?.let { v -> "#vout=$v" } ?: "") }
+    fun txLink(txid: String, vout: Int? = null): String? = appearance.txLink(txid, vout)
 
     /** Adresa, kterou se má předvyplnit obrazovka Odeslat (např. dar). */
     var sendPrefill: String = ""
@@ -658,12 +657,13 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     val watchOnly get() = core?.watchOnly == true
     val publicDescriptor: String? get() = core?.publicDescriptor()
 
-    fun setThemeMode(t: Int) { theme = t; prefs.edit().putInt("theme", t).apply() }
+    fun setThemeMode(t: Int): Unit = appearance.setThemeMode(t)
 
     /** Uživatel povolil snímky obrazovky (mimo obrazovky se slovy a klíči – tam jsou zakázané vždy). */
-    var allowScreenshots by mutableStateOf(prefs.getBoolean("allow_screenshots", false))
-        private set
-    fun setScreenshots(on: Boolean) { allowScreenshots = on; prefs.edit().putBoolean("allow_screenshots", on).apply() }
+    var allowScreenshots: Boolean
+        get() = appearance.allowScreenshots
+        private set(v) { appearance.allowScreenshots = v }
+    fun setScreenshots(on: Boolean): Unit = appearance.setScreenshots(on)
     /** Má být okno právě chráněné proti snímkům a nahrávání? */
     val screenProtected: Boolean get() = !allowScreenshots || isSecretScreen(screen) || fingerprintCheck != null
 
