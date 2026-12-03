@@ -311,10 +311,19 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun openHistory(filter: String?) { screen = Screen.History(filter) }
 
-    // ---- Stav sítě ----
-    var netStats by mutableStateOf<NetworkStats?>(NetworkCache.load(getApplication()))
-    var netLoading by mutableStateOf(false)
-    var netError by mutableStateOf<String?>(null)
+    // ---- Stav sítě – viz NetworkModel.kt ----
+    private val networkModel = NetworkModel(
+        getApplication(), { viewModelScope }, lock, { core }, { serverUrl }, { refreshMiners() }, { friendly(it) }
+    )
+    var netStats: NetworkStats?
+        get() = networkModel.netStats
+        set(v) { networkModel.netStats = v }
+    var netLoading: Boolean
+        get() = networkModel.netLoading
+        set(v) { networkModel.netLoading = v }
+    var netError: String?
+        get() = networkModel.netError
+        set(v) { networkModel.netError = v }
     var networkReturn: Screen = Screen.Home
     fun openNetwork() {
         if (screen != Screen.Network) networkReturn = screen
@@ -337,27 +346,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshMiners() = minersModel.refreshMiners()
 
     /** Načte statistiky ze serveru. Neblokuje ostatní práci (nenastavuje busy), jen sdílí zámek spojení. */
-    fun refreshNetwork() {
-        refreshMiners()
-        val c = core ?: return
-        if (netLoading) return
-        netLoading = true
-        viewModelScope.launch {
-            try {
-                val s = lock.withLock { withContext(Dispatchers.IO) { c.networkStats() } }
-                netStats = s; netError = null
-                withContext(Dispatchers.IO) {
-                    NetworkCache.save(getApplication(), s, isPublicServer(serverUrl))
-                    HayekWidget.updateAll(getApplication())
-                }
-            } catch (e: Exception) {
-                netError = if (isNewCert(e) != null) L(
-                    "Nejdřív potvrďte certifikát uzlu.", "First confirm the node certificate."
-                )
-                else friendly(e)
-            } finally { netLoading = false }
-        }
-    }
+    fun refreshNetwork() = networkModel.refreshNetwork()
 
     fun inputTags(p: PreparedTx): List<CoinTag?> =
         p.inputIds.map { id -> coins.find { it.id == id }?.let { coinTag(it) } }
