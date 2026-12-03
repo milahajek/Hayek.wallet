@@ -132,9 +132,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     /** Jen pro náhledy obrazovek v testech: kanály jsou zálohované. */
     internal fun previewLnBackedUp() {
         lnChannels?.let {
-            prefs.edit().putString("ln_backup_set", channelSetKey(it))
-                .putLong("ln_backup_at", System.currentTimeMillis())
-                .apply()
+            settings.setLnBackedUp(channelSetKey(it), System.currentTimeMillis())
         }
     }
 
@@ -359,9 +357,9 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     private fun applyRequestNotes(): Unit = contactsModel.applyRequestNotes()
 
     // ---------- Ochrana proti prachu (dust attack) ----------
-    var dustThreshold by mutableStateOf(prefs.getLong("dust_threshold", Dust.DEFAULT_THRESHOLD))
+    var dustThreshold by mutableStateOf(settings.dustThreshold())
         private set
-    fun saveDustThreshold(v: Long) { dustThreshold = v; prefs.edit().putLong("dust_threshold", v).apply() }
+    fun saveDustThreshold(v: Long) { dustThreshold = v; settings.setDustThreshold(v) }
     private var dustIds by mutableStateOf(wPrefs.getStringSet("dust_ids", emptySet())!!.toSet())
     fun isDust(c: CoinItem) = c.id in dustIds
     fun txHasDust(txid: String) = coins.any { it.txid == txid && it.id in dustIds }
@@ -1398,11 +1396,11 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     var lnInvoice by mutableStateOf<LnInvoice?>(null)
     var lnInvoicePaid by mutableStateOf(false)
     var lnPrefill: String = ""
-    var lnLimit by mutableStateOf(prefs.getLong("ln_limit", 100_000L))
+    var lnLimit by mutableStateOf(settings.lnLimit())
         private set
     private var pollJob: Job? = null
 
-    fun saveLnLimit(sat: Long) { lnLimit = sat; prefs.edit().putLong("ln_limit", sat).apply() }
+    fun saveLnLimit(sat: Long) { lnLimit = sat; settings.setLnLimit(sat) }
 
     private fun lnClient(cfg: LndConfig? = lnConfig) =
         LndClient(
@@ -1458,10 +1456,10 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     /** Kanály se od poslední zálohy změnily (otevření / zavření) – nebo ještě nikdy nebyly zálohované. */
     val lnBackupNeeded: Boolean get() {
         val ch = lnChannels ?: return false
-        val saved = prefs.getString("ln_backup_set", null)
+        val saved = settings.lnBackupSet()
         return if (saved == null) ch.isNotEmpty() else saved != channelSetKey(ch)
     }
-    val lnLastBackup: Long get() = prefs.getLong("ln_backup_at", 0)
+    val lnLastBackup: Long get() = settings.lnBackupAt()
     var lnBackupVersion by mutableIntStateOf(0)
         private set
 
@@ -1477,9 +1475,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         }
         writeUri(uri, data)
         lnChannels = chans
-        prefs.edit().putString("ln_backup_set", channelSetKey(chans))
-            .putLong("ln_backup_at", System.currentTimeMillis())
-            .apply()
+        settings.setLnBackedUp(channelSetKey(chans), System.currentTimeMillis())
         lnBackupVersion++
         message = L(
             "Záloha kanálů uložena ✔\nUzel ji ověřil (kanálů: ${chans.size}).\n\nObnova: na uzlu z 24 slov LND + tohoto souboru (RaspiBlitz ho chce pod názvem channel.backup).",
@@ -1557,7 +1553,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     fun lnRemove() {
         lnConfig?.let { settings.removePin("ln:${it.hostPort}") }
-        prefs.edit().remove("ln_backup_set").remove("ln_backup_at").apply()
+        settings.clearLnBackup()
         store.removeExtra(LND_KEY)
         lnClear()
         pinVersion++
