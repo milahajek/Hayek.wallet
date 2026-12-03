@@ -284,6 +284,31 @@ class PrefsCharacterizationTest {
         assertTrue(vm.isBumped(txA)); assertFalse(vm.isBumped(txB)); assertFalse(vm.isBumped(txC))
     }
 
+    // Sync hned po urychlení: server ještě může ukazovat původní transakci a novou ne. Čerstvá značka se smí
+    // smazat až poté, co ji seznam aspoň jednou ukázal jako nepotvrzenou.
+    @Test fun freshMarkSurvivesPruneUntilSeen() {
+        val txD = "d".repeat(64)
+        sp("settings").edit().putString("wallets", """[{"id":"w1","name":"","slot":"seed","kind":"hot"}]""").commit()
+        val vm = vm()
+        vm.bumpedTxs.mark(txD)
+        vm.bumpedTxs.prune(listOf(TxItem(txA, -1_000, 141, false, null, null)))
+        assertTrue(vm.isBumped(txD))
+        vm.bumpedTxs.prune(listOf(TxItem(txD, -1_000, 141, false, null, null)))
+        assertTrue(vm.isBumped(txD))
+        vm.bumpedTxs.prune(listOf(TxItem(txD, -1_000, 141, true, 5, 1)))
+        assertFalse(vm.isBumped(txD))
+        assertEquals(emptySet<String>(), sp("settings").getStringSet("bumped_txids", null))
+    }
+
+    // Detail nesmí ukázat radu podle hodiny starého odhadu: před načtením nového se starý zahodí.
+    @Test fun openTxDetailDropsStaleEstimate() {
+        sp("settings").edit().putString("wallets", """[{"id":"w1","name":"","slot":"seed","kind":"hot"}]""").commit()
+        val vm = vm()
+        vm.feeEstimates = FeeEstimates(50, 20, 5)
+        vm.openTxDetail(TxItem(txA, -1_000, 141, false, null, null, feeRate = 2))
+        assertNull(vm.feeEstimates)
+    }
+
     @Test fun unknownActiveWalletFallsBackToFirst() {
         sp("settings").edit()
             .putString("wallets", """[{"id":"w1","name":"","slot":"seed","kind":"hot"}]""")

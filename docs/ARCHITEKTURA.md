@@ -235,11 +235,11 @@ flowchart TB
 **„Urychleno“ a rada k poplatku (od verze 1.29.0, `K/Bumped.kt`).**
 - Po úspěšném urychlení si peněženka uloží txid nové transakce do svého nastavení pod klíčem `bumped_txids`. U první peněženky je to soubor „settings“, u ostatních `w_<id>`.
 - Dokud transakce čeká na potvrzení, seznam u ní ukáže „Čeká na potvrzení · urychleno“ místo „· lze urychlit“.
-- Po každé úspěšné synchronizaci zobrazené peněženky se ze záznamu smažou transakce, které už nejsou nepotvrzené: potvrzené a ty, které ze seznamu zmizely (znovu urychlené nebo vyhozené z mempoolu). Záznam tak neroste.
-- Detail nepotvrzené odeslané platby ukáže doporučení sítě pro rychlé potvrzení (odhad „Rychle“ z uzlu) a jednu větu:
+- Po každé úspěšné synchronizaci zobrazené peněženky se ze záznamu smažou transakce, které už nejsou nepotvrzené: potvrzené a ty, které ze seznamu zmizely (znovu urychlené nebo vyhozené z mempoolu). Záznam tak neroste. Výjimka: čerstvě urychlenou transakci, kterou seznam ještě neukázal, úklid nesmaže. Sync hned po urychlení může od serveru dostat ještě původní transakci. Tahle ochrana je jen v paměti a po restartu aplikace platí běžné pravidlo.
+- Detail nepotvrzené odeslané platby (kromě té, na kterou navazuje další platba) ukáže doporučení sítě pro rychlé potvrzení (odhad „Rychle“ z uzlu) a jednu větu:
   - když poplatek doporučení stačí (je stejný nebo vyšší), „urychlovat není potřeba“;
   - jinak „urychlení může pomoct“.
-- Bez odhadu nebo bez známé sazby zůstane jen řádek s poplatkem. Tlačítko Urychlit se řídí stejnými pravidly jako dřív (diagram výše), rada ho nikdy neskryje.
+- Bez odhadu nebo bez známé sazby zůstane jen řádek s poplatkem. Za „bez odhadu“ se bere i 1/1/1 sat/vB: tuto náhradní hodnotu dosadí `WalletCore.feeEstimates()`, když server odhad nemá. Při otevření detailu se starý odhad zahodí a načte se nový. Tlačítko Urychlit se řídí stejnými pravidly jako dřív (diagram výše), rada ho nikdy neskryje.
 
 **Známé omezení (v pořádku, záměrně):** záznam „urychleno“ je jen v telefonu. Po obnově peněženky ze slov nebo na jiném telefonu se ztratí. Stejně se ztratí i záznam o tom, které platby odeslal tento telefon (`<db>.sent` ve `WalletCore`). Nepotvrzená urychlená platba se proto po obnově ukáže jako cizí:
 - v seznamu jen „Čeká na potvrzení“, bez „urychleno“ i bez „lze urychlit“;

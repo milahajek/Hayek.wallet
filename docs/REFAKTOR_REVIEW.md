@@ -207,6 +207,19 @@ Velikost: 13 souborů a +509/−12 řádků vůči `main`, tedy malý rozsah a h
    - Při chybě se `feeEstimates` nastaví na `null` stejně jako dřív u urychlitelné platby. Obrazovka Odeslat si odhad načítá vždy znovu při otevření (`openSend`). Obnovení (`sync`) a Mince (`openCoins`) ho načtou, když chybí.
 6. **(Pokrytí testy) Napojení na síť je ověřené jen revizí.** Volání `mark(newId)` v `broadcastBump` a `prune(s.txs)` v `syncNow` žádný automatický test nespouští, protože by potřeboval celý průběh urychlení s falešným serverem. `BumpedTxs` samotné testy pokrývají. Doporučení: ověřit na telefonu (urychlit → „urychleno“ → po potvrzení „Potvrzeno“).
 
+**Nezávislé code review (requesting-code-review, 2026-12-03):** závěr „s opravami“, žádný kritický nález.
+
+| Nález | Řešení |
+|---|---|
+| **Důležitý:** při chybějícím odhadu dosadí `WalletCore.feeEstimates()` 1/1/1, takže detail by tvrdil „urychlovat není potřeba“. | **Opraveno** mimo zakázanou zónu: `feeAdvice` bere 1/1/1 jako chybějící odhad, ukáže se jen poplatek. Test `adviceHiddenWhenServerHasNoEstimate`. |
+| **Důležitý:** sync hned po urychlení může od serveru (zpožděný index mempoolu) dostat ještě původní transakci a `prune` by čerstvou značku smazal natrvalo. | **Opraveno:** značka se nesmaže, dokud ji seznam aspoň jednou neukázal (jen v paměti). Test `freshMarkSurvivesPruneUntilSeen`. |
+| Menší: rada u platby s navazující platbou (CPFP) počítá se sazbou samotného rodiče. | **Opraveno:** `txFeeAdvice` u `hasChild` radu neukáže. Test `adviceOnlyForPendingOutgoingWithoutChild`. |
+| Menší: detail nejdřív ukáže starý odhad (např. z obrazovky Odeslat). | **Opraveno:** `openTxDetail` starý odhad zahodí. Test `openTxDetailDropsStaleEstimate`. |
+| Menší: nepoužité proměnné `e`/`e2` v `sync()`. | **Ponecháno:** další zásah do zakázané zóny nestojí za varování překladače. |
+| Menší: u1–u3 nejsou referenční. | **Vyřešeno jinak:** v celé sadě testů se obrazovka nepřekreslí (snímek ukáže úvodní obrazovku, stejná starší vada jako u `4_penezenka`). Test proto běží jen samostatně (`-Dhayek.shots.urychleno=1`, skript `promo3.sh`). Má vlastní referenci `baseline-urychleno`, dvakrát po sobě bajtově shodnou. V celé sadě se přeskočí. |
+| Menší: rozpor v textu plánu. | **Opraveno.** |
+| Pokrytí: napojení `mark`/`prune` ve ViewModelu nemá test celého průběhu urychlení. | **Ponecháno:** viz nález 6 výše, ověřit na telefonu. |
+
 **Snímky:**
 - Všech 66 referenčních snímků je beze změny (`verify.sh`, kromě známých nestabilních `p16_verify`, `request`, `p5_pay`).
 - Nové snímky jsou `u1_seznam_urychleno`, `u2_detail_nizky_poplatek` a `u3_detail_poplatek_staci` (`UrychlenoShotsTest`).

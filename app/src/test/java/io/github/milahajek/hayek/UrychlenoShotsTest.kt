@@ -16,8 +16,12 @@ import org.robolectric.annotation.GraphicsMode
  * Snímky „urychleno“ v seznamu a rady k poplatku v detailu nepotvrzené odeslané platby (verze 1.29.0).
  *
  * Proč takhle:
- * - Testy běží v jednom procesu podle abecedy a snímkové testy si předávají stav (nastavení, Compose). Třída se proto
- *   jmenuje „Urychleno…“, aby běžela až po LabelsUiTest, PromoTest a ScreenshotTest a nezměnila jejich snímky.
+ * - Testy běží v jednom procesu a snímkové testy si předávají stav (Compose, nastavení). V celé sadě se tahle
+ *   obrazovka nepřekreslí a snímek ukáže úvodní obrazovku (stejně jako starší reference 4_penezenka, 10_tmavy_rezim).
+ *   Test proto běží jen samostatně se systémovou vlastností `hayek.shots.urychleno=1`, jinak se přeskočí:
+ *   `JAVA_TOOL_OPTIONS=-Dhayek.shots.urychleno=1 ./gradlew testDebugUnitTest --tests '*UrychlenoShotsTest'`
+ *   (skript ~/refaktor-shots/promo3.sh; reference ~/refaktor-shots/baseline-urychleno).
+ * - Název „Urychleno…“ ho navíc řadí podle abecedy až po LabelsUiTest, PromoTest a ScreenshotTest.
  * - V Robolectricu se u druhého a dalšího testu ve třídě obrazovka spolehlivě nepřekreslí, proto jsou všechny tři
  *   snímky v jednom testu na jedné aktivitě.
  * - Dialog se otevírá bez znovuvytvoření aktivity (po něm ho snímek nezachytí, viz PromoTest.p3_detail).
@@ -40,6 +44,10 @@ class UrychlenoShotsTest {
     }
 
     @Test fun bumpedListAndFeeAdvice() {
+        org.junit.Assume.assumeTrue(
+            "jen samostatný běh s -Dhayek.shots.urychleno=1",
+            System.getProperty("hayek.shots.urychleno") == "1"
+        )
         val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<Context>()
         android.provider.Settings.Global.putFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         val act = Robolectric.buildActivity(MainActivity::class.java).setup().get()

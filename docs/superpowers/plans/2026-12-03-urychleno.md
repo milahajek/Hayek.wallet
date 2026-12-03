@@ -4,7 +4,7 @@
 
 **Goal:** Lidé nemají urychlovat transakci zbytečně opakovaně: urychlená transakce se v seznamu označí „urychleno“ a detail ukáže, jestli současný poplatek stačí proti doporučení sítě.
 
-**Architecture:** Nový soubor `Bumped.kt` obsahuje tři části. (1) `BumpedTxs` si pamatuje txid úspěšných urychlení v nastavení dané peněženky pod novým klíčem `bumped_txids`. (2) `pendingSuffix()` vrací text za „Čeká na potvrzení“. (3) `feeAdvice()` porovná poplatek s doporučením sítě. ViewModel a obrazovky to jen napojí. Zakázaná zóna (`WalletCore` a spol.) se nemění: `TxItem` už má vše potřebné (`feeRate`, `confirmed`, `deltaSat`, `canBump`) a `FeeEstimates.fast` už aplikace načítá.
+**Architecture:** Nový soubor `Bumped.kt` obsahuje tři části. (1) `BumpedTxs` si pamatuje txid úspěšných urychlení v nastavení dané peněženky pod novým klíčem `bumped_txids`. (2) `pendingSuffix()` vrací text za „Čeká na potvrzení“. (3) `feeAdvice()` porovná poplatek s doporučením sítě. ViewModel a obrazovky to jen napojí. Funkce „urychleno“ zakázanou zónu (`WalletCore` a spol.) nemění (jedinou změnou v zóně je schválená oprava `sync()` z větve oprava-sync): `TxItem` už má vše potřebné (`feeRate`, `confirmed`, `deltaSat`, `canBump`) a `FeeEstimates.fast` už aplikace načítá.
 
 **Tech Stack:** Kotlin, Jetpack Compose, SharedPreferences, JUnit 4 + Robolectric + Roborazzi. Build a testy jen ve WSL `~/hodl-wallet`.
 
@@ -139,12 +139,25 @@
 - [ ] **Step 4: Run** znovu a prohlédnout 32–34. Expected: texty přesně podle Global Constraints; `27_detail_transakce` beze změny (odhad tam není).
 - [ ] **Step 5: Commit** `urychleno: značka v seznamu a rada k poplatku v detailu`
 
+**Odchylka při provedení (2026-12-03):** snímky nejsou v `ScreenshotTest`, ale v nové třídě `UrychlenoShotsTest` (`u1_seznam_urychleno`, `u2_detail_nizky_poplatek`, `u3_detail_poplatek_staci`, všechny v jednom testu).
+- Snímkové testy běží v jednom procesu a předávají si stav (nastavení, Compose).
+- Nové testy v `ScreenshotTest` změnily referenční snímky 11 a 17. Značka „urychleno“ v `PromoTest` prosákla do dalších promo snímků.
+- Třída s názvem „Urychleno…“ běží podle abecedy až po všech stávajících snímkových testech.
+- V celé sadě se obrazovka přesto nepřekreslí. Test proto běží jen samostatně (`-Dhayek.shots.urychleno=1`, `~/refaktor-shots/promo3.sh`) a má vlastní referenci `~/refaktor-shots/baseline-urychleno`. V celé sadě se přeskočí.
+
+**Doplněno po code review (2026-12-03):**
+- `prune` nesmaže čerstvou značku, dokud ji seznam aspoň jednou neukázal. Sync hned po urychlení ještě může od serveru dostat původní transakci.
+- Odhad 1/1/1 (náhradní hodnota z `WalletCore.feeEstimates()`, když server odhad nemá) se bere jako chybějící.
+- Rada se neukáže u platby, na kterou navazuje další (`hasChild`). Logika je v `txFeeAdvice(tx, estimates)`.
+- `openTxDetail` před načtením nového odhadu zahodí starý.
+- Testy: `freshMarkSurvivesPruneUntilSeen`, `openTxDetailDropsStaleEstimate`, `adviceHiddenWhenServerHasNoEstimate`, `adviceOnlyForPendingOutgoingWithoutChild`.
+
 ### Task 4: Ověření a revize
 
 - [ ] `~/refaktor-shots/verify.sh`. Expected:
   - 0 skutečných selhání;
   - 66 referenčních snímků se neliší (kromě známých nestabilních);
-  - nové jsou jen 32–34.
+  - `UrychlenoShotsTest` se v celé sadě přeskočí; u1–u3 shodné s `baseline-urychleno` (`promo3.sh`).
 - [ ] `git diff oprava-sync --stat -- <zakázaná zóna>` = prázdné; `git diff main -- app/build.gradle.kts` = prázdné.
 - [ ] superpowers:verification-before-completion.
 - [ ] differential-review ve dvou samostatných částech, zpráva do `docs/REFAKTOR_REVIEW.md` jako nová sekce: (a) `main..oprava-sync` (WalletCore.sync, zakázaná zóna), (b) `oprava-sync..urychleno` (nová funkce).

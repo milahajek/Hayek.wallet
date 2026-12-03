@@ -110,7 +110,7 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
                 )
                 // Ať lidé neurychlují zbytečně: poplatek proti doporučení sítě pro rychlé potvrzení.
                 // Bez odhadu (nebo bez známé sazby) zůstane jen řádek s poplatkem. Tlačítko Urychlit se tím neskrývá.
-                if (!tx.confirmed && !incoming) feeAdvice(tx.feeRate, vm.feeEstimates)?.let { a ->
+                txFeeAdvice(tx, vm.feeEstimates)?.let { a ->
                     Text(a.recommendation(), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         a.text(), fontSize = 13.sp,

@@ -438,6 +438,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openTxDetail(tx: TxItem) {
         txDetail = tx; bumpPrepared = null; bumpSuggested = null
+        // Starý odhad (např. z obrazovky Odeslat) by v detailu dal radu podle neaktuálních čísel – raději žádnou.
+        if (!tx.confirmed && tx.deltaSat < 0) feeEstimates = null
         val c = core ?: return
         // Odhad poplatků potřebuje každá nepotvrzená odchozí platba (rada „stačí / nestačí“ v detailu),
         // návrh sazby na urychlení jen ta, kterou jde urychlit.

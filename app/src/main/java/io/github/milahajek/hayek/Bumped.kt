@@ -25,16 +25,26 @@ class BumpedTxs(private val wPrefs: () -> SharedPreferences) {
     }
 
     /** Po přepnutí peněženky nebo smazání se načte záznam aktuální peněženky. */
-    fun reload() { ids = load() }
+    fun reload() { unseen = emptySet(); ids = load() }
 
-    fun mark(txid: String) { save(ids + txid) }
+    /**
+     * Právě urychlené, které seznam ještě neukázal. Sync hned po urychlení může od serveru dostat ještě původní
+     * transakci a novou ne – takovou značku [prune] nesmaže. Jen v paměti: po restartu aplikace platí běžné pravidlo.
+     */
+    private var unseen: Set<String> = emptySet()
+
+    fun mark(txid: String) { unseen = unseen + txid; save(ids + txid) }
 
     fun isBumped(txid: String): Boolean = txid in ids
 
-    /** Ponechá jen txid, které jsou v [txs] jako nepotvrzené. Zapisuje jen při změně. */
+    /**
+     * Ponechá jen txid, které jsou v [txs] jako nepotvrzené, a čerstvě urychlené, které seznam ještě neukázal.
+     * Zapisuje jen při změně.
+     */
     fun prune(txs: List<TxItem>) {
         val pending = txs.filter { !it.confirmed }.map { it.txid }.toSet()
-        val kept = ids.filter { it in pending }.toSet()
+        unseen = unseen - txs.map { it.txid }.toSet()
+        val kept = ids.filter { it in pending || it in unseen }.toSet()
         if (kept != ids) save(kept)
     }
 }
@@ -67,6 +77,22 @@ data class FeeAdvice(val feeRate: Long, val fastRate: Long) {
         )
 }
 
-/** null, když chybí sazba transakce nebo odhad sítě – pak se ukáže jen poplatek. */
-fun feeAdvice(feeRate: Long?, estimates: FeeEstimates?): FeeAdvice? =
-    if (feeRate == null || estimates == null) null else FeeAdvice(feeRate, estimates.fast)
+/**
+ * null, když chybí sazba transakce nebo odhad sítě – pak se ukáže jen poplatek.
+ *
+ * Odhad 1/1/1 se bere jako chybějící: [WalletCore.feeEstimates] ho dosadí, když server odhad nemá (vrátí -1,
+ * např. čerstvě spuštěný uzel). Rada „stačí“ by pak neplatila. Při opravdu prázdném mempoolu se tak rada
+ * neukáže, což je bezpečná strana.
+ */
+fun feeAdvice(feeRate: Long?, estimates: FeeEstimates?): FeeAdvice? = when {
+    feeRate == null || estimates == null -> null
+    estimates.fast <= 1 && estimates.normal <= 1 && estimates.slow <= 1 -> null
+    else -> FeeAdvice(feeRate, estimates.fast)
+}
+
+/**
+ * Rada pro detail transakce: jen u nepotvrzené odchozí platby, na kterou nenavazuje další (CPFP) –
+ * u té by sazba samotné platby nebyla sazba celku.
+ */
+fun txFeeAdvice(tx: TxItem, estimates: FeeEstimates?): FeeAdvice? =
+    if (tx.confirmed || tx.deltaSat >= 0 || tx.hasChild) null else feeAdvice(tx.feeRate, estimates)

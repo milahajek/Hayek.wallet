@@ -58,4 +58,20 @@ class UrychlenoTest {
         assertNull(feeAdvice(null, est))
         assertNull(feeAdvice(5, null))
     }
+
+    // WalletCore.feeEstimates() při chybějícím odhadu ze serveru (-1) dosadí 1/1/1 – to není doporučení sítě.
+    @Test fun adviceHiddenWhenServerHasNoEstimate() {
+        assertNull(feeAdvice(5, FeeEstimates(1, 1, 1)))
+        assertNotNull(feeAdvice(5, FeeEstimates(2, 1, 1)))
+    }
+
+    private val pending = TxItem("a".repeat(64), -40_281, 281, false, null, 1, feeRate = 2, canBump = true)
+
+    @Test fun adviceOnlyForPendingOutgoingWithoutChild() {
+        assertNotNull(txFeeAdvice(pending, est))
+        assertNull(txFeeAdvice(pending.copy(confirmed = true, height = 5), est))
+        assertNull(txFeeAdvice(pending.copy(deltaSat = 40_000), est))
+        // Na platbu navazuje další (CPFP): sazba samotné platby není sazba celku, rada by mohla lhát.
+        assertNull(txFeeAdvice(pending.copy(hasChild = true), est))
+    }
 }
