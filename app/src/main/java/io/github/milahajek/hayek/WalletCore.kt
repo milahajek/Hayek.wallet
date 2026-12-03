@@ -6,6 +6,7 @@ import org.bitcoindevkit.ChainPosition
 import org.bitcoindevkit.Descriptor
 import org.bitcoindevkit.DescriptorSecretKey
 import org.bitcoindevkit.ElectrumClient
+import org.bitcoindevkit.ElectrumException
 import org.bitcoindevkit.FeeRate
 import org.bitcoindevkit.KeychainKind
 import org.bitcoindevkit.Mnemonic
@@ -489,11 +490,31 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         block(client())
     }
 
+    /**
+     * Načte stav peněženky z uzlu. Volání se nepřekrývají (@Synchronized): druhé počká, až první doběhne.
+     * FullScanRequest jde použít jen jednou, proto se vytváří nový pro každý pokus, i pro opakování
+     * ve [withClient]. Kdyby BDK přesto hlásil RequestAlreadyConsumed, nejde o chybu uzlu: zkusí se to
+     * potichu ještě jednou a pak se jen zapíše do logu (uživatel nedostane hlášku „uzel nedostupný“).
+     */
+    @Synchronized
     fun sync() {
-        val request = wallet.startFullScan().build()
-        val update = withClient { it.fullScan(request, 20uL, 10uL, true) }
+        val update = try {
+            withClient { it.fullScan(wallet.startFullScan().build(), 20uL, 10uL, true) }
+        } catch (e: ElectrumException.RequestAlreadyConsumed) {
+            try {
+                withClient { it.fullScan(wallet.startFullScan().build(), 20uL, 10uL, true) }
+            } catch (e2: ElectrumException.RequestAlreadyConsumed) {
+                logWarn("sync přeskočen: RequestAlreadyConsumed i po opakování")
+                return
+            }
+        }
         wallet.applyUpdate(update)
         wallet.persist(persister)
+    }
+
+    private fun logWarn(msg: String) {
+        // V testech na JVM android.util.Log není – tam stačí standardní chybový výstup.
+        runCatching { android.util.Log.w("WalletCore", msg) }.onFailure { System.err.println("WalletCore: $msg") }
     }
 
     /** Veřejný deskriptor – lze vložit do jiné peněženky (Sparrow…) nebo sem jako sledovací. */
