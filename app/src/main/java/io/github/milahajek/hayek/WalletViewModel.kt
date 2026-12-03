@@ -259,7 +259,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         get() = labelsModel.notesVersion
         private set(v) { labelsModel.notesVersion = v }
     fun note(txid: String): String = labelsModel.note(txid)
-    fun setNote(txid: String, text: String) = labelsModel.setNote(txid, text)
+    fun setNote(txid: String, text: String): Unit = labelsModel.setNote(txid, text)
 
     var tagsVersion: Int
         get() = labelsModel.tagsVersion
@@ -268,8 +268,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     fun coinTag(c: CoinItem): CoinTag? = labelsModel.coinTag(c)
     fun coinTagKey(c: CoinItem): String = labelsModel.coinTagKey(c)
     fun addressTag(address: String): CoinTag? = labelsModel.addressTag(address)
-    fun setCoinTag(ids: Collection<String>, tag: CoinTag?) = labelsModel.setCoinTag(ids, tag)
-    fun setAddressTag(address: String, tag: CoinTag?) = labelsModel.setAddressTag(address, tag)
+    fun setCoinTag(ids: Collection<String>, tag: CoinTag?): Unit = labelsModel.setCoinTag(ids, tag)
+    fun setAddressTag(address: String, tag: CoinTag?): Unit = labelsModel.setAddressTag(address, tag)
     /** Ze které skupiny platit, když jsou v peněžence mince s různými značkami (klíč CoinTag nebo „none“). */
     var payFrom by mutableStateOf<String?>(null)
     /** Skupiny nezmrazených mincí: klíč → součet. */
@@ -315,11 +315,11 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         get() = minersModel.minersLoading
         set(v) { minersModel.minersLoading = v }
     fun addMiner(input: String): Boolean = minersModel.addMiner(input)
-    fun removeMiner(host: String) = minersModel.removeMiner(host)
-    fun refreshMiners() = minersModel.refreshMiners()
+    fun removeMiner(host: String): Unit = minersModel.removeMiner(host)
+    fun refreshMiners(): Unit = minersModel.refreshMiners()
 
     /** Načte statistiky ze serveru. Neblokuje ostatní práci (nenastavuje busy), jen sdílí zámek spojení. */
-    fun refreshNetwork() = networkModel.refreshNetwork()
+    fun refreshNetwork(): Unit = networkModel.refreshNetwork()
 
     fun inputTags(p: PreparedTx): List<CoinTag?> =
         p.inputIds.map { id -> coins.find { it.id == id }?.let { coinTag(it) } }
@@ -331,10 +331,10 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     var notifyEnabled: Boolean
         get() = notifyModel.notifyEnabled
         private set(v) { notifyModel.notifyEnabled = v }
-    fun setNotify(on: Boolean) = run { notifyModel.setNotify(on) }
+    fun setNotify(on: Boolean): Unit = run { notifyModel.setNotify(on) }
 
     /** Po přidání / smazání / přejmenování peněženky aktualizuje hlídání na pozadí (bez ztráty už viděných plateb). */
-    private fun refreshNotifyList() = notifyModel.refreshNotifyList()
+    private fun refreshNotifyList(): Unit = notifyModel.refreshNotifyList()
 
     // ---------- Adresář a žádost o platbu – viz ContactsModel.kt ----------
     private val contactsModel = ContactsModel(
@@ -346,11 +346,11 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     fun contactFor(address: String): Contact? = contactsModel.contactFor(address)
     /** Vrací chybovou hlášku, nebo null při úspěchu. */
     fun saveContact(name: String, address: String): String? = contactsModel.saveContact(name, address)
-    fun removeContact(c: Contact) = contactsModel.removeContact(c)
+    fun removeContact(c: Contact): Unit = contactsModel.removeContact(c)
 
     /** Popis z žádosti o platbu se po příchodu peněz sám zapíše jako poznámka k transakci. */
-    fun rememberRequest(address: String, label: String) = contactsModel.rememberRequest(address, label)
-    private fun applyRequestNotes() = contactsModel.applyRequestNotes()
+    fun rememberRequest(address: String, label: String): Unit = contactsModel.rememberRequest(address, label)
+    private fun applyRequestNotes(): Unit = contactsModel.applyRequestNotes()
 
     // ---------- Ochrana proti prachu (dust attack) ----------
     var dustThreshold by mutableStateOf(prefs.getLong("dust_threshold", Dust.DEFAULT_THRESHOLD))
@@ -393,118 +393,35 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // ---------- Záloha štítků (BIP-329) ----------
+    // ---------- Záloha štítků (BIP-329) – viz LabelsBackup.kt ----------
+    private val labelsBackup = LabelsBackup(
+        prefs, { wPrefs }, { notesPrefs }, { tagPrefs }, labelsModel, contactsModel,
+        { coins }, { coins = it }, { state?.address }, { core }, lock, { prepared = null },
+        { readUri(it) }, { uri, bytes -> writeUri(uri, bytes) }, { message = it }
+    )
     /** Po obnově ze slov nabídnout načtení zálohy štítků. */
-    var offerLabelsImport by mutableStateOf(false)
+    var offerLabelsImport: Boolean
+        get() = labelsBackup.offerLabelsImport
+        set(v) { labelsBackup.offerLabelsImport = v }
     /** Počet změn štítků od poslední zálohy (poznámky, značky, zmrazení). */
-    var labelChanges by mutableIntStateOf(wPrefs.getInt("label_changes", 0))
-        private set
-    val lastLabelsBackup: Long get() { labelChanges; return wPrefs.getLong("labels_backup_at", 0) }
-    private fun labelChanged() { labelChanges++; wPrefs.edit().putInt("label_changes", labelChanges).apply() }
+    var labelChanges: Int
+        get() = labelsBackup.labelChanges
+        private set(v) { labelsBackup.labelChanges = v }
+    val lastLabelsBackup: Long get() = labelsBackup.lastLabelsBackup
+    private fun labelChanged(): Unit = labelsBackup.labelChanged()
 
     /** Sestaví zálohu: poznámky, značky adres, značky a zmrazení současných mincí. */
-    fun labelsForExport(): Bip329.Labels {
-        val notes = notesPrefs.all.mapNotNull { (k, v) -> (v as? String)?.takeIf { it.isNotBlank() }?.let { k to it } }
-            .toMap()
-        val addrs = tagPrefs.all.mapNotNull { (k, v) ->
-            if (k.startsWith("a:")) CoinTag.of(v as? String)?.let { k.removePrefix("a:") to it } else null
-        }.toMap()
-        val outs = coins.mapNotNull { c ->
-            val t = coinTag(c)
-            if (t == null && !c.frozen) null else c.id to Bip329.Output(t, if (c.frozen) false else null)
-        }.toMap()
-        return Bip329.Labels(notes, outs, addrs, contacts.associate { it.address to it.name })
-    }
+    fun labelsForExport(): Bip329.Labels = labelsBackup.labelsForExport()
 
     /** Uloží zálohu do souboru (uri ze systémového dialogu). Prázdné heslo = nešifrovaně (čitelné i ve Sparrow). */
-    fun exportLabels(uri: android.net.Uri, password: String) = run {
-        val text = Bip329.toJsonl(labelsForExport())
-        val bytes = withContext(Dispatchers.Default) {
-            if (password.isEmpty()) text.toByteArray() else Bip329.encrypt(text, password)
-        }
-        writeUri(uri, bytes)
-        labelChanges = 0
-        wPrefs.edit().putInt("label_changes", 0).putLong("labels_backup_at", System.currentTimeMillis()).apply()
-        message = L("Štítky uloženy ✔\n", "Labels saved ✔\n") + (
-            if (password.isEmpty()) L(
-                "Soubor není šifrovaný – uložte ho na bezpečné místo.",
-                "The file is not encrypted – keep it somewhere safe."
-            )
-            else L(
-                "Soubor je zašifrovaný heslem. Bez hesla ho nikdo nepřečte.",
-                "The file is encrypted with a password. Without the password nobody can read it."
-            )
-        )
-    }
+    fun exportLabels(uri: android.net.Uri, password: String): Unit = run { labelsBackup.exportLabels(uri, password) }
 
-    var labelsImportNeedsPassword by mutableStateOf<android.net.Uri?>(null)
+    var labelsImportNeedsPassword: android.net.Uri?
+        get() = labelsBackup.labelsImportNeedsPassword
+        set(v) { labelsBackup.labelsImportNeedsPassword = v }
 
     /** Načte zálohu. U šifrovaného souboru bez hesla si o heslo řekne. */
-    fun importLabels(uri: android.net.Uri, password: String? = null) = run {
-        val data = readUri(uri)
-        val text = if (Bip329.isEncrypted(data)) {
-            if (password == null) { labelsImportNeedsPassword = uri; return@run }
-            withContext(Dispatchers.Default) { Bip329.decrypt(data, password) }
-        } else String(data)
-        labelsImportNeedsPassword = null; offerLabelsImport = false
-        val l = Bip329.parse(text)
-        require(l.size > 0) {
-            L(
-                "V souboru nejsou žádné štítky, které by Hayek Wallet znala.",
-                "The file contains no labels Hayek Wallet understands."
-            )
-        }
-        // Soubor jen doplňuje, co chybí: existující poznámky a značky (KYC / Bez KYC) nepřepíše. Jinak by cizí
-        // „záloha“ potichu přeznačila mince a příští platba by propojila obě skupiny.
-        notesPrefs.edit().apply { l.notes.forEach { (k, v) -> if (!notesPrefs.contains(k)) putString(k, v) } }.apply()
-        notesVersion++
-        // Kontakty ze souboru nesmí podvrhnout adresu známému jménu („Brácha“ s cizí adresou) ani přejmenovat
-        // existující kontakt – takové se přeskočí. Nové kontakty se vypíšou, aby je šlo zkontrolovat.
-        val added = mutableListOf<String>(); var skipped = 0
-        if (l.contacts.isNotEmpty()) {
-            val ownAddrs = coins.map { it.address }.toSet() + listOfNotNull(state?.address)
-            val merged = l.contacts.entries.fold(contacts) { acc, (a, n) ->
-                val addr = Contacts.normalize(a) ?: return@fold acc
-                val name = n.trim().take(60)
-                val existing = acc.find { it.address == addr }
-                when {
-                    name.isEmpty() || addr in ownAddrs -> { skipped++; acc }
-                    existing != null -> { if (existing.name != name) skipped++; acc }
-                    acc.any { it.name.trim().equals(name, ignoreCase = true) } -> { skipped++; acc }
-                    else -> { added += name; Contacts.upsert(acc, Contact(name, addr, System.currentTimeMillis())) }
-                }
-            }
-            contacts = merged; prefs.edit().putString("contacts", Contacts.toJson(merged)).apply()
-        }
-        tagPrefs.edit().apply {
-            l.addresses.forEach { (a, t) -> if (!tagPrefs.contains("a:$a")) putString("a:$a", t.key) }
-            l.outputs.forEach { (id, o) -> o.tag?.let { if (!tagPrefs.contains("c:$id")) putString("c:$id", it.key) } }
-        }.apply(); tagsVersion++
-        var frozen = 0
-        val c = core
-        // Soubor smí mince jen zmrazit, nikdy rozmrazit – rozmrazit třeba prachovou minci (dust útok) jde jen ručně.
-        if (c != null) l.outputs.filter { it.value.spendable == false }.forEach { (id, _) ->
-            val coin = coins.find { it.id == id } ?: return@forEach
-            if (!coin.frozen) {
-                lock.withLock { withContext(Dispatchers.IO) { c.setFrozen(coin.txid, coin.vout, true) } }
-                frozen++
-            }
-        }
-        if (frozen > 0 && c != null) coins = lock.withLock { withContext(Dispatchers.IO) { c.coins() } }
-        prepared = null
-        message = L(
-            "Štítky načteny ✔\nPoznámky: ${l.notes.size} · značky mincí: ${l.outputs.count { it.value.tag != null }} · značky adres: ${l.addresses.size} · kontakty: ${l.contacts.size}",
-            "Labels imported ✔\nNotes: ${l.notes.size} · coin tags: ${l.outputs.count { it.value.tag != null }} · address tags: ${l.addresses.size} · contacts: ${l.contacts.size}"
-        ) +
-            (if (frozen > 0) L(" · zmrazeno mincí: $frozen", " · coins frozen: $frozen") else "") +
-            (if (added.isNotEmpty()) L(
-                "\n\nNové kontakty – zkontrolujte jejich adresy: ", "\n\nNew contacts – check their addresses: "
-            ) + added.joinToString(", ") else "") +
-            (if (skipped > 0) L(
-                "\n⚠ Přeskočeno kontaktů: $skipped (stejné jméno s jinou adresou, nebo by přejmenovaly existující kontakt).",
-                "\n⚠ Contacts skipped: $skipped (same name with a different address, or they would rename an existing contact)."
-            ) else "")
-    }
+    fun importLabels(uri: android.net.Uri, password: String? = null): Unit = run { labelsBackup.importLabels(uri, password) }
 
     // ---------- Detail transakce a urychlení (RBF) ----------
     var txDetail by mutableStateOf<TxItem?>(null)
