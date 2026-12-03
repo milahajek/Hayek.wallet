@@ -93,6 +93,11 @@ Pomocník dostává funkce místo hodnot (např. `prefs: () -> SharedPreferences
 Nepřesouvá se (citlivé): více peněženek a přepínání, zapečetěná slova, odemknutí a založení, odeslání, poplatky,
 RBF, ochrana proti prachu.
 
+**Odchylky při provedení (bez vlivu na chování):**
+- 2.2: `openNetwork` a `networkReturn` zůstaly ve ViewModelu – řídí navigaci (`screen`), ne stav sítě.
+- 2.4: `labelChanged` (a počítadlo `labelChanges`) se přesunuly až v kroku 2.6 do `LabelsBackup`, protože
+  počítadlo patří k záloze štítků (export ho nuluje). LabelsModel ho volá přes funkci.
+
 Každý bod: (1) ověřit, že pojistné testy daný kus pokrývají, případně doplnit test **před** přesunem a vidět ho
 projít na starém kódu; (2) přesunout; (3) zelená; (4) commit `refaktor 2.N: …`.
 Po fázi: **differential-review** proti `pred-refaktorem`, **requesting-code-review**.

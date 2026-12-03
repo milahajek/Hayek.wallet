@@ -255,7 +255,10 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     // Soubory zobrazené peněženky; mění je activate() a deleteEverything(), LabelsModel je čte přes funkce.
     private var notesPrefs = sp(WalletRegistry.notesPrefs(activeId))
     private var tagPrefs = sp(WalletRegistry.tagPrefs(activeId))
-    private val labelsModel = LabelsModel({ notesPrefs }, { tagPrefs }, { state }, { prepared = null }, { labelChanged() })
+    // Pozor na pořadí: { labelChanged() } a { refreshMiners() } míří na labelsBackup a minersModel, které vznikají
+    // níž. Funkce, které je volají (setNote, setCoinTag, saveContact, refreshNetwork…), se proto nesmí volat
+    // z inicializace vlastností ani z init { } nad jejich deklarací – spadlo by to na NullPointerException.
+    private val labelsModel =LabelsModel({ notesPrefs }, { tagPrefs }, { state }, { prepared = null }, { labelChanged() })
     var notesVersion: Int
         get() = labelsModel.notesVersion
         private set(v) { labelsModel.notesVersion = v }
