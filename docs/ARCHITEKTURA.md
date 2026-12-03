@@ -1,6 +1,6 @@
 # Architektura Hayek Wallet
 
-Stav k verzi **1.27.3**. Diagramy popisují, jak je aplikace postavená a jakých pravidel se má kód držet.
+Stav k verzi **1.27.3** po refaktoru (větev `refaktor`, prosinec 2026). Diagramy popisují, jak je aplikace postavená a jakých pravidel se má kód držet.
 Slouží jako mapa pro úpravy, pro kontrolu cizíma očima a jako měřítko: změna, která do nákresu nezapadá,
 potřebuje buď lepší důvod, nebo opravu nákresu.
 
@@ -21,6 +21,10 @@ flowchart TB
   end
   MA["MainActivity<br/>zámky, ověření otiskem, ochrana obrazovky"]
   VM["WalletViewModel<br/>stav aplikace a všechny akce"]
+  subgraph PARTS["Části ViewModelu (vytaženo refaktorem)"]
+    PM["Appearance, ContactsModel, LabelsModel,<br/>LabelsBackup, NotifyModel, NetworkModel,<br/>MinersModel, PinsModel"]
+    ST["Settings<br/>jediný přístup k souboru „settings“"]
+  end
 
   subgraph CORE["Jádro"]
     WC["WalletCore<br/>příprava, podpis, odeslání, RBF"]
@@ -49,6 +53,8 @@ flowchart TB
   UI --> MA --> VM
   UI --> VM
   VM --> WC & HD & SS & LN & MI & CC & IN & BG
+  VM --> PM
+  VM & PM --> ST
   WC --> BDK
   WC --> CP
   HD --> ER --> CP
@@ -62,7 +68,9 @@ flowchart TB
 |---|---|---|
 | Obrazovky | `K/*Screens.kt`, `K/*Ui.kt`, `K/TxDetail.kt` | Jen zobrazení a sběr vstupu. Nerozhodují o bezpečnosti. |
 | Aktivita | `K/MainActivity.kt` | Zámky (zhasnutí displeje, 30 s na pozadí, 5 min nečinnosti), dialog ověření, zákaz snímků. |
-| Stav a akce | `K/WalletViewModel.kt` | Jediný držitel stavu. Volá jádro, hlídá souběh zámkem `lock`. |
+| Stav a akce | `K/WalletViewModel.kt` | Jediný držitel stavu. Volá jádro, hlídá souběh zámkem `lock`. Funkce vytažené do částí jen přeposílá dál, takže zvenku (pro obrazovky a testy) vypadá stejně jako dřív. |
+| Části ViewModelu | `K/Appearance.kt` (vzhled, skrytí zůstatku, prohlížeč, snímky), `K/ContactsModel.kt` (kontakty, žádosti o platbu), `K/LabelsModel.kt` (poznámky a značky), `K/LabelsBackup.kt` (export a import štítků BIP-329, počítadlo změn), `K/NotifyModel.kt` (upozornění na příchozí platby), `K/NetworkModel.kt` (stav sítě), `K/MinersModel.kt` (domácí těžaři), `K/PinsModel.kt` (potvrzení a odmítnutí certifikátu) | Nedrží vlastní soubory. Soubory **zobrazené** peněženky dostávají jako funkci, takže čtou vždy správnou peněženku. Spojení, zámky a příznak `busy` zůstaly ve ViewModelu. |
+| Nastavení | `K/Settings.kt` | Jediné místo, které zná klíče souboru „settings“, jejich výchozí hodnoty a způsob uložení (`commit()` u seznamu a čísla peněženky, jinak `apply()`). Klíče se nesmí měnit (jsou v nich data uživatelů), hlídá je `SettingsKeysTest`. Soubory jednotlivých peněženek (`w_…`, `notes_…`, `coin_tags_…`) refaktor nezměnil. Stejně tak čtení „settings“ v `Lang`, `Miners`, `IncomingNotifier` a `Network`. |
 | Jádro peněženky | `K/WalletCore.kt` | Vše kolem transakcí. **Bezpečnostní pravidla plateb patří sem.** |
 | Ověření bloků | `K/Headers.kt`, `resources/checkpoints.txt` | Kontrolní body, proof-of-work, přepočet obtížnosti. |
 | Certifikáty | `K/CertPinning.kt` | Potvrzení certifikátu uživatelem, místní relé, co je „domácí“ adresa. |
@@ -246,12 +254,12 @@ Poctivý seznam odchylek. Jsou to úkoly, ne tajemství.
 
 | Odchylka | Kde | Důsledek |
 |---|---|---|
-| `WalletViewModel` dělá všechno (1 450 řádků): peněženky, platby, štítky, Lightning, zámky | `K/WalletViewModel.kt` | Špatně se čte a testuje. Kandidát na rozdělení. |
+| `WalletViewModel` je pořád velký (1 640 řádků po rozdělení dlouhých řádků): peněženky, platby, Lightning, zámky | `K/WalletViewModel.kt` | Refaktor z něj vytáhl 8 částí a nastavení. Platby, odemykání a Lightning v něm zůstaly záměrně, protože přímo pracují se slovy a se zámkem `lock`. |
 | Jediný příznak `busy` pro všechny souběžné akce | `K/WalletViewModel.kt` | Akce se mohou překrýt (nález P3-25). |
 | Zamčení neruší rozběhnuté akce | `lockApp` | Dokončená akce může přepnout obrazovku po zamčení (P3-06, zčásti opraveno). |
 | Odkliknutí vysokého poplatku a míchání skupin vynucuje obrazovka | `K/WalletScreens.kt`, `K/TxDetail.kt` | Porušuje pravidlo 1. |
 | Import štítků a limit Lightning plateb jsou ve ViewModelu bez testu | `K/WalletViewModel.kt` | Porušuje pravidlo 8. |
-| Druh klíče v úložišti certifikátů se pozná podle textového prefixu `ln:` | `K/WalletViewModel.kt`, `K/CertPinning.kt` | Křehké, už jednou vedlo k chybě. |
+| Druh klíče v úložišti certifikátů se pozná podle textového prefixu `ln:` | `K/WalletViewModel.kt`, `K/Settings.kt`, `K/CertPinning.kt` | Křehké, už jednou vedlo k chybě. |
 | Záznamy uložené postaru nejsou svázané se slotem | `K/SecureStore.kt` | Viz README, známá omezení. |
 | Upozornění na pozadí neověřují řetěz bloků | `K/IncomingNotifier.kt` | Porušuje pravidlo 3, proto upozornění netvrdí „potvrzeno“. |
 

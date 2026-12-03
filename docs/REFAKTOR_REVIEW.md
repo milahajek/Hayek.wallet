@@ -80,6 +80,60 @@ Rozsah: dab484a..0cc42ba. Riziko podle obsahu je **vysoké**, protože se mění
 - F3-1 (informativní): mimo ViewModel a pomocné třídy čtou soubor `settings` dál přímo `Lang.kt` (`lang`), `Miners.kt` (`miners`), `IncomingNotifier.kt` a `Network.kt` (`server`, `hide_balance`). Plán fáze 3 je mimo svůj rozsah nechává. Konstanty `LANG` a `MINERS` v `Settings` už jsou, takže je půjde přepojit později.
 - F3-2 (informativní): soubory jednotlivých peněženek (`w_<id>`, `notes*`, `coin_tags*`) se čtou dál přímo. Nejsou to nastavení aplikace a plán je do fáze 3 nezahrnul. Konstanty pro klíče peněženky (`label_changes`, `labels_backup_at`, `dust_seen`, `dust_ids`) v `Settings` jsou, protože u hlavní peněženky leží v souboru `settings`.
 
+## Fáze 4 – mrtvý kód (commity 4.1, 4.2)
+
+- 4.1: 18 nepoužívaných importů. Bajtkód **bajtově shodný**.
+- 4.2: `LightningHomeCard`, karta nepoužívaná od 1.19.1 (commit 7dc9cd2). Není to bezpečnostní kód, nepochází z opravy po auditu a nic ji nevolá.
+- Riziko: nízké.
+
+## Závěrečná kontrola celého rozsahu `pred-refaktorem..refaktor` (fáze 5)
+
+Seed, šifrování, podpis, certifikáty a ověřování řetězu:
+
+| Kontrola | Nástroj | Výsledek |
+|---|---|---|
+| Zakázaná zóna (10 souborů) | `zonecheck.py` (kód bez komentářů a bílých znaků) + `zonediff.py` (rozdíl po tokenech) | `SealBox`, `Bip174`, `DiceCheck` **beze změny**. `Headers`, `ElectrumRaw`, `Passphrase`, `Util`: kód shodný. `WalletCore` (4×), `SecureStore` (7×), `CertPinning` (2×): jediný rozdíl je **středník nahrazený novým řádkem** (`a; b` → dva řádky), což je v Kotlinu totéž. Komentáře všude shodné. Ve fázi 1 navíc ověřeno bajtkódem („CHOVÁNÍ SHODNÉ“). |
+| Další soubory citlivé na bezpečnost | totéž | `Lightning` (TLS a otisk uzlu LND), `IncomingNotifier` a `Network` (spojení na pozadí s piny), `Coldcard`, `BackupCheck`, `Wallets`, `Bip329`, `Bip21`, `QrScan`, `Contacts`, `Fees`, `SpendCost`, `MainActivity`: jen bílé znaky a středníky. V `Lightning` navíc smazán nepoužívaný import `HttpURLConnection` (skupina A). |
+| Funkce ViewModelu | `funccheck.py` (tělo každé funkce bez bílých znaků, komentářů a `;`) | **93 funkcí beze změny**, mezi nimi odemknutí, založení a obnova, zobrazení a zapečetění slov, příprava, podpis a odeslání platby, RBF, CPFP, ověření řetězu (`verifyChain`), ochrana proti prachu a Lightning platby. 54 změněných a 3 chybějící jsou přesně ty z fází 2 a 3 (přesun do pomocné třídy, přeposlání, přepojení na `Settings`). U citlivých (`activate`, `removeWallet`, `saveAndOpen`, `savePubs`, `unlocked`, `deleteEverything`) jsem rozdíl prošel po tokenech: jen záměna `prefs…` → `settings…` se stejným klíčem a `commit()` u čísla peněženky zachován. |
+| Klíče a texty | `strcheck.py` | Žádný klíč nezmizel. Nové jsou jen konstanty v `Settings` se stejným textem a skládání `"pin:"`/`"rq:"` + hodnota, které za běhu dává stejný klíč (SettingsKeysTest). |
+| Build a závislosti | `git diff --stat` | `build.gradle.kts`, manifest, `applicationId`, podepisování, verze: **beze změny**. Žádná nová závislost. |
+| Testy | `verify.sh` | 271 testů (247 původních + 20 pojistných z fáze 0 + 4 nové pro Settings), 0 skutečných chyb, 66 snímků beze změny. Žádný existující test se neměnil. |
+
+**Závěr celé revize:** v práci se seedem, šifrováním, podpisem, certifikáty a ověřováním řetězu se nezměnilo nic kromě rozložení řádků. Vysoká ani střední rizika nebyla nalezena. Míra jistoty: vysoká.
+
+## Sharp edges – nová rozhraní z refaktoru (fáze 5)
+
+Metoda: skill *sharp-edges* (Trail of Bits). Prošel jsem 9 nových tříd a u každého veřejného vstupu hledal, jak ho budoucí úprava může snadno použít špatně: prázdné nebo null hodnoty, prohozené parametry stejného typu, obejití bezpečnostního kroku. Zkoumané hrozby: líný vývojář, zmatený vývojář a útočník, který ovládá vstup (adresa serveru, soubor zálohy). Útočník nad těmito rozhraními žádnou novou cestu nemá: vstupy ze sítě a ze souborů procházejí stejnými kontrolami jako dřív.
+
+| # | Závažnost | Kde | Ostrá hrana | Dnes | Doporučení (budoucí úprava, mění kód) |
+|---|---|---|---|---|---|
+| SE1 | Střední | `Settings.setPin()` | Pohodlná veřejná funkce uloží otisk certifikátu **bez potvrzení uživatelem**. Kdo by ji zavolal z místa, kde certifikát přichází ze sítě (např. pro „opravu“ opakovaného dialogu), obejde záměrné `NewCertException` v `pins.set()` (TOFU s potvrzením). Dřív šlo totéž přes `prefs.edit()`, ale méně nápadně. | Volají ji jen `acceptPin` (po potvrzení) a větev `ln:` v `pins.set` (Lightning má potvrzení předem). Správně. | Přejmenovat na `saveConfirmedPin()` a do KDoc dát zákaz volání bez potvrzení; případně zúžit viditelnost. |
+| SE2 | Střední | `LabelsModel(...)`, `LabelsBackup(...)` | Parametry stejného typu se předávají pozičně: `notesPrefs`, `tagPrefs` a `wPrefs` jsou všechny `() -> SharedPreferences`. Prohození se přeloží bez chyby a poznámky by se zapisovaly do souboru značek (nebo naopak). | Pořadí je správně; hlídá to PrefsCharacterizationTest (kontroluje konkrétní soubory `notes_w2`, `coin_tags_w2`, `w_w2`). | Pojmenované argumenty při volání (`notesPrefs = { … }`), nebo malé obalové typy (`NotesFile`, `TagsFile`). |
+| SE3 | Nízká až střední | `Settings.LABEL_CHANGES`, `LABELS_BACKUP_AT`, `DUST_SEEN`, `DUST_IDS` | Konstanty klíčů **jedné peněženky** stojí ve třídě souboru `settings`. Kdo by je použil přes `settings.prefs`, zapíše počítadlo vždy hlavní peněžence, ne zobrazené. | Používá je jen `removePrimaryWalletKeys` a `removeOnDeleteEverything`, kde je to správně (hlavní peněženka). | Přesunout do vlastního objektu `WalletKeys` a odlišit od nastavení aplikace. |
+| SE4 | Nízká | `Settings.prefs` je veřejné `val` | Otevřená cesta k syrovému zápisu s libovolným klíčem a `apply()` / `commit()` mimo jediné místo. | Nikdo ji zvenku nepoužívá (`grep`: 0 výskytů `settings.prefs`). | Změnit na `private val`. |
+| SE5 | Nízká | `Settings.setRequest(address, null)` | `null` znamená „smazat“. Zmatený volající může poslat `null` omylem. | Jediný volající převádí prázdný text na `null` (stejně jako dřív). | Samostatná funkce `removeRequest()`. |
+| SE6 | Nízká | `Settings.removePin("ln:…")` | Klíč Lightningu vzniká skládáním řetězců. Server Electra pojmenovaný `ln` (`ln:50002`) má podobný tvar; `pins.set` to rozlišuje počtem dvojteček, `removePin` ne. | Volá se jen s `"ln:" + hostPort` z konfigurace LND, tedy správně. Chování je stejné jako před refaktorem. | `removeLnPin(hostPort)` místo skládání u volajícího. |
+| SE7 | Nízká | Pořadí vytváření pomocných tříd ve ViewModelu | Funkce volající `labelsBackup` nebo `minersModel` se nesmí volat z inicializace nad jejich deklarací (jinak NullPointerException). | Ošetřeno komentářem (krok 2.9), dnes se tak nevolají. | Případně `by lazy`. |
+
+Kladně: okamžitý zápis (`commit()`) seznamu a čísla peněženek je skrytý uvnitř `Settings`, takže ho volající nemůže omylem změnit na `apply()`. Hromadná mazání jsou jedna funkce, takže se nedá zapomenout klíč.
+
+Všechny body jsou zapsané v `REFAKTOR_NALEZY.md` (7–9). Neopraveno: každá oprava mění kód nad rámec čistého refaktoru.
+
+## Insecure defaults (fáze 5)
+
+**Automatický audit skillu *insecure-defaults:audit* NEPROBĚHL.** Spouští se nástrojem `Workflow`, který v této relaci Claude Code není k dispozici. Audit jsem proto udělal **ručně** podle referenčního korpusu skillu (6 kategorií). Nemá tedy sílu automatického běhu: chybí paralelní průchody a nezávislé vyvracení nálezů.
+
+| Kategorie korpusu | Co jsem prověřil | Výsledek |
+|---|---|---|
+| Výchozí hodnoty nastavení (dotčené refaktorem) | Všechna čtení `get…(klíč, výchozí)` ve všech souborech: `pred-refaktorem` vs. HEAD (`defaults.sh`) | **Shodné.** Mění se jen zápis klíče (konstanta místo textu). Bezpečné výchozí hodnoty zůstaly: snímky obrazovky zakázané (`false`), žádný přednastavený server ani prohlížeč bloků (`""` → první spuštění se zeptá), otisk certifikátu `null` → potvrzovací dialog (selže bezpečně), práh prachu 1 000 sat, limit Lightningu 100 000 sat. Hlídá SettingsKeysTest `defaultsOnEmptyFile` a PrefsCharacterizationTest. |
+| Ladicí funkce | Manifest (`debuggable`), `BuildConfig.DEBUG`, `Log.*`, `printStackTrace`, ladění WebView | Nic. `debuggable` nastavuje jen debug build (standard Androidu). |
+| Výchozí přihlašovací údaje | Hesla, klíče a `admin` v kódu | Nic. |
+| Záložní tajemství | Tajemství s výchozí hodnotou | Nic. Tajemství jsou jen v SecureStore (Keystore, AES-GCM). |
+| Příliš volný přístup | Manifest: `allowBackup="false"`, pravidla zálohy a přenosu dat, `exported` | Exportované jsou jen hlavní aktivita (spouštěč) a přijímač widgetu, což je nutné. Beze změny od 1.27.3. |
+| Slabá kryptografie / TLS | MD5, SHA-1, ECB, DES, `Random`, „důvěřuj všemu“, `HostnameVerifier` | Šifrování je všude AES-GCM. Dvě místa „důvěřuj všemu“ jsou záměrná a vyvážená: (1) `DiagnosticOnlyTrust` jen pro krok diagnostiky, posílá jen `server.version` a žádná data peněženky; (2) Lightning bez ověření jména hostitele, ale s **vynuceným připnutým otiskem** (bez něj spojení odmítne). Obě místa jsou refaktorem nedotčená. |
+
+**Závěr:** refaktor nezavedl ani nezměnil žádnou nebezpečnou výchozí hodnotu.
+
 ### Rozsah, který revize nepokryla
 
 - Žádný běh na skutečném zařízení ani připojení k uzlu (podle pravidla 6 záměrně nic nesahá na reálné peněženky).
