@@ -321,42 +321,20 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         screen = Screen.Network
         refreshNetwork()
     }
-    // ---- Domácí těžaři (jen čtení, jen domácí síť) ----
-    var minerHosts by mutableStateOf(MinerStore.hosts(getApplication()))
-    var miners by mutableStateOf<List<MinerStats>?>(null)
-    var minersLoading by mutableStateOf(false)
-    fun addMiner(input: String): Boolean {
-        val h = input.trim()
-        if (!MinerMath.isLanHost(h)) return false
-        minerHosts = (minerHosts + h).distinct()
-        MinerStore.setHosts(getApplication(), minerHosts)
-        refreshMiners()
-        return true
-    }
-    fun removeMiner(host: String) {
-        minerHosts = minerHosts - host
-        MinerStore.setHosts(getApplication(), minerHosts)
-        miners = miners?.filter { it.host != host }
-        refreshMiners()
-    }
-    fun refreshMiners() {
-        if (minersLoading) return
-        if (minerHosts.isEmpty()) {
-            miners = null
-            viewModelScope.launch {
-                MinerStore.refresh(getApplication())
-                HayekWidget.updateAll(getApplication())
-            }
-            return
-        }
-        minersLoading = true
-        viewModelScope.launch {
-            try {
-                miners = MinerStore.refresh(getApplication())
-                HayekWidget.updateAll(getApplication())
-            } finally { minersLoading = false }
-        }
-    }
+    // ---- Domácí těžaři (jen čtení, jen domácí síť) – viz MinersModel.kt ----
+    private val minersModel = MinersModel(getApplication()) { viewModelScope }
+    var minerHosts: List<String>
+        get() = minersModel.minerHosts
+        set(v) { minersModel.minerHosts = v }
+    var miners: List<MinerStats>?
+        get() = minersModel.miners
+        set(v) { minersModel.miners = v }
+    var minersLoading: Boolean
+        get() = minersModel.minersLoading
+        set(v) { minersModel.minersLoading = v }
+    fun addMiner(input: String): Boolean = minersModel.addMiner(input)
+    fun removeMiner(host: String) = minersModel.removeMiner(host)
+    fun refreshMiners() = minersModel.refreshMiners()
 
     /** Načte statistiky ze serveru. Neblokuje ostatní práci (nenastavuje busy), jen sdílí zámek spojení. */
     fun refreshNetwork() {
