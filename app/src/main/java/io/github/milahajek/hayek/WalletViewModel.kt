@@ -439,11 +439,13 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     fun openTxDetail(tx: TxItem) {
         txDetail = tx; bumpPrepared = null; bumpSuggested = null
         val c = core ?: return
-        if (tx.canBump) viewModelScope.launch {
+        // Odhad poplatků potřebuje každá nepotvrzená odchozí platba (rada „stačí / nestačí“ v detailu),
+        // návrh sazby na urychlení jen ta, kterou jde urychlit.
+        if (!tx.confirmed && tx.deltaSat < 0) viewModelScope.launch {
             val e = loadFeeEstimates()
             feeEstimates = e
             // Předvyplňuje se běžná sazba (ne „Rychle“): odhad dává server a přemrštěný by uživatel snadno odklikl.
-            bumpSuggested = maxOf(e?.normal ?: 2L, (tx.feeRate ?: 1) + 1)
+            if (tx.canBump) bumpSuggested = maxOf(e?.normal ?: 2L, (tx.feeRate ?: 1) + 1)
         }
     }
 

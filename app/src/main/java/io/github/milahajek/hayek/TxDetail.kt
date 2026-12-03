@@ -108,6 +108,15 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
                         (tx.feeRate?.let { " ($it sat/vB)" } ?: ""),
                     fontSize = 14.sp
                 )
+                // Ať lidé neurychlují zbytečně: poplatek proti doporučení sítě pro rychlé potvrzení.
+                // Bez odhadu (nebo bez známé sazby) zůstane jen řádek s poplatkem. Tlačítko Urychlit se tím neskrývá.
+                if (!tx.confirmed && !incoming) feeAdvice(tx.feeRate, vm.feeEstimates)?.let { a ->
+                    Text(a.recommendation(), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        a.text(), fontSize = 13.sp,
+                        color = if (a.enough) androidx.compose.ui.graphics.Color(0xFF2E9E4F) else HayekOrange
+                    )
+                }
                 Spacer(Modifier.height(8.dp))
                 SelectionContainer { Text(tx.txid, fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
                 Spacer(Modifier.height(12.dp))

@@ -270,7 +270,7 @@ fun TxRow(tx: TxItem, vm: WalletViewModel, onClick: () -> Unit) {
                         "Confirmed${date?.let { " · $it" } ?: ""}"
                     )
                     else L("Čeká na potvrzení", "Waiting for confirmation") +
-                        if (tx.canBump) L(" · lze urychlit", " · can be sped up") else "",
+                        pendingSuffix(tx.canBump, vm.isBumped(tx.txid)),
                     fontSize = 13.sp
                 )
                 if (vm.txHasDust(tx.txid)) Box(Modifier.padding(top = 4.dp)) {

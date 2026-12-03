@@ -12,7 +12,7 @@ import org.robolectric.annotation.Config
 /** Texty „urychleno“ a rada k poplatku v detailu nepotvrzené odeslané transakce (verze 1.29.0). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
-class BumpedTest {
+class UrychlenoTest {
     private val ctx: Application = ApplicationProvider.getApplicationContext()
     private val est = FeeEstimates(fast = 12, normal = 6, slow = 2)
 
