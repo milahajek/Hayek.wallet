@@ -1,4 +1,11 @@
-# Fáze 4 – seznam mrtvého kódu (ke schválení, zatím NIC nesmazáno)
+# Fáze 4 – seznam mrtvého kódu
+
+**Výsledek:** autor schválil skupiny A a B (3. 12. 2026), skupinu C ne.
+- A → commit 666e74d `refaktor 4.1`: 18 importů. Bajtkód bajtově shodný.
+- B → commit 1b5a0a1 `refaktor 4.2`: `LightningHomeCard`, 35 řádků.
+- C (importy v testech) zůstává beze změny.
+
+Po obou krocích: build, 271 testů bez skutečné chyby, 66 snímků beze změny.
 
 Jak se hledalo (3. 12. 2026, stav `c3128aa`):
 - **Kompilátor:** `./gradlew compileDebugKotlin --rerun-tasks` nevypsal žádné varování. Kompilátor Kotlinu 2 (K2) nepoužívané deklarace ani importy nehlásí, to umí jen IDE.
