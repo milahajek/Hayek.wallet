@@ -55,7 +55,9 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     init { Lang.init(app) }
 
 
-    private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val prefs = app.getSharedPreferences(Settings.FILE, Context.MODE_PRIVATE)
+    /** Soubor nastavení „settings“ – čtení a zápis jen přes Settings.kt (stejné klíče). */
+    private val settings = Settings(prefs)
     val store = SecureStore(app)
     private val lock = Mutex()
     /** Aktivní (zobrazená) peněženka. */
@@ -243,7 +245,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---------- Vzhled: skrytí zůstatku, motiv, prohlížeč bloků, snímky obrazovky – viz Appearance.kt ----------
-    private val appearance = Appearance(prefs)
+    private val appearance = Appearance(settings)
     var hideBalance: Boolean
         get() = appearance.hideBalance
         private set(v) { appearance.hideBalance = v }
