@@ -1,4 +1,4 @@
-# Ruční kontrola na Galaxy S10 po refaktoru (fáze 1–3)
+# Ruční kontrola na Galaxy S10 po refaktoru (fáze 1–5)
 
 Dva debug APK ve složce `C:\Users\milah\Desktop\zdrojaky\`, oba podepsané **stejným** ladicím klíčem
 (certifikát „Android Debug“, SHA-256 otisku `2cc7da2293fdec5d8c9151242cea4c73c6c4ed9665e4b47f669c8e3c585d8a8d`),
@@ -7,7 +7,7 @@ oba `io.github.milahajek.hayek`, versionCode 66, versionName 1.27.3:
 | Soubor | Z čeho | SHA-256 |
 |---|---|---|
 | `hayek-pred-debug.apk` | tag `pred-refaktorem` (a9cac17) | `a72005ee8dd856e760a944bf895a38b867e1b30263912191b0429f9d1c939e7d` |
-| `hayek-refaktor-debug.apk` | větev `refaktor` (a573d9d, fáze 1–3) | `55c23749f907f8c82a5e59a3ec9e4d8d8b507015a5aaf172e82edac355aadaa2` |
+| `hayek-refaktor-debug.apk` | větev `refaktor` (f1d6d86, fáze 1–5, finální) | `55c39e91379e1b940281ef99e644e657b593f8362d0c98a7243959055485f6b9` |
 
 > ⚠ **POZOR – debug verze má stejné `applicationId` jako ostrá (`io.github.milahajek.hayek`), ale je podepsaná
 > ladicím klíčem.** Na telefonu, kde je nainstalovaná ostrá Hayek Wallet se skutečnými penězi:
