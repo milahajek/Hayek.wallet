@@ -1,0 +1,3 @@
+Vnitřní úklid kódu bez změny funkcí:
+• Přehlednější kód aplikace, rozdělený do menších částí, a nové testy, které hlídají, že vaše uložená data zůstanou čitelná.
+• Aplikace se chová stejně jako ve verzi 1.27.3. Peněženky, poznámky, kontakty i nastavení zůstávají.

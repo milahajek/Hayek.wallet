@@ -1,0 +1,3 @@
+Internal code cleanup with no change in features:
+• Clearer app code split into smaller parts, plus new tests that make sure your saved data stays readable.
+• The app behaves the same as version 1.27.3. Wallets, notes, contacts and settings are kept.

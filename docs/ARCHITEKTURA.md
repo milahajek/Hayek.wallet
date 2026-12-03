@@ -1,6 +1,6 @@
 # Architektura Hayek Wallet
 
-Stav k verzi **1.27.3** po refaktoru (větev `refaktor`, prosinec 2026). Diagramy popisují, jak je aplikace postavená a jakých pravidel se má kód držet.
+Stav k verzi **1.28.0** (vnitřní úklid kódu z větve `refaktor`, prosinec 2026). Diagramy popisují, jak je aplikace postavená a jakých pravidel se má kód držet.
 Slouží jako mapa pro úpravy, pro kontrolu cizíma očima a jako měřítko: změna, která do nákresu nezapadá,
 potřebuje buď lepší důvod, nebo opravu nákresu.
 
