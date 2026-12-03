@@ -525,6 +525,17 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     var serverUrl by mutableStateOf(prefs.getString("server", DEFAULT_SERVER) ?: DEFAULT_SERVER)
         private set
 
+    // ---------- Potvrzení / odmítnutí / zapomenutí certifikátu – viz PinsModel.kt ----------
+    private val pinsModel = PinsModel(
+        prefs,
+        afterAccept = { if (announceConnect) connectAndAnnounce() else if (isOpen) sync() },
+        disconnectAll = {
+            connected = false
+            announceConnect = false
+            cores.values.forEach { it.disconnect() }
+        },
+        setMessage = { message = it },
+    )
     /** Uložené otisky certifikátů uzlů (veřejné údaje, nejsou tajné). */
     val pins = object : PinStore {
         override fun get(hostPort: String) = prefs.getString("pin:$hostPort", null)
@@ -543,37 +554,22 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
     /** Uživatel otisk potvrdil – uložíme ho a připojíme se. */
-    fun acceptPin(hostPort: String, fingerprint: String) {
-        prefs.edit().putString("pin:$hostPort", fingerprint).apply(); pinVersion++; pinNotice = null
-        if (announceConnect) connectAndAnnounce() else if (isOpen) sync()
-    }
+    fun acceptPin(hostPort: String, fingerprint: String): Unit = pinsModel.acceptPin(hostPort, fingerprint)
     /** Právě nově uložený certifikát uzlu (adresa, otisk) – zobrazí se k porovnání. */
-    var pinNotice by mutableStateOf<Pair<String, String>?>(null)
-    fun rejectPin(hostPort: String) {
-        prefs.edit().remove("pin:$hostPort").apply()
-        pinVersion++
-        pinNotice = null
-        connected = false
-        announceConnect = false
-        // Odmítnutý server se nesmí dál používat přes už otevřené spojení.
-        cores.values.forEach { it.disconnect() }
-        PinnedRelay.forget(hostPort)
-        message = L(
-            "Nepřipojeno.\n\nZkontrolujte, že jste ve vlastní síti (ne na cizí Wi-Fi) a že adresa uzlu v Nastavení je správná. Při dalším spojení vám aplikace certifikát znovu ukáže k porovnání.",
-            "Not connected.\n\nMake sure you're on your own network (not a foreign Wi-Fi) and that the node address in Settings is correct. On the next connection the app shows you the certificate again for comparison."
-        )
-    }
+    var pinNotice: Pair<String, String>?
+        get() = pinsModel.pinNotice
+        set(v) { pinsModel.pinNotice = v }
+    fun rejectPin(hostPort: String): Unit = pinsModel.rejectPin(hostPort)
 
     /** Otisk certifikátu uloženého pro aktuální server (null = zatím žádný nebo tcp). */
     fun pinnedFingerprint(url: String = serverUrl): String? =
         runCatching { ServerAddr.parse(url) }.getOrNull()?.takeIf { it.ssl }?.let { pins.get(it.hostPort) }
 
     /** Zapomene uložený certifikát – při příštím spojení se uloží nový. */
-    fun forgetPin(url: String = serverUrl) {
-        runCatching { ServerAddr.parse(url) }.getOrNull()?.let { prefs.edit().remove("pin:${it.hostPort}").apply() }
-        pinVersion++
-    }
-    var pinVersion by mutableIntStateOf(0)
+    fun forgetPin(url: String = serverUrl): Unit = pinsModel.forgetPin(url)
+    var pinVersion: Int
+        get() = pinsModel.pinVersion
+        set(v) { pinsModel.pinVersion = v }
 
     /** Slova rozšifrovaná jen pro zobrazení (zapečetěná peněženka); mizí se zavřením obrazovky i se zamčením. */
     var shownSecret by mutableStateOf<String?>(null)
