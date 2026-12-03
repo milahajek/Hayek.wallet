@@ -532,7 +532,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- Potvrzení / odmítnutí / zapomenutí certifikátu – viz PinsModel.kt ----------
     private val pinsModel = PinsModel(
-        prefs,
+        settings,
         afterAccept = { if (announceConnect) connectAndAnnounce() else if (isOpen) sync() },
         disconnectAll = {
             connected = false
@@ -543,12 +543,12 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     )
     /** Uložené otisky certifikátů uzlů (veřejné údaje, nejsou tajné). */
     val pins = object : PinStore {
-        override fun get(hostPort: String) = prefs.getString("pin:$hostPort", null)
+        override fun get(hostPort: String) = settings.pin(hostPort)
         override fun set(hostPort: String, fingerprint: String) {
             // Lightning má vlastní potvrzení otisku předem (lnProbe) – sem přichází až potvrzený.
             // Klíč Lightningu má tvar ln:host:port; Electrum server pojmenovaný „ln“ (ln:50002) sem nepatří.
             if (hostPort.startsWith("ln:") && hostPort.count { it == ':' } >= 2) {
-                prefs.edit().putString("pin:$hostPort", fingerprint).apply()
+                settings.setPin(hostPort, fingerprint)
                 return
             }
             // Electrum uzel: certifikát se uloží až po potvrzení uživatelem a do té doby se nic neposílá
@@ -1556,7 +1556,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun lnRemove() {
-        lnConfig?.let { prefs.edit().remove("pin:ln:${it.hostPort}").apply() }
+        lnConfig?.let { settings.removePin("ln:${it.hostPort}") }
         prefs.edit().remove("ln_backup_set").remove("ln_backup_at").apply()
         store.removeExtra(LND_KEY)
         lnClear()
