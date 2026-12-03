@@ -138,3 +138,78 @@ Všechny body jsou zapsané v `REFAKTOR_NALEZY.md` (7–9). Neopraveno: každá 
 
 - Žádný běh na skutečném zařízení ani připojení k uzlu (podle pravidla 6 záměrně nic nesahá na reálné peněženky).
 - Mimo `app/src/main` přibyl jen nový test `PrefsCharacterizationTest.kt` (fáze 0, žádný existující test se neměnil) a dokumenty v `docs/`. `build.gradle.kts`, manifest ani závislosti se nezměnily (`git diff --stat pred-refaktorem HEAD`).
+
+---
+
+# Verze 1.29.0 – differential review (2026-12-03)
+
+Revize má dvě samostatné části, protože první mění zakázanou zónu.
+
+| Část | Rozsah | Commity | Riziko |
+|---|---|---|---|
+| (a) | `main..oprava-sync` | f790257 (test), ce28b86 (oprava) | **HIGH** – zakázaná zóna (`WalletCore.kt`), síťová komunikace s uzlem |
+| (b) | `oprava-sync..urychleno` | 794b3da (plán), 0323ec1, 588e216, 499ac2b | **MEDIUM** – nový klíč nastavení, stav ViewModelu, UI. Podpis, šifrování ani certifikáty se nemění. |
+
+Velikost: 13 souborů a +509/−12 řádků vůči `main`, tedy malý rozsah a hloubková revize všech změněných souborů. `build.gradle.kts`, manifest a závislosti beze změny (`git diff --stat main`).
+
+## (a) `WalletCore.sync()` – oprava RequestAlreadyConsumed
+
+**Co se přesně změnilo (`WalletCore.kt:493–518`):**
+
+| Dřív (1.28.0) | Teď |
+|---|---|
+| `val request = wallet.startFullScan().build()` se vytvořil **jednou**, před `withClient`. | `wallet.startFullScan().build()` je **uvnitř** lambdy předané `withClient`, takže každý pokus (i opakování po chybě spojení ve `withClient`) dostane nový request. |
+| Při chybě spojení `withClient` zopakoval `fullScan` se **stejným, už spotřebovaným** requestem → BDK `ElectrumException.RequestAlreadyConsumed` → `friendly()` (`WalletViewModel.kt`) ho kvůli „Electrum“ v názvu ukázal jako „Nepodařilo se spojit s vaším uzlem“. | `RequestAlreadyConsumed` se zachytí a celý sync se jednou zopakuje s novým requestem. Když selže znovu, jen se zapíše varování do logu (`Log.w`, bez dat peněženky) a sync skončí bez změny stavu. Uživatel nic nevidí. |
+| Bez synchronizace. | `@Synchronized`: dva `sync()` na stejné instanci `WalletCore` se nepřekrývají. |
+| — | Nový import `ElectrumException` a soukromá funkce `logWarn`. Nic jiného v souboru se nemění (`git diff main oprava-sync -- WalletCore.kt`). |
+
+**Ověřeno:**
+- **Certifikáty:** opakování jde přes stávající `withClient` → `client()` → `connect(serverUrl, pins)`. Nové spojení se tedy ověřuje stejně jako dřív (připnutý otisk) a cesta mimo `pins` nevzniká.
+- **Počet pokusů je omezený:** nejvýš 2 (vnější) × 2 (`withClient`) = 4× `fullScan` na jeden sync. Zacyklení nehrozí.
+- **Zachytává se jen `RequestAlreadyConsumed`.** Všechny ostatní chyby (síť, TLS, odmítnutý certifikát, nesmysl od serveru) propadají beze změny dál a uživatel je vidí jako dřív. Bezpečnostní hlášky (certifikát, ověření bloků) nejsou potlačené.
+- **Dopad (volající `sync()`):**
+  - `WalletViewModel.kt:992` (`syncNow`) a `:201` (`syncOthersQuietly`), oba pod `lock` (Mutex). `@Synchronized` tam nic nemění.
+  - `IncomingNotifier.kt:123` má vlastní instanci `WalletCore` (jiný soubor databáze), takže se zámky nesdílejí.
+  - Uvnitř `sync()` se nevolá nic, co by bralo jiný zámek, takže deadlock nehrozí.
+- **Test** `ServerAttackTest.syncRetryAfterServerErrorUsesFreshRequest`: server jednou odmítne `get_history`. Se starým kódem test selže na `RequestAlreadyConsumed`, s opravou projde (ověřeno oběma commity, `synctest.sh`).
+
+**Nálezy (nízké / informativní):**
+1. **(Informativní) Tiché přeskočení nechá starý stav.** Když `RequestAlreadyConsumed` přijde i podruhé, `sync()` skončí bez aktualizace a `syncNow` pak ukáže „připojeno“ se zůstatkem z minula. Je to zadání („tiše zopakuj, nebo zaloguj“). Peníze to neohrozí: platbu staví BDK z vlastních dat a server případné utracení už utracené mince odmítne. Podle BDK by po opravě tato chyba už neměla vznikat vůbec.
+2. **(Nízké) Zakázaná zóna:** změna je mimo pravidlo „jen bílé znaky“, uživatel ji výslovně schválil (2026-12-03). Kontrola zóny pro (b) se proto dělá proti `oprava-sync`.
+
+## (b) „Urychleno“ a rada k poplatku
+
+**Změněné soubory:**
+- `Bumped.kt` (nový): `BumpedTxs`, `pendingSuffix`, `FeeAdvice`, `feeAdvice`;
+- `Settings.kt`: konstanta `BUMPED_TXIDS` a její mazání ve dvou mazacích funkcích;
+- `WalletViewModel.kt`: `bumpedTxs`, `isBumped`, `mark` v `broadcastBump`, `prune` v `syncNow`, `reload` v `activate` a `deleteEverything`, odhad poplatků v `openTxDetail`;
+- `WalletScreens.kt:273`, `TxDetail.kt:111–118`;
+- testy a dokumenty.
+
+**Ověřeno:**
+- **Kompatibilita dat:** nový klíč `bumped_txids` (StringSet). Žádný existující klíč se nezměnil (`SettingsKeysTest`, `PrefsCharacterizationTest` – stávající kontroly beze změny, jen doplněné). Starší verze aplikace neznámý klíč ignorují, takže ani návrat na starou verzi nic nerozbije.
+- **Oddělení peněženek:** záznam je v souboru nastavení *zobrazené* peněženky (`{ wPrefs }`).
+  - Po přepnutí se načte znovu (`activate`).
+  - Smazání druhé peněženky maže celý `w_<id>`. Smazání první a úplné smazání odstraní klíč ze `settings` (`removePrimaryWalletKeys`, `removeOnDeleteEverything`).
+  - Testy: `bumpedTxidsAreStoredPerWallet`, `bumpedTxidsRemovedWithPrimaryWallet`, `removersTouchOnlyTheirKeys`.
+- **Urychlování:** podpis, `prepareBump`, `signAndBroadcastBump`, kontrola „odeslal tento telefon“ i podmínka `canBump` jsou beze změny. Tlačítko Urychlit se řídí stejnou podmínkou jako dřív a rada ho nikdy neskryje (snímky u2, u3).
+- **Vlákna:** `BumpedTxs.ids` je Compose stav a mění se jen na hlavním vlákně (`broadcastBump` po `withContext`, `syncNow` po `withContext`, `activate`). Sada ze SharedPreferences se kopíruje (`toSet()`) a zapisuje jako nová (`HashSet`), vrácená sada se nikdy nemění.
+- **Úklid:** `prune` po úspěšném syncu zobrazené peněženky ponechá jen txid, které jsou v seznamu jako nepotvrzené (test `pruneKeepsOnlyPendingTxids`). Záznam neroste.
+
+**Nálezy (nízké / informativní):**
+3. **(Informativní) Doporučení dává server.** „Rychle“ je odhad z Electrum serveru, kterému peněženka věří i u volby poplatku při odeslání (stejná důvěra jako dřív).
+   - Zlý server může tvrdit nízké doporučení, takže se ukáže „stačí“ a člověk neurychlí, nebo vysoké doporučení, takže se ukáže „může pomoct“.
+   - Důsledek je jen rada. Tlačítko zůstává a nový poplatek se pořád volí ručně, s varováním nad 100 sat/vB.
+   - U vlastního uzlu je odhad z vlastního Bitcoin Core.
+4. **(Informativní) Server může smazat značku.** Když server transakci schová nebo ji ukáže jako potvrzenou, `prune` značku „urychleno“ smaže a ukáže se zase „lze urychlit“. Je to jen kosmetika: urychlení samotné hlídá dál `WalletCore` (náhrada jen za vlastní transakci na původní adresy).
+5. **(Nízké) Odhad se teď načítá i u nepotvrzené odchozí platby, kterou nejde urychlit** (cizí, nebo na ni navazuje další platba).
+   - Je to jeden dotaz `blockchain.estimatefee` navíc, pod `lock`.
+   - Při chybě se `feeEstimates` nastaví na `null` stejně jako dřív u urychlitelné platby. Obrazovka Odeslat si odhad načítá vždy znovu při otevření (`openSend`). Obnovení (`sync`) a Mince (`openCoins`) ho načtou, když chybí.
+6. **(Pokrytí testy) Napojení na síť je ověřené jen revizí.** Volání `mark(newId)` v `broadcastBump` a `prune(s.txs)` v `syncNow` žádný automatický test nespouští, protože by potřeboval celý průběh urychlení s falešným serverem. `BumpedTxs` samotné testy pokrývají. Doporučení: ověřit na telefonu (urychlit → „urychleno“ → po potvrzení „Potvrzeno“).
+
+**Snímky:**
+- Všech 66 referenčních snímků je beze změny (`verify.sh`, kromě známých nestabilních `p16_verify`, `request`, `p5_pay`).
+- Nové snímky jsou `u1_seznam_urychleno`, `u2_detail_nizky_poplatek` a `u3_detail_poplatek_staci` (`UrychlenoShotsTest`).
+- Při práci se ukázalo, že snímkové testy v jednom procesu sdílejí stav (nastavení, Compose). Pořadí tříd podle abecedy proto ovlivňuje, co je na snímku. Některé referenční snímky (např. `4_penezenka`, `10_tmavy_rezim`, `11_sledovani`) proto ukazují úvodní obrazovku místo zamýšlené. To je starší vlastnost testů, ne aplikace. Nové třídy se proto jmenují `Urychleno…`, aby běžely až po stávajících snímkových testech.
+
+**Závěr:** (a) i (b) jsou bez kritických a vysokých nálezů. Bezpečnostní pravidla plateb, podpis, šifrování a certifikáty se nemění, kromě schválené opravy v `WalletCore.sync()`.
