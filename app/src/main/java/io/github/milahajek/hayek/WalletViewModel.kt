@@ -324,41 +324,17 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     fun inputTags(p: PreparedTx): List<CoinTag?> =
         p.inputIds.map { id -> coins.find { it.id == id }?.let { coinTag(it) } }
 
-    // ---------- Upozornění na příchozí platby (na pozadí) ----------
-    var notifyEnabled by mutableStateOf(IncomingNotifier.enabled(app))
-        private set
-    fun setNotify(on: Boolean) = run {
-        val ctx = getApplication<Application>()
-        if (on) {
-            if (cores.isEmpty()) return@run
-            withContext(Dispatchers.IO) { IncomingNotifier.enable(ctx, notifyEntries(), reset = true) }
-            notifyEnabled = true
-            message = L(
-                "Upozornění zapnuta ✔\nTelefon se zhruba každých 15 minut podívá na váš uzel. ",
-                "Alerts on ✔\nAbout every 15 minutes the phone will check your node. "
-            ) +
-                L(
-                    "Mimo domácí síť to funguje jen se zapnutou VPN (Teleport).",
-                    "Away from your home network it only works with VPN (Teleport) on."
-                )
-        } else {
-            withContext(Dispatchers.IO) { IncomingNotifier.disable(ctx) }
-            notifyEnabled = false
-        }
-    }
-
-    private fun notifyEntries(): List<IncomingNotifier.Entry> =
-        wallets.mapNotNull { w ->
-            cores[w.id]?.let { IncomingNotifier.Entry(w.id, walletName(w), it.publicDescriptor()) }
-        }
+    // ---------- Upozornění na příchozí platby (na pozadí) – viz NotifyModel.kt ----------
+    private val notifyModel = NotifyModel(
+        app, { viewModelScope }, { wallets }, { cores }, { walletName(it) }, { message = it }
+    )
+    var notifyEnabled: Boolean
+        get() = notifyModel.notifyEnabled
+        private set(v) { notifyModel.notifyEnabled = v }
+    fun setNotify(on: Boolean) = run { notifyModel.setNotify(on) }
 
     /** Po přidání / smazání / přejmenování peněženky aktualizuje hlídání na pozadí (bez ztráty už viděných plateb). */
-    private fun refreshNotifyList() {
-        if (!notifyEnabled || cores.isEmpty()) return
-        val ctx = getApplication<Application>()
-        val list = notifyEntries()
-        viewModelScope.launch(Dispatchers.IO) { runCatching { IncomingNotifier.enable(ctx, list, reset = false) } }
-    }
+    private fun refreshNotifyList() = notifyModel.refreshNotifyList()
 
     // ---------- Adresář a žádost o platbu – viz ContactsModel.kt ----------
     private val contactsModel = ContactsModel(
