@@ -219,7 +219,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     var screen by mutableStateOf<Screen>(
         when {
             wallets.isNotEmpty() || store.hasSeed() -> Screen.Locked
-            !prefs.getBoolean("intro_seen", false) -> Screen.Intro(Screen.Welcome)
+            !settings.introSeen() -> Screen.Intro(Screen.Welcome)
             needServerSetup() -> Screen.ServerSetup
             else -> Screen.Welcome
         }
@@ -227,10 +227,10 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Nová instalace bez nastaveného serveru: než se založí peněženka, zeptáme se, kam se připojovat. */
     private fun needServerSetup() =
-        prefs.getString("server", DEFAULT_SERVER).isNullOrBlank() && !prefs.getBoolean("server_asked", false)
+        settings.server().isNullOrBlank() && !settings.serverAsked()
 
     fun finishIntro(back: Screen) {
-        prefs.edit().putBoolean("intro_seen", true).apply()
+        settings.setIntroSeen()
         screen = if (back == Screen.Welcome && !hasWallet && needServerSetup()) Screen.ServerSetup else back
     }
 
@@ -240,7 +240,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         setServer(url); skipServerSetup()
     }
     fun skipServerSetup() {
-        prefs.edit().putBoolean("server_asked", true).apply()
+        settings.setServerAsked()
         screen = if (isOpen) Screen.Home else Screen.Welcome
     }
 
@@ -527,7 +527,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Kam se vrátit z obrazovky mincí. */
     var coinsReturn: Screen = Screen.Home
-    var serverUrl by mutableStateOf(prefs.getString("server", DEFAULT_SERVER) ?: DEFAULT_SERVER)
+    var serverUrl by mutableStateOf(settings.server() ?: DEFAULT_SERVER)
         private set
 
     // ---------- Potvrzení / odmítnutí / zapomenutí certifikátu – viz PinsModel.kt ----------
@@ -1205,15 +1205,15 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setServer(url: String) {
         serverUrl = normalizeServerUrl(url)
-        prefs.edit().putString("server", serverUrl).apply()
+        settings.setServer(serverUrl)
         cores.values.forEach { it.serverUrl = serverUrl }
         core?.serverUrl = serverUrl
     }
 
     /** Naposledy použitý vlastní (neveřejný) server – aby se k němu šlo po vyzkoušení veřejného vrátit jedním klepnutím. */
-    val lastOwnServer: String? get() = prefs.getString("last_own_server", null)
+    val lastOwnServer: String? get() = settings.lastOwnServer()
     private fun rememberOwn(u: String) {
-        if (u.isNotBlank() && !isPublicServer(u)) prefs.edit().putString("last_own_server", u).apply()
+        if (u.isNotBlank() && !isPublicServer(u)) settings.setLastOwnServer(u)
     }
     private var announceConnect = false
 
