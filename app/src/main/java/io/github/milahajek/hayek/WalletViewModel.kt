@@ -344,7 +344,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- Adresář a žádost o platbu – viz ContactsModel.kt ----------
     private val contactsModel = ContactsModel(
-        prefs, { state?.address }, { coins }, { note(it) }, { txid, text -> setNote(txid, text) }, { labelChanged() }
+        settings, { state?.address }, { coins }, { note(it) }, { txid, text -> setNote(txid, text) }, { labelChanged() }
     )
     var contacts: List<Contact>
         get() = contactsModel.contacts
@@ -401,7 +401,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- Záloha štítků (BIP-329) – viz LabelsBackup.kt ----------
     private val labelsBackup = LabelsBackup(
-        prefs, { wPrefs }, { notesPrefs }, { tagPrefs }, labelsModel, contactsModel,
+        settings, { wPrefs }, { notesPrefs }, { tagPrefs }, labelsModel, contactsModel,
         { coins }, { coins = it }, { state?.address }, { core }, lock, { prepared = null },
         { readUri(it) }, { uri, bytes -> writeUri(uri, bytes) }, { message = it }
     )
@@ -1359,7 +1359,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         tagPrefs.edit().clear().apply(); tagsVersion++; payFrom = null
         labelChanges = 0; offerLabelsImport = false; dustIds = emptySet()
         contacts = emptyList()
-        prefs.edit().apply { prefs.all.keys.filter { it.startsWith("rq:") }.forEach { remove(it) } }.apply()
+        settings.removeAllRequests()
         wallets.forEach { w ->
             val names = listOf(WalletRegistry.notesPrefs(w.id), WalletRegistry.tagPrefs(w.id)) +
                 if (w.id == WalletRegistry.PRIMARY_ID) emptyList() else listOf(WalletRegistry.walletPrefs(w.id))

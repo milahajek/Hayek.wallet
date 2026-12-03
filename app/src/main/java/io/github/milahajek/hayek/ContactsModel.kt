@@ -1,6 +1,5 @@
 package io.github.milahajek.hayek
 
-import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -8,12 +7,12 @@ import androidx.compose.runtime.setValue
 /**
  * Adresář a žádosti o platbu. Část WalletViewModelu vytažená beze změny chování:
  * ViewModel ji drží a jeho stejnojmenné funkce a vlastnosti sem jen přeposílají.
- * Klíče v souboru „settings“ zůstávají doslova stejné: „contacts“ a „rq:<adresa>“.
+ * Soubor „settings“ čte a zapisuje přes Settings (klíče doslova stejné: „contacts“ a „rq:<adresa>“).
  * Stav peněženky (adresa, mince, poznámky) se čte přes funkce až při použití.
  */
 class ContactsModel(
     /** Soubor „settings“ (společný pro všechny peněženky). */
-    private val prefs: SharedPreferences,
+    private val settings: Settings,
     private val stateAddress: () -> String?,
     private val coins: () -> List<CoinItem>,
     private val note: (String) -> String,
@@ -21,9 +20,9 @@ class ContactsModel(
     private val labelChanged: () -> Unit,
 ) {
     // ---------- Adresář ----------
-    var contacts by mutableStateOf(Contacts.fromJson(prefs.getString("contacts", null)))
+    var contacts by mutableStateOf(Contacts.fromJson(settings.contactsJson()))
     private fun saveContacts(list: List<Contact>) {
-        contacts = list; prefs.edit().putString("contacts", Contacts.toJson(list)).apply(); labelChanged()
+        contacts = list; settings.setContactsJson(Contacts.toJson(list)); labelChanged()
     }
     fun contactFor(address: String): Contact? =
         Contacts.normalize(address)?.let { a -> contacts.find { it.address == a } }
@@ -48,11 +47,11 @@ class ContactsModel(
     /** Popis z žádosti o platbu se po příchodu peněz sám zapíše jako poznámka k transakci. */
     fun rememberRequest(address: String, label: String) {
         val l = label.trim()
-        prefs.edit().apply { if (l.isEmpty()) remove("rq:$address") else putString("rq:$address", l.take(200)) }.apply()
+        settings.setRequest(address, if (l.isEmpty()) null else l.take(200))
     }
     fun applyRequestNotes() {
         coins().forEach { c ->
-            val l = prefs.getString("rq:${c.address}", null) ?: return@forEach
+            val l = settings.request(c.address) ?: return@forEach
             if (note(c.txid).isBlank()) setNote(c.txid, l)
         }
     }

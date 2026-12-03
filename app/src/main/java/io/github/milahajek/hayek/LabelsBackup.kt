@@ -22,7 +22,7 @@ import kotlinx.coroutines.withContext
  */
 class LabelsBackup(
     /** Soubor „settings“ (společný pro všechny peněženky). */
-    private val prefs: SharedPreferences,
+    private val settings: Settings,
     /** Soubor nastavení zobrazené peněženky. */
     private val wPrefs: () -> SharedPreferences,
     private val notesPrefs: () -> SharedPreferences,
@@ -123,7 +123,7 @@ class LabelsBackup(
                     else -> { added += name; Contacts.upsert(acc, Contact(name, addr, System.currentTimeMillis())) }
                 }
             }
-            contactsModel.contacts = merged; prefs.edit().putString("contacts", Contacts.toJson(merged)).apply()
+            contactsModel.contacts = merged; settings.setContactsJson(Contacts.toJson(merged))
         }
         val tp = tagPrefs()
         tp.edit().apply {
