@@ -1,7 +1,5 @@
 package io.github.milahajek.hayek
 
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
