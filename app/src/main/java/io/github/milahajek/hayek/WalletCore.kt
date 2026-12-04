@@ -132,17 +132,15 @@ enum class ConfirmState { PENDING, CHECKING, CONFIRMED, SERVER_ONLY, REJECTED }
 
 /**
  * [proof]: true = blok ověřila peněženka, false = blok neodpovídá řetězu, null = výsledek není.
- * Odmítnutý blok se hlásí u každé platby; „tvrdí to jen server“ až po doběhnutí kontroly a jen u příchozích
- * (u těch hrozí, že někdo vydá zboží za platbu, která neexistuje).
+ * Stejný výsledek se používá v řádku historie, v detailu i na obrazovce Mince, u příchozích i odchozích plateb.
  */
-fun confirmStateOf(confirmed: Boolean, incoming: Boolean, proof: Boolean?, proofDone: Boolean): ConfirmState = when {
+fun confirmStateOf(confirmed: Boolean, proof: Boolean?, proofDone: Boolean): ConfirmState = when {
     !confirmed -> ConfirmState.PENDING
     proof == false -> ConfirmState.REJECTED
     proof == true -> ConfirmState.CONFIRMED
     // Kontrola ještě běží (zlý server ji umí zdržovat): do té doby se netvrdí prosté „Potvrzeno“ (kontrola 18, N-3).
     !proofDone -> ConfirmState.CHECKING
-    incoming -> ConfirmState.SERVER_ONLY
-    else -> ConfirmState.CONFIRMED
+    else -> ConfirmState.SERVER_ONLY
 }
 
 val BUMP_NEEDS_COINS get() = L(

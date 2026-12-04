@@ -51,16 +51,58 @@ class Audit17Test {
 
     // Nález 2: řádek historie podle výsledku kontroly bloku.
     @Test fun historyRowFollowsBlockCheck() {
-        assertEquals(ConfirmState.PENDING, confirmStateOf(false, true, null, true))
-        assertEquals(ConfirmState.CONFIRMED, confirmStateOf(true, true, true, true))
-        assertEquals(ConfirmState.REJECTED, confirmStateOf(true, true, false, true))
-        assertEquals(ConfirmState.REJECTED, confirmStateOf(true, false, false, false))
-        assertEquals(ConfirmState.SERVER_ONLY, confirmStateOf(true, true, null, true))
-        // Kontrola 18, N-3: dokud kontrola běží, netvrdí se prosté „Potvrzeno“ – u příchozí ani odchozí platby.
-        assertEquals(ConfirmState.CHECKING, confirmStateOf(true, true, null, false))
-        assertEquals(ConfirmState.CHECKING, confirmStateOf(true, false, null, false))
-        assertEquals("ověřený blok platí i během nové kontroly", ConfirmState.CONFIRMED, confirmStateOf(true, true, true, false))
-        assertEquals("odchozí bez výsledku", ConfirmState.CONFIRMED, confirmStateOf(true, false, null, true))
+        assertEquals(ConfirmState.PENDING, confirmStateOf(false, null, true))
+        assertEquals(ConfirmState.CONFIRMED, confirmStateOf(true, true, true))
+        assertEquals(ConfirmState.REJECTED, confirmStateOf(true, false, true))
+        assertEquals(ConfirmState.REJECTED, confirmStateOf(true, false, false))
+        assertEquals(ConfirmState.SERVER_ONLY, confirmStateOf(true, null, true))
+        // Kontrola 18, N-3: dokud kontrola běží, netvrdí se prosté „Potvrzeno“.
+        assertEquals(ConfirmState.CHECKING, confirmStateOf(true, null, false))
+        assertEquals("ověřený blok platí i během nové kontroly", ConfirmState.CONFIRMED, confirmStateOf(true, true, false))
+    }
+
+    // Kontrola 20, nález 1 (P3-06): akce, která doběhne až po zamčení, peněženku znovu „neotevře“.
+    @Test fun actionFinishingAfterLockDoesNotReopenTheApp() {
+        val vm = WalletViewModel(ApplicationProvider.getApplicationContext())
+        val looper = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+        vm.screen = Screen.Home
+        // Akce začne před zamčením a po doběhnutí přepne obrazovku (tady rovnou na tu nejhorší možnou).
+        vm.runAction {
+            kotlinx.coroutines.delay(50)
+            vm.screen = Screen.Intro(Screen.ShowSeed(words))
+        }
+        vm.lockApp()
+        looper.idleFor(java.time.Duration.ofMillis(200))
+        assertFalse("po doběhnutí staré akce zůstala citlivá obrazovka", vm.screen.toString().contains("abandon"))
+        // Akce spuštěná až po zamčení (třeba samotné odemčení) se nezamyká.
+        vm.runAction { kotlinx.coroutines.delay(50); vm.screen = Screen.Settings }
+        looper.idleFor(java.time.Duration.ofMillis(200))
+        assertEquals(Screen.Settings, vm.screen)
+    }
+
+    // Kontrola 20, nález 2: přerušení až po odeslání požadavku není „nepodařilo se spojit“.
+    @Test fun lightningDistinguishesNotSentFromUnknownOutcome() {
+        assertTrue(failedBeforeSending(java.net.ConnectException("refused")))
+        assertTrue(failedBeforeSending(java.net.UnknownHostException("uzel")))
+        assertTrue(failedBeforeSending(java.net.SocketTimeoutException("connect timed out")))
+        assertFalse(failedBeforeSending(java.net.SocketTimeoutException("Read timed out")))
+        assertFalse(failedBeforeSending(java.io.EOFException()))
+        assertFalse(failedBeforeSending(java.net.SocketException("Connection reset")))
+        assertTrue(LnPayUnknownException().message!!.isNotBlank())
+        assertFalse("neznámý výsledek se nesmí tvářit jako chyba před odesláním", failedBeforeSending(LnPayUnknownException()))
+    }
+
+    // Kontrola 20, nález 3: vložení přes označený text se pozná jako vložení.
+    @Test fun pasteOverSelectionIsNotMistakenForTyping() {
+        val taproot = "bc1p" + "q".repeat(58)
+        val a = "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu"
+        assertFalse(isSingleKeystroke(taproot, "$a?amount=0.01&req-x=1"))
+        assertFalse(isSingleKeystroke("", "bitcoin:$a"))
+        assertFalse("stejně dlouhý jiný text", isSingleKeystroke("abcdef", "uvwxyz"))
+        assertTrue(isSingleKeystroke("bc1q", "bc1qc"))
+        assertTrue(isSingleKeystroke("bc1qc", "bc1q"))
+        assertTrue(isSingleKeystroke("bc1q", "bc1q"))
+        assertTrue("znak uprostřed", isSingleKeystroke("bc1qc", "bc1xqc"))
     }
 
     /**

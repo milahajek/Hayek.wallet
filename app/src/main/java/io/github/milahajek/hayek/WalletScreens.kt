@@ -510,8 +510,9 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
                 vm.prepared = null
                 // Platební žádost vložená přímo do pole (podržení prstu → Vložit) se zpracuje stejně jako tlačítkem
                 // „Vložit“ nebo QR kódem: buď celá, nebo vůbec – nikdy potichu jen adresa (kontrola 18, N-2).
-                // Vložení poznáme podle skoku délky; při psaní znak po znaku by hláška vyskakovala u každého písmene.
-                val pasted = typed.length - to.length > 1
+                // Vložení = cokoli jiného než jeden napsaný nebo smazaný znak (i vložení přes označený text).
+                // Při psaní znak po znaku by hláška vyskakovala u každého písmene.
+                val pasted = !isSingleKeystroke(to, typed)
                 if (pasted && looksLikePaymentRequest(typed)) {
                     val req = parsePaymentQr(typed)
                     if (req == null) vm.message = L(
@@ -580,8 +581,12 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
         OutlinedTextField(
             value = amount,
             onValueChange = {
-                amount = it.filter(Char::isDigit)
                 vm.prepared = null
+                // Desetinná tečka nebo čárka se nesmí potichu zahodit („0.0015“ by se změnilo na 15 sat).
+                if (it.any { c -> c == '.' || c == ',' }) vm.message = L(
+                    "Částka se zadává v celých satoshi, bez desetinné tečky či čárky.\n\n1 BTC = 100 000 000 sat, tedy například 0,001 BTC = 100 000 sat.",
+                    "Enter the amount in whole satoshi, without a decimal point or comma.\n\n1 BTC = 100,000,000 sat, so for example 0.001 BTC = 100,000 sat."
+                ) else amount = it.filter(Char::isDigit)
             },
             label = { Text(L("Částka v satoshi", "Amount in satoshi")) }, enabled = !all,
             modifier = Modifier.fillMaxWidth(),
@@ -890,10 +895,13 @@ fun CoinsScreen(vm: WalletViewModel) {
                                 fontFamily = FontFamily.Monospace, fontSize = 12.sp
                             )
                             Text(
-                                (if (c.confirmed && vm.blockRejected(c.txid))
-                                    L("⚠ Blok ${c.height} neodpovídá řetězu", "⚠ Block ${c.height} doesn't match the chain")
-                                else if (c.confirmed) L("Potvrzeno v bloku ${c.height}", "Confirmed in block ${c.height}")
-                                else L("Čeká na potvrzení", "Waiting for confirmation")) +
+                                (when (vm.coinConfirmState(c)) {
+                                    ConfirmState.REJECTED -> L("⚠ Blok ${c.height} neodpovídá řetězu", "⚠ Block ${c.height} doesn't match the chain")
+                                    ConfirmState.SERVER_ONLY -> L("⚠ V bloku ${c.height} – tvrdí jen server", "⚠ In block ${c.height} – only the server claims it")
+                                    ConfirmState.CHECKING -> L("V bloku ${c.height} · ověřuji…", "In block ${c.height} · verifying…")
+                                    ConfirmState.CONFIRMED -> L("Potvrzeno v bloku ${c.height}", "Confirmed in block ${c.height}")
+                                    ConfirmState.PENDING -> L("Čeká na potvrzení", "Waiting for confirmation")
+                                }) +
                                     (if (c.change) L(" · drobné", " · change") else "") +
                                     if (c.frozen) L(" · ZMRAZENO", " · FROZEN") else "",
                                 fontSize = 12.sp,

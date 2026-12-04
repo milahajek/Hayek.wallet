@@ -198,9 +198,15 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     private fun syncOthersQuietly() {
         val others = cores.filterKeys { it != activeId }
         if (others.isEmpty()) return
+        val epoch = lockEpoch
         viewModelScope.launch {
             others.forEach { (id, c) ->
-                runCatching { lock.withLock { withContext(Dispatchers.IO) { c.sync(); remember(id, c.state()) } } }
+                runCatching {
+                    lock.withLock {
+                        val s = withContext(Dispatchers.IO) { c.sync(); c.state() }
+                        if (epoch == lockEpoch) remember(id, s)   // po zamčení už nic nedoplňovat
+                    }
+                }
             }
         }
     }
@@ -706,8 +712,19 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     /** Má být okno právě chráněné proti snímkům a nahrávání? */
     val screenProtected: Boolean get() = !allowScreenshots || isSecretScreen(screen) || fingerprintCheck != null
 
+    /**
+     * Počítadlo zamčení. Akce, která začala před zamčením a doběhla až po něm, by jinak peněženku zase „otevřela“
+     * (přepnula obrazovku, doplnila zůstatky). Každá akce si proto pamatuje hodnotu ze začátku, a když se mezitím
+     * zamklo, po doběhnutí se zamkne znovu (kontrola 10 P3-06, kontrola 20 nález 1).
+     */
+    private var lockEpoch = 0
+    private fun relockIfStale(startedAt: Int) { if (startedAt != lockEpoch) lockApp() }
+    /** Jen pro testy: spustí akci stejnou cestou jako tlačítka aplikace. */
+    internal fun runAction(block: suspend () -> Unit) = run(block)
+
     private fun run(block: suspend () -> Unit) {
         viewModelScope.launch {
+            val epoch = lockEpoch
             busy = true
             try {
                 block()
@@ -716,6 +733,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
                 if (isNewCert(e) == null) message = friendly(e) else connected = null
             } finally {
                 busy = false
+                relockIfStale(epoch)
             }
         }
     }
@@ -1021,11 +1039,13 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun syncNow() {
         val c = core ?: return
         val wid = activeId
+        val epoch = lockEpoch
         try {
             lock.withLock {
                 withContext(Dispatchers.IO) { c.sync() }
                 val s = withContext(Dispatchers.IO) { c.state() }
                 val cs = withContext(Dispatchers.IO) { c.coins() }
+                if (epoch != lockEpoch) return@withLock   // mezitím zamčeno: do paměti už nic nedoplňovat
                 remember(wid, s)
                 // Mezitím mohl uživatel přepnout na jinou peněženku – pak se zobrazení nemění.
                 if (activeId == wid) {
@@ -1051,7 +1071,10 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Jak se má platba popsat v seznamu – ze stejného výsledku kontroly jako detail a varování na úvodní obrazovce. */
     fun confirmState(tx: TxItem): ConfirmState =
-        confirmStateOf(tx.confirmed, tx.deltaSat > 0, chainProof[tx.txid], proofDone)
+        confirmStateOf(tx.confirmed, chainProof[tx.txid], proofDone)
+
+    /** Totéž pro minci (obrazovka Mince). */
+    fun coinConfirmState(c: CoinItem): ConfirmState = confirmStateOf(c.confirmed, chainProof[c.txid], proofDone)
 
     /** Mince: její blok kontrola řetězu odmítla. */
     fun blockRejected(txid: String): Boolean = chainProof[txid] == false
@@ -1337,6 +1360,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     fun openIntro() { if (screen !is Screen.Intro && !inSecretSetup) screen = Screen.Intro(screen) }
 
     fun lockApp() {
+        lockEpoch++
         if (clearClipboard) ClipGuard.clearIfOurs(getApplication())
         lnClear()
         core = null
@@ -1379,7 +1403,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         }
         // Nejdřív seznam (commit), pak tajemství: při pádu uprostřed zůstane nanejvýš nepoužitý šifrovaný záznam
         // (uklidí se při příštím odemčení), nikdy záměna.
-        store.planRemoval(w.slot)
+        if (!store.planRemoval(w.slot)) { message = StorageWriteException().message; return }
         // Když se seznam nepodaří uložit, nic se nemaže (jinak by tajemství zmizelo a peněženka v seznamu zůstala).
         runCatching { saveWallets(newList) }.onFailure { message = it.message; return }
         val erased = try {
@@ -1497,7 +1521,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
                 "Uložený: ${e.expected.take(23)}…\nNový:      ${e.actual.take(23)}…",
                 "Saved: ${e.expected.take(23)}…\nNew:   ${e.actual.take(23)}…"
             )
-        if (e is LndException || e is StorageWriteException) return e.message.orEmpty()
+        if (e is LndException || e is StorageWriteException || e is LnPayUnknownException) return e.message.orEmpty()
         val m = e.message.orEmpty()
         return if (e is java.io.IOException || m.contains("timed out", true) || m.contains("refused", true) ||
             m.contains("unreachable", true))
@@ -1510,8 +1534,9 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun lnRun(block: suspend () -> Unit) {
         viewModelScope.launch {
+            val epoch = lockEpoch
             busy = true
-            try { block() } catch (e: Exception) { message = lnFriendly(e) } finally { busy = false }
+            try { block() } catch (e: Exception) { message = lnFriendly(e) } finally { busy = false; relockIfStale(epoch) }
         }
     }
 

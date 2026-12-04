@@ -23,12 +23,6 @@ const val AUTHENTICATORS =
     BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
 
 /**
- * Obnovovací fráze je zašifrovaná klíčem uloženým v bezpečném čipu telefonu (Android Keystore).
- * Klíč nejde z telefonu vytáhnout a použít ho jde jen do 60 s po ověření otiskem / PINem.
- */
-// commit() místo apply() je záměrné: zašifrované tajemství musí být na disku dřív, než se pokračuje.
-@android.annotation.SuppressLint("ApplySharedPref")
-/**
  * Zapíše hodnoty do nastavení. Android při commit() nejdřív změní hodnoty v paměti a až pak zapisuje na disk;
  * když zápis selže, paměť nevrátí. Aplikace by pak do restartu viděla „uložená“ slova, která na disku nejsou
  * (kontrola 18, N-1). Proto se při selhání hodnoty v paměti vrátí do původního stavu. Vrací false při selhání.
@@ -52,6 +46,12 @@ class StorageWriteException : java.io.IOException(
     )
 )
 
+/**
+ * Obnovovací fráze je zašifrovaná klíčem uloženým v bezpečném čipu telefonu (Android Keystore).
+ * Klíč nejde z telefonu vytáhnout a použít ho jde jen do 60 s po ověření otiskem / PINem.
+ */
+// commit() místo apply() je záměrné: zašifrované tajemství musí být na disku dřív, než se pokračuje.
+@android.annotation.SuppressLint("ApplySharedPref")
 class SecureStore(context: Context) {
     private val prefs = context.getSharedPreferences("secure", Context.MODE_PRIVATE)
     /** Alias klíče: starší instalace „seed_key_v1“ (TEE), nové a přesunuté klíče ve StrongBoxu „seed_key_sb…“. */
@@ -91,7 +91,9 @@ class SecureStore(context: Context) {
 
     // Mazání peněženky ve dvou krocích (záměr → smazání), aby se po pádu uprostřed dalo bezpečně dokončit.
     fun pendingRemovals(): Set<String> = prefs.getStringSet("pending_removal", emptySet())!!.toSet()
-    fun planRemoval(slot: String) { prefs.edit().putStringSet("pending_removal", pendingRemovals() + slot).commit() }
+    /** Vrací false, když se záměr smazání nepodařilo zapsat – pak se mazat vůbec nezačne. */
+    fun planRemoval(slot: String): Boolean =
+        prefs.edit().putStringSet("pending_removal", pendingRemovals() + slot).commit()
     fun cancelRemoval(slot: String) {
         if (slot in pendingRemovals()) prefs.edit().putStringSet("pending_removal", pendingRemovals() - slot).commit()
     }

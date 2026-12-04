@@ -107,3 +107,11 @@ fun looksLikePaymentRequest(raw: String): Boolean {
     val text = raw.filterNot { it.isWhitespace() }
     return text.contains('?') || text.startsWith("bitcoin:", ignoreCase = true)
 }
+
+/** Liší se [new] od [old] jen jedním napsaným nebo smazaným znakem? Vše ostatní je vložení (i přes označený text). */
+fun isSingleKeystroke(old: String, new: String): Boolean {
+    if (kotlin.math.abs(new.length - old.length) > 1) return false
+    val p = old.commonPrefixWith(new).length
+    val s = old.substring(p).commonSuffixWith(new.substring(p)).length
+    return maxOf(old.length, new.length) - p - s <= 1
+}

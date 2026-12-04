@@ -122,6 +122,20 @@ fun macaroonToHex(mac: String): String {
     return hex
 }
 
+/** Požadavek na platbu odešel, ale odpověď nedorazila: výsledek neznáme a platba mohla proběhnout. */
+class LnPayUnknownException : java.io.IOException(
+    L(
+        "Výsledek platby se nepodařilo zjistit – spojení s uzlem se přerušilo až po odeslání požadavku. Platba MOHLA odejít. Než zaplatíte znovu (hlavně novou fakturu), podívejte se do historie Lightning nebo přímo do uzlu.",
+        "The payment result could not be determined – the connection to the node dropped after the request was sent. The payment MAY have gone through. Before paying again (especially a new invoice), check the Lightning history or the node itself."
+    )
+)
+
+/** Chyba vznikla ještě před odesláním požadavku (nepodařilo se spojit nebo ověřit uzel)? */
+fun failedBeforeSending(e: Throwable): Boolean =
+    e is java.net.ConnectException || e is java.net.UnknownHostException || e is java.net.NoRouteToHostException ||
+        e is javax.net.ssl.SSLHandshakeException || e is CertMismatchException ||
+        (e is java.net.SocketTimeoutException && e.message.orEmpty().contains("connect", ignoreCase = true))
+
 class LndException(message: String, val code: Int = 0, val kind: Kind = Kind.OTHER) : Exception(message) {
     /** AUTH = uzel odmítl přístupový klíč, LOCKED = LND je zamčené; obojí platí pro všechny příkazy, ne jen pro jednu platbu. */
     enum class Kind { AUTH, LOCKED, OTHER }
@@ -364,6 +378,11 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
             // Odmítnutí před odesláním (už zaplaceno, vlastní faktura, vypršelo…) přijde jako HTTP chyba.
             if (e.kind != LndException.Kind.OTHER) throw e
             return LnPayResult(false, 0, null, translateFailure(e.message.orEmpty()))
+        } catch (e: java.io.IOException) {
+            // Spojení se vůbec nenavázalo → nic neodešlo, běžná chyba spojení. Cokoli pozdějšího (výpadek při
+            // čekání na odpověď, vypršení času) znamená, že uzel platbu mohl odeslat (kontrola 20, nález 2).
+            if (failedBeforeSending(e)) throw e
+            throw LnPayUnknownException()
         }
         return parsePayStream(text)
     }
