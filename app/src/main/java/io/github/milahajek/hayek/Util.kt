@@ -30,11 +30,14 @@ fun qrBitmap(text: String, size: Int = 640): Bitmap {
     return Bitmap.createBitmap(px, size, size, Bitmap.Config.ARGB_8888)
 }
 
+/** Hláška, když není nastavený vlastní Mempool. Dialog zpráv podle ní pozná, že má nabídnout „Otevřít nastavení“. */
+fun explorerOffMessage(): String = L(
+    "Odkazy na transakce jsou vypnuté. Adresu Mempoolu nastavíte v ⚙ Nastavení.",
+    "Transaction links are off. Set the Mempool address in ⚙ Settings."
+)
+
 fun openTx(ctx: Context, vm: WalletViewModel, link: String?) {
-    if (link == null) vm.message = L(
-        "Odkazy na transakce jsou vypnuté. Adresu Mempoolu nastavíte v ⚙ Nastavení.",
-        "Transaction links are off. Set the Mempool address in ⚙ Settings."
-    )
+    if (link == null) vm.message = explorerOffMessage()
     else openUrl(ctx, link)
 }
 

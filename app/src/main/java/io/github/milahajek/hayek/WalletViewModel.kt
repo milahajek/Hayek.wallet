@@ -438,6 +438,24 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     val bumpedTxs = BumpedTxs { wPrefs }
     fun isBumped(txid: String): Boolean = bumpedTxs.isBumped(txid)
 
+    /** Detail transakce se má zavřít (s uložením poznámky) a otevřít Nastavení u adresy Mempoolu. */
+    var leaveForExplorerSettings by mutableStateOf(false)
+    /** Nastavení má po otevření skočit na políčko s adresou Mempoolu. */
+    var focusExplorerSetting by mutableStateOf(false)
+
+    /** Z hlášky „Odkazy jsou vypnuté“ rovnou k políčku s adresou Mempoolu. */
+    fun requestExplorerSettings() {
+        message = null
+        if (txDetail != null) leaveForExplorerSettings = true   // detail se zavře sám, aby uložil poznámku
+        else openExplorerSettings()
+    }
+
+    fun openExplorerSettings() {
+        leaveForExplorerSettings = false
+        focusExplorerSetting = true
+        screen = Screen.Settings
+    }
+
     fun openTxDetail(tx: TxItem) {
         txDetail = tx; bumpPrepared = null; bumpSuggested = null
         // Starý odhad (např. z obrazovky Odeslat) by v detailu dal radu podle neaktuálních čísel – raději žádnou.

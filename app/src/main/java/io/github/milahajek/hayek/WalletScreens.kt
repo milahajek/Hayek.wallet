@@ -285,6 +285,12 @@ fun TxRow(tx: TxItem, vm: WalletViewModel, onClick: () -> Unit) {
                     },
                     fontWeight = if (cs == ConfirmState.REJECTED) FontWeight.SemiBold else null
                 )
+                // U odchozí platby je v částce i poplatek – ať je vidět, kolik z ní spolkla síť.
+                if (!incoming && tx.feeSat != null) Text(
+                    L("Poplatek ${formatSat(tx.feeSat)}", "Fee ${formatSat(tx.feeSat)}") +
+                        (tx.feeRate?.let { " · $it sat/vB" } ?: ""),
+                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 if (vm.txHasDust(tx.txid)) Box(Modifier.padding(top = 4.dp)) {
                     DustPill(vm.coins.any { it.txid == tx.txid && it.frozen })
                 }

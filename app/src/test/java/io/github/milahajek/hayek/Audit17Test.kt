@@ -37,6 +37,18 @@ class Audit17Test {
         assertFalse(vm.inSecretSetup)
     }
 
+    // 1.30.2: z hlášky „Odkazy jsou vypnuté“ rovnou k políčku s adresou Mempoolu.
+    @Test fun explorerOffMessageLeadsToSettings() {
+        val vm = WalletViewModel(ApplicationProvider.getApplicationContext())
+        vm.screen = Screen.Home
+        vm.message = explorerOffMessage()
+        vm.requestExplorerSettings()
+        assertNull(vm.message)
+        assertEquals(Screen.Settings, vm.screen)
+        assertTrue(vm.focusExplorerSetting)
+        assertFalse(vm.leaveForExplorerSettings)
+    }
+
     // Nález 2: řádek historie podle výsledku kontroly bloku.
     @Test fun historyRowFollowsBlockCheck() {
         assertEquals(ConfirmState.PENDING, confirmStateOf(false, true, null, true))

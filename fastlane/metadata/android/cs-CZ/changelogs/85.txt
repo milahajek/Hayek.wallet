@@ -1,1 +1,2 @@
 Opravy z nezávislé bezpečnostní kontroly: slova nové peněženky už nejdou obejít přes nápovědu, historie nepíše „Potvrzeno“ u platby s neověřeným blokem, neúspěšné uložení peněženky se ohlásí chybou, urychlení nepřibere mince s neověřeným blokem, přísnější vkládání platebních žádostí ze schránky.
+Navíc: u odchozích plateb je v historii vidět poplatek a z hlášky o vypnutých odkazech se dá jedním klepnutím přejít k nastavení adresy Mempoolu.

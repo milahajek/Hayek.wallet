@@ -49,6 +49,13 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
         vm.txDetail = null
         vm.bumpPrepared = null
     }
+    // „Otevřít nastavení“ z hlášky o vypnutých odkazech: zavřít detail stejně jako tlačítkem Hotovo (uloží poznámku).
+    LaunchedEffect(vm.leaveForExplorerSettings) {
+        if (vm.leaveForExplorerSettings) {
+            close()
+            vm.openExplorerSettings()
+        }
+    }
 
     Dialog(onDismissRequest = { close() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Card(Modifier.fillMaxWidth(0.94f).padding(vertical = 24.dp)) {

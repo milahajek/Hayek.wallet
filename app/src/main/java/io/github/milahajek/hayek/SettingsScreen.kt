@@ -14,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -247,10 +248,20 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
         )
         Spacer(Modifier.height(8.dp))
         var exp by remember { mutableStateOf(vm.explorerUrl) }
+        val expFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+        // Příchod z hlášky „Odkazy jsou vypnuté“: kurzor rovnou do políčka (Compose k němu sám odroluje).
+        LaunchedEffect(Unit) {
+            if (vm.focusExplorerSetting) {
+                vm.focusExplorerSetting = false
+                kotlinx.coroutines.delay(300)   // až se obrazovka rozloží
+                runCatching { expFocus.requestFocus() }
+            }
+        }
         OutlinedTextField(
             value = exp, onValueChange = { exp = it.trim() }, label = { Text(L("Adresa Mempoolu", "Mempool address")) },
             placeholder = { Text("http://IP-uzlu:4080") },
-            singleLine = true, modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().focusRequester(expFocus),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false)
         )
         Spacer(Modifier.height(8.dp))
