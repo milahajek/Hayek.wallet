@@ -1,0 +1,1 @@
+Nová ikona: svíčky v logu teď vystupují z oranžové plochy (2,5D) – se světlou hranou a jemným stínem. Platí pro ikonu na ploše i logo v aplikaci.
