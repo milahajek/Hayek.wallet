@@ -64,25 +64,45 @@ object ClipGuard {
     @Volatile var pending = false
         private set
 
-    fun newId(): String = java.util.UUID.randomUUID().toString().also { id = it; pending = false }
+    fun newId(): String = java.util.UUID.randomUUID().toString().also { id = it; pending = false; leftWhileAwake = false }
+
+    /**
+     * Uživatel od posledního kopírování odešel z aplikace při rozsvíceném displeji – mohl tedy zkopírovat něco
+     * jinde. Dokud je false (např. jen zhasl displej přímo v peněžence), nikdo jiný schránku změnit nemohl
+     * a jde ji smazat, i když ji Android nedovolí zkontrolovat.
+     */
+    @Volatile var leftWhileAwake = false
 
     /** Smaže schránku, pokud v ní je náš zápis. Vrací true, když mazala. Na pozadí nastaví [pending]. */
     fun clearIfOurs(ctx: Context): Boolean {
         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        return clearIfOurs(runCatching { cm.primaryClipDescription }.getOrNull()) { runCatching { cm.clearPrimaryClip() } }
+        return clearIfOurs(runCatching { cm.primaryClipDescription }.getOrNull(), !leftWhileAwake) {
+            runCatching { cm.clearPrimaryClip() }
+        }
     }
 
-    internal fun clearIfOurs(desc: android.content.ClipDescription?, clear: () -> Unit): Boolean {
+    internal fun clearIfOurs(desc: android.content.ClipDescription?, blindOk: Boolean = false, clear: () -> Unit): Boolean {
         val ours = id ?: return false
-        if (desc == null) { pending = true; return false }       // na pozadí: počkat na návrat
+        if (desc == null) {
+            // Schránku nejde zkontrolovat. Když ji mezitím nikdo jiný změnit nemohl, je naše – smazat.
+            if (blindOk) { id = null; pending = false; clear(); return true }
+            pending = true; return false                          // jinak počkat na návrat do aplikace
+        }
         id = null; pending = false
         if (desc.extras?.getString(ID_KEY) != ours) return false // mezitím tam je něco cizího
         clear()
         return true
     }
 
-    /** Volat, když se okno aplikace dostane do popředí. */
-    fun onForeground(ctx: Context) { if (pending) clearIfOurs(ctx) }
+    /** Volat, když se aplikace dostane do popředí: dokončí odložené mazání a zapomene zápis, který už přepsal někdo jiný. */
+    fun onForeground(ctx: Context) {
+        val ours = id ?: return
+        val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val desc = runCatching { cm.primaryClipDescription }.getOrNull() ?: return   // ještě nejde číst, zkusí se příště
+        if (desc.extras?.getString(ID_KEY) != ours) { id = null; pending = false }  // ve schránce je už něco cizího
+        else if (pending) { id = null; pending = false; runCatching { cm.clearPrimaryClip() } }
+        leftWhileAwake = false
+    }
 }
 
 /**

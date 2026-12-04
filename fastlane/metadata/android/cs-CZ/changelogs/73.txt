@@ -1,0 +1,3 @@
+Oprava mazání schránky: když zhasnete displej přímo v peněžence, zkopírovaný text se smaže hned (dřív až po návratu do aplikace). Cizí obsah schránky se dál nemaže.
+
+Obsahuje novinky z 1.29.3 a 1.29.4.

@@ -1,0 +1,3 @@
+Clipboard fix: when you turn the screen off inside the wallet, the copied text is cleared right away (before, only on return to the app). Other apps' clipboard content is still never cleared.
+
+Includes 1.29.3 and 1.29.4.

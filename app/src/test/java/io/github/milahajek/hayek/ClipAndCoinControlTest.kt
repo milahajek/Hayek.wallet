@@ -60,6 +60,26 @@ class ClipAndCoinControlTest {
         assertEquals("tajne-heslo", text())
     }
 
+    @Test fun screenOffInsideWalletClearsEvenWhenClipboardUnreadable() {
+        // Zhasnutí displeje přímo v peněžence: schránku nejde přečíst, ale nikdo jiný ji změnit nemohl.
+        copy(ctx, "bc1qtest")
+        var cleared = false
+        assertTrue(ClipGuard.clearIfOurs(null, blindOk = true) { cleared = true })
+        assertTrue(cleared); assertFalse(ClipGuard.pending)
+    }
+
+    @Test fun foreignCopySeenOnReturnIsNeverClearedLater() {
+        // Odchod jinam, tam se zkopíruje heslo, návrat do peněženky, pak zhasnutí displeje: heslo musí zůstat.
+        copy(ctx, "bc1qtest")
+        ClipGuard.leftWhileAwake = true
+        cm.setPrimaryClip(ClipData.newPlainText("správce hesel", "tajne-heslo"))
+        ClipGuard.onForeground(ctx)
+        var cleared = false
+        assertFalse(ClipGuard.clearIfOurs(null, blindOk = true) { cleared = true })
+        assertFalse(cleared)
+        assertEquals("tajne-heslo", text())
+    }
+
     @Test fun nothingCopiedNothingCleared() {
         ClipGuard.clearIfOurs(ctx)                  // vyprázdní případnou paměť z jiného testu
         cm.setPrimaryClip(ClipData.newPlainText("x", "cizí text"))
