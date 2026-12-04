@@ -53,6 +53,8 @@ class ScreenshotTest {
     @Config(qualifiers = "w411dp-h1000dp-xxhdpi")
     @Test fun s9_send_cc() = shoot("9_odeslat_coincontrol") { it.setThemeMode(2); it.state = state; it.coins = coins; it.connected = true; it.selected = setOf(coins[0].id); it.feeEstimates = FeeEstimates(12, 6, 2); it.chooseFee(FeeChoice.CUSTOM); it.feeRate = "1"; it.screen = Screen.Send }
     @Test fun s10_dark_home() = shoot("10_tmavy_rezim") { it.setThemeMode(2); it.state = state; it.coins = coins; it.connected = true; it.screen = Screen.Home }
+    @Test fun s10b_black_home() = shoot("10b_cerny_rezim") { it.setThemeMode(3); it.state = state; it.coins = coins; it.connected = true; it.screen = Screen.Home }
+    @Test fun s12b_settings_black() = shoot("12b_nastaveni_cerne") { it.setThemeMode(3); it.connected = true; it.screen = Screen.Settings }
     @Test fun s11_watch() = shoot("11_sledovani") { it.setThemeMode(0); it.screen = Screen.WatchImport }
     @Test fun s12_settings_dark() = shoot("12_nastaveni_tmave") { it.setThemeMode(2); it.connected = true; it.screen = Screen.Settings }
 

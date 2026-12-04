@@ -44,16 +44,18 @@ fun isDark(): Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
 /* ---------- Pozadí: jemný přechod + teplá záře nahoře ---------- */
 @Composable
-fun HayekBackground(content: @Composable BoxScope.() -> Unit) {
+fun HayekBackground(black: Boolean = false, content: @Composable BoxScope.() -> Unit) {
     val dark = isDark()
-    val base = if (dark) listOf(Color(0xFF0D0F14), Color(0xFF151821), Color(0xFF0D0F14))
+    val base = if (black) listOf(Color.Black, Color.Black)
+    else if (dark) listOf(Color(0xFF0D0F14), Color(0xFF151821), Color(0xFF0D0F14))
     else listOf(Color(0xFFFCF8F3), Color(0xFFF3EDE5), Color(0xFFEDE6DC))
     Box(
         Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(base))
             .drawWithContent {
-                drawRect(
+                // Černý režim má být opravdu černý – bez oranžové záře nahoře.
+                if (!black) drawRect(
                     Brush.radialGradient(
                         listOf(HayekOrange.copy(alpha = if (dark) 0.16f else 0.13f), Color.Transparent),
                         center = Offset(size.width * 0.5f, -size.width * 0.15f),

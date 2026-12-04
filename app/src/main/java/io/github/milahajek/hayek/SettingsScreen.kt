@@ -288,8 +288,9 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
         HorizontalDivider(Modifier.padding(vertical = 20.dp))
         Text(L("Vzhled", "Appearance"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(L("Podle telefonu", "System"), L("Světlý", "Light"), L("Tmavý", "Dark")).forEachIndexed { i, label ->
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf(L("Podle telefonu", "System"), L("Světlý", "Light"), L("Tmavý", "Dark"), L("Černý", "Black")).forEachIndexed { i, label ->
                 FilterChip(
                     selected = vm.theme == i, onClick = { vm.setThemeMode(i) }, label = { Text(label) },
                     leadingIcon = if (vm.theme == i) {

@@ -23,7 +23,7 @@ class Appearance(
         if (hideBalance) "••••• sat" else (if (sign && sat >= 0) "+" else "") + formatSat(sat)
 
     // ---------- Motiv ----------
-    /** 0 = podle telefonu, 1 = světlý, 2 = tmavý */
+    /** 0 = podle telefonu, 1 = světlý, 2 = tmavý, 3 = černý (čistá černá pro AMOLED displeje) */
     var theme by mutableIntStateOf(settings.theme())
     fun setThemeMode(t: Int) { theme = t; settings.setTheme(t) }
 

@@ -1,0 +1,1 @@
+New black mode: Settings › Appearance now has a "Black" option – a pure black background without the glow. On AMOLED screens the pixels switch off completely and save battery. The existing dark mode stays.

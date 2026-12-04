@@ -56,10 +56,18 @@ class MainActivity : FragmentActivity() {
         setContent {
             val dark = when (vm.theme) {
                 1 -> false
-                2 -> true
+                2, 3 -> true
                 else -> androidx.compose.foundation.isSystemInDarkTheme()
             }
-            val scheme = if (dark)
+            val black = vm.theme == 3
+            val scheme = if (black)
+                // Černý režim: čistá černá (na AMOLED displeji body úplně zhasnou), plochy jen o kousek světlejší.
+                darkColorScheme(
+                    primary = HayekOrange, onPrimary = Color.Black,
+                    background = Color.Black, surface = Color(0xFF0B0B0C),
+                    surfaceVariant = Color(0xFF1C1D20), surfaceContainerHigh = Color(0xFF141416),
+                )
+            else if (dark)
                 darkColorScheme(
                     primary = HayekOrange, onPrimary = Color.Black,
                     background = Color(0xFF0D0F14), surface = Color(0xFF171A21),
@@ -71,7 +79,7 @@ class MainActivity : FragmentActivity() {
                 surfaceVariant = Color(0xFFF1E9DF), surfaceContainerHigh = Color(0xFFFFF8F0),
             )
             MaterialTheme(colorScheme = scheme) {
-                HayekBackground { App(vm, this@MainActivity) }
+                HayekBackground(black) { App(vm, this@MainActivity) }
             }
         }
     }
