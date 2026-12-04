@@ -40,18 +40,6 @@ class ClipAndCoinControlTest {
         assertNotEquals("bc1qtest", text())
     }
 
-    @Test fun inBackgroundNothingIsClearedBlindlyButOnReturn() {
-        copy(ctx, "bc1qtest")
-        var cleared = false
-        // Na pozadí Android popis schránky nevydá (null) – nesmí se mazat naslepo.
-        assertFalse(ClipGuard.clearIfOurs(null as Boolean?) { cleared = true })
-        assertFalse(cleared); assertTrue(ClipGuard.pending)
-        assertEquals("bc1qtest", text())
-        ClipGuard.onForeground(ctx)                 // návrat do aplikace
-        assertFalse(ClipGuard.pending)
-        assertNotEquals("bc1qtest", text())
-    }
-
     @Test fun inBackgroundThenForeignCopyIsKeptOnReturn() {
         copy(ctx, "bc1qtest")
         ClipGuard.clearIfOurs(null as Boolean?) {}
@@ -60,23 +48,23 @@ class ClipAndCoinControlTest {
         assertEquals("tajne-heslo", text())
     }
 
-    @Test fun screenOffInsideWalletClearsEvenWhenClipboardUnreadable() {
-        // Zhasnutí displeje přímo v peněžence: schránku nejde přečíst, ale nikdo jiný ji změnit nemohl.
+    @Test fun lockClearsEvenWhenClipboardUnreadableAndAgainOnReturn() {
+        // Zhasnutí displeje: schránku nejde přečíst → smazat naslepo a po návratu do popředí ještě jednou.
         copy(ctx, "bc1qtest")
-        var cleared = false
-        assertTrue(ClipGuard.clearIfOurs(null as Boolean?, blindOk = true) { cleared = true })
-        assertTrue(cleared); assertFalse(ClipGuard.pending)
+        var cleared = 0
+        assertTrue(ClipGuard.clearIfOurs(null as Boolean?) { cleared++ })
+        assertEquals(1, cleared); assertTrue(ClipGuard.pending)
+        ClipGuard.onForeground(ctx)                       // telefon slepé mazání zahodil, text tam pořád je
+        assertNotEquals("bc1qtest", text()); assertFalse(ClipGuard.pending)
     }
 
-    @Test fun foreignCopySeenOnReturnIsNeverClearedLater() {
-        // Odchod jinam, tam se zkopíruje heslo, návrat do peněženky, pak zhasnutí displeje: heslo musí zůstat.
+    @Test fun afterBlindClearForeignCopyIsNotTouchedLater() {
+        // Naslepo smazáno, návrat (schránka prázdná → zapomenout), pak cizí kopie a další zamčení: cizí zůstane.
         copy(ctx, "bc1qtest")
-        ClipGuard.leftWhileAwake = true
-        cm.setPrimaryClip(ClipData.newPlainText("správce hesel", "tajne-heslo"))
+        ClipGuard.clearIfOurs(null as Boolean?) { cm.clearPrimaryClip() }
         ClipGuard.onForeground(ctx)
-        var cleared = false
-        assertFalse(ClipGuard.clearIfOurs(null as Boolean?, blindOk = true) { cleared = true })
-        assertFalse(cleared)
+        cm.setPrimaryClip(ClipData.newPlainText("správce hesel", "tajne-heslo"))
+        assertFalse(ClipGuard.clearIfOurs(null as Boolean?) { cm.clearPrimaryClip() })
         assertEquals("tajne-heslo", text())
     }
 

@@ -66,15 +66,8 @@ object ClipGuard {
     @Volatile var pending = false
         private set
 
-    /**
-     * Uživatel od posledního kopírování odešel z aplikace při rozsvíceném displeji – mohl tedy zkopírovat něco
-     * jinde. Dokud je false (např. jen zhasl displej přímo v peněžence), nikdo jiný schránku změnit nemohl
-     * a jde ji smazat, i když ji Android nedovolí zkontrolovat.
-     */
-    @Volatile var leftWhileAwake = false
-
     fun newId(copied: String): String = java.util.UUID.randomUUID().toString()
-        .also { id = it; text = copied; pending = false; leftWhileAwake = false }
+        .also { id = it; text = copied; pending = false }
 
     /**
      * Je ve schránce náš zápis? null = nejde zjistit (aplikace je na pozadí). Někteří výrobci (Samsung) si
@@ -87,19 +80,22 @@ object ClipGuard {
         return runCatching { cm.primaryClip?.getItemAt(0)?.text?.toString() }.getOrNull()?.let { it == text } ?: false
     }
 
-    /** Smaže schránku, pokud v ní je náš zápis. Vrací true, když mazala. Na pozadí nastaví [pending]. */
+    /**
+     * Smaže schránku, pokud v ní je náš zápis. Vrací true, když mazala. Když ji Android nedovolí zkontrolovat
+     * (aplikace už není v popředí – typicky při zhasnutí displeje), smaže ji i tak: při zamčení má zkopírovaná
+     * adresa zmizet vždy. Ověřeno na Galaxy S10 (12/2026); dřívější odkládání na návrat tam adresu nechávalo.
+     */
     fun clearIfOurs(ctx: Context): Boolean {
         if (id == null) return false
         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        return clearIfOurs(isOurs(cm), !leftWhileAwake) { wipe(cm) }
+        return clearIfOurs(isOurs(cm)) { wipe(cm) }
     }
 
-    internal fun clearIfOurs(ours: Boolean?, blindOk: Boolean = false, clear: () -> Unit): Boolean {
+    internal fun clearIfOurs(ours: Boolean?, clear: () -> Unit): Boolean {
         if (id == null) return false
         if (ours == null) {
-            // Schránku nejde zkontrolovat. Když ji mezitím nikdo jiný změnit nemohl, je naše – smazat.
-            if (blindOk) { forget(); clear(); return true }
-            pending = true; return false                          // jinak počkat na návrat do aplikace
+            // Nejde zkontrolovat: smazat naslepo a po návratu do popředí pro jistotu ještě jednou ([onForeground]).
+            clear(); pending = true; return true
         }
         forget()
         if (!ours) return false                                   // mezitím tam je něco cizího
@@ -115,13 +111,19 @@ object ClipGuard {
         runCatching { cm.clearPrimaryClip() }
     }
 
-    /** Volat, když se aplikace dostane do popředí: dokončí odložené mazání a zapomene zápis, který už přepsal někdo jiný. */
-    fun onForeground(ctx: Context) {
+    /**
+     * Volat, když se aplikace dostane do popředí: zopakuje mazání provedené naslepo a zapomene zápis, který už
+     * ve schránce není. [focused] = okno má fokus, tedy schránku jde číst – „nic nevidím“ pak znamená prázdnou.
+     */
+    fun onForeground(ctx: Context, focused: Boolean = true) {
         if (id == null) return
         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        val ours = isOurs(cm) ?: return                           // ještě nejde číst, zkusí se příště
-        if (!ours) forget() else if (pending) { forget(); wipe(cm) }
-        leftWhileAwake = false
+        val ours = isOurs(cm)
+        when {
+            ours == null -> if (focused) forget()                 // prázdná schránka: není co hlídat
+            !ours -> forget()                                     // přepsal ji někdo jiný – nesahat
+            pending -> { forget(); wipe(cm) }
+        }
     }
 }
 

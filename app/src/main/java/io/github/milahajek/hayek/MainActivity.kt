@@ -107,7 +107,7 @@ class MainActivity : FragmentActivity() {
         super.onResume()
         lastTouch = SystemClock.elapsedRealtime()
         idleHandler.post(idleCheck)
-        if (vm.clearClipboard) ClipGuard.onForeground(this)
+        if (vm.clearClipboard) ClipGuard.onForeground(this, hasWindowFocus())
     }
 
     override fun onPause() {
@@ -125,8 +125,6 @@ class MainActivity : FragmentActivity() {
         override fun onReceive(c: android.content.Context?, i: android.content.Intent?) {
             // Rozpracovaný podpis na Coldcardu (sledovací peněženka, v telefonu nejsou klíče)
             // zhasnutí displeje nepřeruší.
-            // Displej zhasl a peněženka byla až do teď vidět: schránku mezitím nikdo jiný změnit nemohl.
-            if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) ClipGuard.leftWhileAwake = false
             if ((vm.isOpen || vm.inSecretSetup) && !(vm.watchOnly && vm.prepared != null)) vm.lockApp()
         }
     }
@@ -135,8 +133,6 @@ class MainActivity : FragmentActivity() {
         super.onStop()
         // Čas uložený ve ViewModelu přežije i otočení telefonu / změnu tmavého režimu (nové Activity).
         if (!isChangingConfigurations) {
-            // Odchod do jiné aplikace při rozsvíceném displeji: schránku od teď může změnit někdo jiný.
-            if ((getSystemService(POWER_SERVICE) as android.os.PowerManager).isInteractive) ClipGuard.leftWhileAwake = true
             vm.backgroundSince = SystemClock.elapsedRealtime()
             idleHandler.removeCallbacks(backgroundLock)
             idleHandler.postDelayed(backgroundLock, backgroundLimit())

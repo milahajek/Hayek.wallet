@@ -1,1 +1,0 @@
-Clipboard fix for Samsung phones: the wallet recognises its copied text even when the phone stores it its own way, and clears it on lock. The keyboard's own clipboard history cannot be cleared by the app.
