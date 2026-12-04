@@ -130,6 +130,10 @@ class LnPayUnknownException : java.io.IOException(
     )
 )
 
+/** Částka faktury v celých satoshi zaokrouhlená nahoru; 0 = faktura bez částky. */
+fun invoiceSat(msat: Long?, sat: Long?): Long =
+    if (msat != null && msat > 0) (msat + 999) / 1000 else (sat ?: 0L).coerceAtLeast(0L)
+
 /** Chyba vznikla ještě před odesláním požadavku (nepodařilo se spojit nebo ověřit uzel)? */
 fun failedBeforeSending(e: Throwable): Boolean =
     e is java.net.ConnectException || e is java.net.UnknownHostException || e is java.net.NoRouteToHostException ||
@@ -352,7 +356,9 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
         val j = JSONObject(request("GET", "/v1/payreq/" + URLEncoder.encode(pr, "UTF-8")))
         return LnDecoded(
             paymentRequest = pr,
-            amountSat = j.optString("num_satoshis").toLongOrNull() ?: 0L,
+            // Přesná částka je v tisícinách satoshi. Zlomek se zaokrouhlí NAHORU, aby limit ani souhrn neukazovaly
+            // méně, než faktura žádá (kontrola 19, A8). Faktura pod 1 sat se tak nebere jako „bez částky“.
+            amountSat = invoiceSat(j.optString("num_msat").toLongOrNull(), j.optString("num_satoshis").toLongOrNull()),
             description = j.optString("description"),
             destination = j.optString("destination"),
             paymentHash = j.optString("payment_hash"),

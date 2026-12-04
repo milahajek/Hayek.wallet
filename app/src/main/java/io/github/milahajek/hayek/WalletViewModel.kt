@@ -186,6 +186,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         labelChanges = wPrefs.getInt("label_changes", 0)
         selected = emptySet(); prepared = null; payFrom = null; ownTarget = null
         txDetail = null; bumpPrepared = null; hideSeed(); offerLabelsImport = false
+        // Import čekající na heslo patřil předchozí peněžence – do nové se nesmí dokončit (kontrola 19, A5).
+        labelsImportNeedsPassword = null
     }
 
     private fun remember(id: String, s: WalletState) {
@@ -427,7 +429,10 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     fun labelsForExport(): Bip329.Labels = labelsBackup.labelsForExport()
 
     /** Uloží zálohu do souboru (uri ze systémového dialogu). Prázdné heslo = nešifrovaně (čitelné i ve Sparrow). */
-    fun exportLabels(uri: android.net.Uri, password: String): Unit = run { labelsBackup.exportLabels(uri, password) }
+    fun exportLabels(uri: android.net.Uri, password: String): Unit = run {
+        core?.let { refreshCoins(it) }   // záloha musí obsahovat značky a zmrazení všech mincí, i bez spojení
+        labelsBackup.exportLabels(uri, password)
+    }
 
     var labelsImportNeedsPassword: android.net.Uri?
         get() = labelsBackup.labelsImportNeedsPassword
@@ -449,8 +454,17 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     /** Nastavení má po otevření skočit na políčko s adresou Mempoolu. */
     var focusExplorerSetting by mutableStateOf(false)
 
+    /**
+     * Hlášku „Odkazy jsou vypnuté“ právě ukázala sama aplikace. Tlačítko „Otevřít nastavení“ se nabízí podle této
+     * události, ne podle shody textu – stejnou větu by jinak mohl poslat i připojený uzel (kontrola 19, A11).
+     */
+    var explorerOffShown by mutableStateOf(false)
+        private set
+    fun showExplorerOff() { message = explorerOffMessage(); explorerOffShown = true }
+
     /** Z hlášky „Odkazy jsou vypnuté“ rovnou k políčku s adresou Mempoolu. */
     fun requestExplorerSettings() {
+        explorerOffShown = false
         message = null
         if (txDetail != null) leaveForExplorerSettings = true   // detail se zavře sám, aby uložil poznámku
         else openExplorerSettings()
@@ -484,6 +498,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     fun prepareBump(rate: String) = run {
         val c = core ?: return@run
         val tx = txDetail ?: return@run
+        refreshCoins(c)
         val r = rate.trim().toLongOrNull() ?: throw IllegalArgumentException(
             L("Zadejte poplatek v sat/vB.", "Enter the fee in sat/vB.")
         )
@@ -1159,10 +1174,23 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Seznam mincí pro obrazovku je po odemčení nebo přepnutí prázdný, dokud neproběhne synchronizace. Rozhodnutí
+     * o skupinách (KYC / bez KYC), o neověřených mincích i záloha štítků se z něj ale odvozují – před nimi se proto
+     * vždy načte skutečný stav z databáze peněženky. Prázdný seznam nesmí znamenat „použij cokoli“ (kontrola 19, A2 a A6).
+     */
+    private suspend fun refreshCoins(c: WalletCore) {
+        val cs = lock.withLock { withContext(Dispatchers.IO) { c.coins() } }
+        if (core === c) { coins = cs; selected = selected.filter { id -> cs.any { it.id == id && !it.frozen } }.toSet() }
+    }
+
     fun prepare(to: String, amount: String, sendAll: Boolean) = run {
         // Volba „Vždy vybírat mince ručně“: bez výběru platba nevznikne (ani „poslat vše“).
         if (requireCoinControl && selected.isEmpty()) throw IllegalArgumentException(COIN_CONTROL_REQUIRED)
         val c = core ?: return@run
+        refreshCoins(c)
+        // Po načtení mohl výběr zmizet (mince mezitím utracená nebo zmrazená).
+        if (requireCoinControl && selected.isEmpty()) throw IllegalArgumentException(COIN_CONTROL_REQUIRED)
         val sats = if (sendAll) 0L else amount.trim().toLongOrNull()
             ?: throw IllegalArgumentException(
                 L("Zadejte částku v satoshi (celé číslo).", "Enter the amount in satoshi (a whole number).")
@@ -1361,6 +1389,9 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     fun lockApp() {
         lockEpoch++
+        // Rozdělané přechody a čekající import nesmí přežít zamčení (kontrola 19, A5 a A13).
+        labelsImportNeedsPassword = null; leaveForExplorerSettings = false; focusExplorerSetting = false
+        explorerOffShown = false
         if (clearClipboard) ClipGuard.clearIfOurs(getApplication())
         lnClear()
         core = null
@@ -1644,9 +1675,13 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     fun lnRemove() {
         lnConfig?.let { settings.removePin("ln:${it.hostPort}") }
         settings.clearLnBackup()
-        store.removeExtra(LND_KEY)
+        val erased = store.removeExtra(LND_KEY)
         lnClear()
         pinVersion++
+        if (!erased) message = L(
+            "Lightning uzel je odpojen, ale jeho zašifrovaný přístupový klíč se z úložiště telefonu smazat nepodařilo (plné nebo poškozené úložiště). Zkuste odpojení zopakovat po uvolnění místa.",
+            "The Lightning node is disconnected, but its encrypted access key could not be erased from the phone's storage (storage full or damaged). Try disconnecting again after freeing up space."
+        )
     }
 
     private fun lnClear() {

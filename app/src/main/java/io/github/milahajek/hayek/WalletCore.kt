@@ -831,7 +831,11 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
                 "The signed transaction DOES NOT match the prepared payment – not sent. Try signing again.")
         }
         // Podpis musí krýt celou transakci (SIGHASH_ALL). Jiný typ by komukoli dovolil přepsat příjemce.
-        check(tx.input().all { i -> i.witness.firstOrNull()?.lastOrNull() == 0x01.toByte() }) {
+        // Taproot (utracení klíčem) má jediný 64bajtový podpis, který kryje vše implicitně (BIP 341).
+        check(tx.input().all { i ->
+            val sig = i.witness.firstOrNull()
+            sig != null && ((i.witness.size == 1 && sig.size == 64) || sig.lastOrNull() == 0x01.toByte())
+        }) {
             L(
                 "Podpis nemá očekávaný typ (SIGHASH_ALL) – neodesláno. Zkontrolujte firmware hardwarové peněženky.",
                 "The signature isn't of the expected type (SIGHASH_ALL) – not sent. Check the hardware wallet's firmware."

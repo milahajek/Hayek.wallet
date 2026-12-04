@@ -287,7 +287,9 @@ fun TxRow(tx: TxItem, vm: WalletViewModel, onClick: () -> Unit) {
                 )
                 // U odchozí platby je v částce i poplatek – ať je vidět, kolik z ní spolkla síť.
                 if (!incoming && tx.feeSat != null) Text(
-                    L("Poplatek ${formatSat(tx.feeSat)}", "Fee ${formatSat(tx.feeSat)}") +
+                    // Při skrytých částkách se neukazuje ani poplatek (u převodu mezi vlastními adresami je to celý úbytek).
+                    if (vm.hideBalance) L("Poplatek •••", "Fee •••")
+                    else L("Poplatek ${formatSat(tx.feeSat)}", "Fee ${formatSat(tx.feeSat)}") +
                         (tx.feeRate?.let { " · $it sat/vB" } ?: ""),
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -363,7 +365,8 @@ fun ReceiveScreen(vm: WalletViewModel, preview: Triple<Boolean, String, String>?
                 }
                 if (withAmount) {
                     OutlinedTextField(
-                        value = amount, onValueChange = { amount = it.filter(Char::isDigit).take(16) },
+                        value = amount,
+                        onValueChange = { wholeNumberInput(it)?.let { v -> amount = v } ?: run { vm.message = WHOLE_NUMBER_HINT } },
                         label = { Text(L("Částka v satoshi", "Amount in satoshi")) }, singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -582,11 +585,8 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
             value = amount,
             onValueChange = {
                 vm.prepared = null
-                // Desetinná tečka nebo čárka se nesmí potichu zahodit („0.0015“ by se změnilo na 15 sat).
-                if (it.any { c -> c == '.' || c == ',' }) vm.message = L(
-                    "Částka se zadává v celých satoshi, bez desetinné tečky či čárky.\n\n1 BTC = 100 000 000 sat, tedy například 0,001 BTC = 100 000 sat.",
-                    "Enter the amount in whole satoshi, without a decimal point or comma.\n\n1 BTC = 100,000,000 sat, so for example 0.001 BTC = 100,000 sat."
-                ) else amount = it.filter(Char::isDigit)
+                // Desetinný oddělovač nebo znaménko se nesmí potichu zahodit („0.0015“ → 15, „1 234,00“ → 123 400).
+                wholeNumberInput(it)?.let { v -> amount = v } ?: run { vm.message = WHOLE_NUMBER_HINT }
             },
             label = { Text(L("Částka v satoshi", "Amount in satoshi")) }, enabled = !all,
             modifier = Modifier.fillMaxWidth(),

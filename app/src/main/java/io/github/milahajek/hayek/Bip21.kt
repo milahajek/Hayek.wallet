@@ -115,3 +115,17 @@ fun isSingleKeystroke(old: String, new: String): Boolean {
     val s = old.substring(p).commonSuffixWith(new.substring(p)).length
     return maxOf(old.length, new.length) - p - s <= 1
 }
+
+/**
+ * Vstup do pole pro celé číslo (satoshi, sat/vB). Vrací číslice, nebo null, když text obsahuje desetinný oddělovač
+ * či znaménko – ty se nesmí potichu zahodit („1 234,00“ by se změnilo na 123 400). Mezery jako oddělovač tisíců vadí ne.
+ */
+fun wholeNumberInput(raw: String, maxLen: Int = 16): String? {
+    if (raw.any { it == '.' || it == ',' || it == '-' || it == '+' || it == '−' }) return null
+    return raw.filter(Char::isDigit).take(maxLen)
+}
+
+val WHOLE_NUMBER_HINT get() = L(
+    "Zadává se celé číslo bez desetinné tečky, čárky a znaménka.\n\n1 BTC = 100 000 000 sat, tedy například 0,001 BTC = 100 000 sat.",
+    "Enter a whole number without a decimal point, comma or sign.\n\n1 BTC = 100,000,000 sat, so for example 0.001 BTC = 100,000 sat."
+)

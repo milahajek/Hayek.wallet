@@ -471,7 +471,7 @@ fun App(vm: WalletViewModel, act: FragmentActivity) {
             onDismissRequest = { vm.message = null },
             confirmButton = { TextButton(onClick = { vm.message = null }) { Text("OK") } },
             dismissButton = when {
-                msg == explorerOffMessage() -> {
+                vm.explorerOffShown && msg == explorerOffMessage() -> {
                     { TextButton(onClick = { vm.requestExplorerSettings() }) { Text(L("Otevřít nastavení", "Open settings")) } }
                 }
                 txid.isNotEmpty() -> {

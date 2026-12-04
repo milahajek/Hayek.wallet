@@ -41,8 +41,10 @@ class Audit17Test {
     @Test fun explorerOffMessageLeadsToSettings() {
         val vm = WalletViewModel(ApplicationProvider.getApplicationContext())
         vm.screen = Screen.Home
-        vm.message = explorerOffMessage()
+        vm.showExplorerOff()
+        assertTrue(vm.explorerOffShown)
         vm.requestExplorerSettings()
+        assertFalse(vm.explorerOffShown)
         assertNull(vm.message)
         assertEquals(Screen.Settings, vm.screen)
         assertTrue(vm.focusExplorerSetting)
@@ -169,5 +171,48 @@ class Audit17Test {
         assertEquals("ahoj", readLineBounded(ByteArrayInputStream("ahoj\r\ndalsi".toByteArray()), 100))
         assertNull(readLineBounded(ByteArrayInputStream(ByteArray(0)), 100))
         assertThrows(IOException::class.java) { readLineBounded(ByteArrayInputStream(ByteArray(5000) { 65 }), 4096) }
+    }
+
+    // ===== Kontrola 19 (OpenAI Codex, druhý průchod) =====
+
+    // A3: desetinný oddělovač nebo znaménko se nesmí potichu zahodit.
+    @Test fun wholeNumberFieldsRejectSeparatorsAndSigns() {
+        assertEquals("1234", wholeNumberInput("1 234"))
+        assertEquals("1234", wholeNumberInput("1234"))
+        for (bad in listOf("1 234,00", "0.0015", "-5", "+5", "1,5", "−7")) assertNull(bad, wholeNumberInput(bad))
+        assertEquals("123", wholeNumberInput("12345", 3))
+        assertEquals("", wholeNumberInput(""))
+    }
+
+    // A8: částka Lightning faktury se zaokrouhluje nahoru, faktura pod 1 sat není „bez částky“.
+    @Test fun lightningInvoiceAmountRoundsUp() {
+        assertEquals(1001L, invoiceSat(1_000_500, 1000))
+        assertEquals(1000L, invoiceSat(1_000_000, 1000))
+        assertEquals(1L, invoiceSat(500, 0))
+        assertEquals(0L, invoiceSat(0, 0))
+        assertEquals(0L, invoiceSat(null, null))
+        assertEquals("starší uzel bez num_msat", 250L, invoiceSat(null, 250))
+    }
+
+    // A11 + A13: zkratka do Nastavení jen po hlášce od aplikace; zamčení rozdělaný přechod zahodí.
+    @Test fun explorerShortcutIsTiedToTheAppsOwnMessageAndClearedOnLock() {
+        val vm = WalletViewModel(ApplicationProvider.getApplicationContext())
+        vm.message = explorerOffMessage()             // stejný text odjinud (např. chyba z uzlu)
+        assertFalse(vm.explorerOffShown)
+        vm.showExplorerOff()
+        vm.leaveForExplorerSettings = true
+        vm.focusExplorerSetting = true
+        vm.lockApp()
+        assertFalse(vm.explorerOffShown)
+        assertFalse(vm.leaveForExplorerSettings)
+        assertFalse(vm.focusExplorerSetting)
+    }
+
+    // A5: import štítků čekající na heslo nepřežije zamčení.
+    @Test fun pendingEncryptedImportDoesNotSurviveLock() {
+        val vm = WalletViewModel(ApplicationProvider.getApplicationContext())
+        vm.labelsImportNeedsPassword = android.net.Uri.parse("content://zaloha/a")
+        vm.lockApp()
+        assertNull(vm.labelsImportNeedsPassword)
     }
 }

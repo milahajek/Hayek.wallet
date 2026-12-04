@@ -206,15 +206,30 @@ class SecureStore(context: Context) {
                 c.doFinal(v.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP
             ) to Base64.encodeToString(c.iv, Base64.NO_WRAP)
         }
-        val e = prefs.edit()
-        seed?.let { enc(it).let { (ct, iv) -> e.putString("seed", ct).putString("iv", iv) } }
+        val changed = LinkedHashMap<String, String>()
+        seed?.let { enc(it).let { (ct, iv) -> changed["seed"] = ct; changed["iv"] = iv } }
         extras.forEach { (n, v) ->
-            if (v != null) enc(v).let { (ct, iv) -> e.putString("x_$n", ct).putString("x_${n}_iv", iv) }
+            if (v != null) enc(v).let { (ct, iv) -> changed["x_$n"] = ct; changed["x_${n}_iv"] = iv }
         }
-        e.putString("key_alias", newAlias)
-        if (!e.commit()) { keyStore().deleteEntry(newAlias); return false }
+        changed["key_alias"] = newAlias
+        val before = changed.keys.associateWith { prefs.getString(it, null) }
+        // Selhání zápisu: hodnoty v paměti se vrátí na původní (šifrované starým klíčem), teprve pak smí zmizet
+        // nový klíč. Dřív zůstala v paměti nová šifra a jméno smazaného klíče (kontrola 19, A1).
+        if (!commitOrRollback(prefs, changed)) { runCatching { keyStore().deleteEntry(newAlias) }; return false }
         val old = alias
         alias = newAlias
+        // Starý klíč se smaže až poté, co se nová generace opravdu podaří otevřít.
+        val readable = runCatching {
+            (seed == null || loadSeed() == seed) && extras.all { (n, v) -> v == null || loadExtra(n) == v }
+        }.getOrDefault(false)
+        if (!readable) {
+            alias = old
+            val restored = commitOrRollback(prefs, before.filterValues { it != null }.mapValues { it.value!! }) &&
+                (before["key_alias"] != null || prefs.edit().remove("key_alias").commit())
+            // Nový klíč smazat jen když platí zase stará generace; jinak nechat oba klíče a novou generaci.
+            if (restored) runCatching { keyStore().deleteEntry(newAlias) } else alias = newAlias
+            return false
+        }
         try { keyStore().deleteEntry(old) } catch (_: Exception) {}
         return true
     }

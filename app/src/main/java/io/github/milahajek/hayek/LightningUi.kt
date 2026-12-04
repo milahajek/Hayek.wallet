@@ -477,7 +477,8 @@ fun LnPayScreen(vm: WalletViewModel, act: FragmentActivity) {
             val amt = if (needAmount) amount.toLongOrNull() ?: 0 else d.amountSat
             if (needAmount) {
                 OutlinedTextField(
-                    value = amount, onValueChange = { amount = it.filter(Char::isDigit) },
+                    value = amount,
+                onValueChange = { wholeNumberInput(it)?.let { v -> amount = v } ?: run { vm.message = WHOLE_NUMBER_HINT } },
                     label = {
                         Text(L("Částka v satoshi (faktura ji neobsahuje)", "Amount in satoshi (the invoice has none)"))
                     },
@@ -582,7 +583,8 @@ fun LnReceiveScreen(vm: WalletViewModel) {
         if (inv == null) {
             val canReceive = vm.lnBalance?.canReceiveSat
             OutlinedTextField(
-                value = amount, onValueChange = { amount = it.filter(Char::isDigit) },
+                value = amount,
+                onValueChange = { wholeNumberInput(it)?.let { v -> amount = v } ?: run { vm.message = WHOLE_NUMBER_HINT } },
                 label = { Text(L("Částka v satoshi", "Amount in satoshi")) }, modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
             )
@@ -935,7 +937,7 @@ fun LnSettingsSection(vm: WalletViewModel, act: FragmentActivity) {
     }
     Spacer(Modifier.height(8.dp))
     OutlinedTextField(
-        value = limit, onValueChange = { limit = it.filter(Char::isDigit) },
+        value = limit, onValueChange = { wholeNumberInput(it)?.let { v -> limit = v } },
         label = { Text(L("Limit na jednu platbu (sat)", "Limit per payment (sat)")) },
         singleLine = true, modifier = Modifier.fillMaxWidth(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

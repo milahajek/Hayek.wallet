@@ -37,7 +37,7 @@ fun explorerOffMessage(): String = L(
 )
 
 fun openTx(ctx: Context, vm: WalletViewModel, link: String?) {
-    if (link == null) vm.message = explorerOffMessage()
+    if (link == null) vm.showExplorerOff()
     else openUrl(ctx, link)
 }
 

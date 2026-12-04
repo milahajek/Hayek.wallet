@@ -66,7 +66,7 @@ fun FeePicker(
         }
         if (choice == FeeChoice.CUSTOM) {
             OutlinedTextField(
-                value = rate, onValueChange = { onCustomRate(it.filter(Char::isDigit).take(3)) },
+                value = rate, onValueChange = { wholeNumberInput(it, 3)?.let(onCustomRate) },
                 label = { Text("sat/vB") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 supportingText = {
