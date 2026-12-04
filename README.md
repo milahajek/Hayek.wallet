@@ -32,7 +32,20 @@ Aplikace nemá žádnou analytiku, reklamy ani telemetrii a komunikuje jen se se
 - **Záznamy uložené postaru** (veřejné klíče, sledovací peněženky, přístupový klíč k Lightningu) jsou šifrované klíčem telefonu, ale nejsou svázané s konkrétní peněženkou. Zaměnit je může jen někdo s úplným přístupem k telefonu (root).
 - **Hlídání změny otisků** se na některých telefonech nemusí podařit zapnout. Aplikace to pak hlásí na hlavní obrazovce; kdo zná PIN telefonu, si v takovém případě může přidat vlastní otisk.
 - Vydání není zmenšené ani zamlžené (R8). Automatické testy na GitHubu zatím neběží – testy (aktuálně 247) pouští autor ručně před každým vydáním. Část z nich vznikla tak, že se bezpečnostní kontroly v kódu schválně vypínaly a hledalo se, které vypnutí testy nepoznají.
-- Experimentální software bez profesionálního auditu. Kód prošel v prosinci 2026 dvěma kontrolami pomocí AI (nejsou to nezávislé audity); jejich nálezy řeší verze 1.20.1 až 1.27.0.
+- Experimentální software bez profesionálního auditu. Jaké kontroly kód prošel, je v oddílu [Kontroly kódu](#kontroly-kódu).
+
+## Kontroly kódu
+
+Peněženka **neprošla profesionálním lidským auditem**. Všechny kontroly níže proběhly pomocí AI a žádná z nich není certifikát ani záruka bezpečnosti. Uvádím je, aby bylo vidět, co se zkoumalo a co se opravilo.
+
+| Kdy | Kontrola | Výsledek |
+|---|---|---|
+| listopad–prosinec 2026 | Hlášení od lidí z komunity (např. chyba v navyšování poplatku RBF) | opraveno ve verzích 1.20.1 a 1.20.2 |
+| prosinec 2026 | Nezávislá analýza kódu od člověka z komunity, podle něj provedená modelem **Claude Mythos 5.2** | žádný kritický nález; nálezy opraveny ve verzích 1.21.0–1.23.0 |
+| prosinec 2026 | Audit ve třech částech v **Claude Code** s doplňky **Trail of Bits** a metodikou **OWASP MASVS** (architektura a model hrozeb, pokusy obejít opravy, knihovny, tajemství v paměti, souběh, kvalita testů) | žádný kritický ani vysoký nález; nálezy opraveny ve verzích 1.26.1–1.27.2, z návrhů auditu vzniklo 49 testů |
+| průběžně | Kontroly a opravy při vývoji (Claude Fable 5.2, Claude Opus 5.5) | – |
+
+Co zůstává otevřené, je popsané výše v oddílu Známá omezení. Bezpečnostní chybu prosím hlaste soukromě (viz `SECURITY.md`).
 
 ## Testy proti zlému serveru
 
@@ -111,6 +124,8 @@ GNU General Public License v3.0 nebo novější – viz [`LICENSE`](LICENSE). Li
 > **Want to help test?** Use small amounts only, write the seed words on paper, and never delete the app when something looks wrong – write first. Ordinary bugs go to [Issues](https://github.com/milahajek/Hayek.wallet/issues); security issues please report privately via [Report a vulnerability](https://github.com/milahajek/Hayek.wallet/security/advisories/new) (see `SECURITY.md`).
 
 > ⚠️ **Experimental, unaudited software.** Use with small amounts only. Provided "as is", without any warranty (see `LICENSE`). The app is available in English and Czech.
+
+**Code reviews.** No professional human audit. The code went through AI-assisted reviews only: community reports (e.g. an RBF bug, fixed in 1.20.1), an independent analysis by a community member, according to him made with **Claude Mythos 5.2** (no critical findings; fixed in 1.21.0–1.23.0), and a three-part audit in **Claude Code** with **Trail of Bits** skills and **OWASP MASVS** (no critical or high findings; fixed in 1.26.1–1.27.2, 49 new tests). None of this is a certification.
 
 **Features**
 
