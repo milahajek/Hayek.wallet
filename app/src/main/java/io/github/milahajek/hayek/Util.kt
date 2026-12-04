@@ -60,11 +60,11 @@ fun isWebUrl(url: String): Boolean = runCatching { Uri.parse(url.trim()) }.getOr
  */
 object ClipGuard {
     const val ID_KEY = "io.github.milahajek.hayek.CLIP_ID"
+    const val LABEL = "Hayek Wallet"
     @Volatile private var id: String? = null
+    @Volatile private var text: String? = null
     @Volatile var pending = false
         private set
-
-    fun newId(): String = java.util.UUID.randomUUID().toString().also { id = it; pending = false; leftWhileAwake = false }
 
     /**
      * Uživatel od posledního kopírování odešel z aplikace při rozsvíceném displeji – mohl tedy zkopírovat něco
@@ -73,34 +73,54 @@ object ClipGuard {
      */
     @Volatile var leftWhileAwake = false
 
-    /** Smaže schránku, pokud v ní je náš zápis. Vrací true, když mazala. Na pozadí nastaví [pending]. */
-    fun clearIfOurs(ctx: Context): Boolean {
-        val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        return clearIfOurs(runCatching { cm.primaryClipDescription }.getOrNull(), !leftWhileAwake) {
-            runCatching { cm.clearPrimaryClip() }
-        }
+    fun newId(copied: String): String = java.util.UUID.randomUUID().toString()
+        .also { id = it; text = copied; pending = false; leftWhileAwake = false }
+
+    /**
+     * Je ve schránce náš zápis? null = nejde zjistit (aplikace je na pozadí). Někteří výrobci (Samsung) si
+     * schránku ukládají po svém a naši značku zahodí, proto se zkouší postupně: značka, štítek, a nakonec text.
+     */
+    private fun isOurs(cm: ClipboardManager): Boolean? {
+        val desc = runCatching { cm.primaryClipDescription }.getOrNull() ?: return null
+        if (desc.extras?.getString(ID_KEY) == id) return true
+        if (desc.label?.toString() == LABEL) return true
+        return runCatching { cm.primaryClip?.getItemAt(0)?.text?.toString() }.getOrNull()?.let { it == text } ?: false
     }
 
-    internal fun clearIfOurs(desc: android.content.ClipDescription?, blindOk: Boolean = false, clear: () -> Unit): Boolean {
-        val ours = id ?: return false
-        if (desc == null) {
+    /** Smaže schránku, pokud v ní je náš zápis. Vrací true, když mazala. Na pozadí nastaví [pending]. */
+    fun clearIfOurs(ctx: Context): Boolean {
+        if (id == null) return false
+        val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        return clearIfOurs(isOurs(cm), !leftWhileAwake) { wipe(cm) }
+    }
+
+    internal fun clearIfOurs(ours: Boolean?, blindOk: Boolean = false, clear: () -> Unit): Boolean {
+        if (id == null) return false
+        if (ours == null) {
             // Schránku nejde zkontrolovat. Když ji mezitím nikdo jiný změnit nemohl, je naše – smazat.
-            if (blindOk) { id = null; pending = false; clear(); return true }
+            if (blindOk) { forget(); clear(); return true }
             pending = true; return false                          // jinak počkat na návrat do aplikace
         }
-        id = null; pending = false
-        if (desc.extras?.getString(ID_KEY) != ours) return false // mezitím tam je něco cizího
+        forget()
+        if (!ours) return false                                   // mezitím tam je něco cizího
         clear()
         return true
     }
 
+    private fun forget() { id = null; text = null; pending = false }
+
+    /** Smazání dvěma způsoby: některé telefony na samotné clearPrimaryClip nereagují. */
+    private fun wipe(cm: ClipboardManager) {
+        runCatching { cm.setPrimaryClip(ClipData.newPlainText("", "")) }
+        runCatching { cm.clearPrimaryClip() }
+    }
+
     /** Volat, když se aplikace dostane do popředí: dokončí odložené mazání a zapomene zápis, který už přepsal někdo jiný. */
     fun onForeground(ctx: Context) {
-        val ours = id ?: return
+        if (id == null) return
         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        val desc = runCatching { cm.primaryClipDescription }.getOrNull() ?: return   // ještě nejde číst, zkusí se příště
-        if (desc.extras?.getString(ID_KEY) != ours) { id = null; pending = false }  // ve schránce je už něco cizího
-        else if (pending) { id = null; pending = false; runCatching { cm.clearPrimaryClip() } }
+        val ours = isOurs(cm) ?: return                           // ještě nejde číst, zkusí se příště
+        if (!ours) forget() else if (pending) { forget(); wipe(cm) }
         leftWhileAwake = false
     }
 }
@@ -111,8 +131,8 @@ object ClipGuard {
  */
 fun copy(ctx: Context, text: String, sensitive: Boolean = false) {
     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    val clip = ClipData.newPlainText("Hayek Wallet", text)
-    val myId = ClipGuard.newId()
+    val clip = ClipData.newPlainText(ClipGuard.LABEL, text)
+    val myId = ClipGuard.newId(text)
     clip.description.extras = android.os.PersistableBundle().apply {
         putString(ClipGuard.ID_KEY, myId)
         if (sensitive) putBoolean("android.content.extra.IS_SENSITIVE", true)

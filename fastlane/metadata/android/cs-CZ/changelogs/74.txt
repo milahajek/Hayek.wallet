@@ -1,0 +1,1 @@
+Oprava mazání schránky na telefonech Samsung: peněženka svůj zkopírovaný text pozná, i když si ho telefon uloží po svém, a při zamčení ho smaže. Historii schránky v klávesnici aplikace smazat neumí.

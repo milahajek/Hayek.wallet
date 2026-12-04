@@ -32,19 +32,19 @@ class ClipAndCoinControlTest {
         assertEquals("nákupní seznam", text())
     }
 
-    @Test fun sameTextCopiedElsewhereIsKept() {
-        // Značka, ne obsah: když stejný text zkopíruje jiná aplikace, není náš.
+    @Test fun ourTextWithoutOurMarksIsStillCleared() {
+        // Telefon (Samsung) si schránku uloží po svém a značku i štítek zahodí – pozná se podle textu.
         copy(ctx, "bc1qtest")
-        cm.setPrimaryClip(ClipData.newPlainText("jiná aplikace", "bc1qtest"))
-        assertFalse(ClipGuard.clearIfOurs(ctx))
-        assertEquals("bc1qtest", text())
+        cm.setPrimaryClip(ClipData.newPlainText("", "bc1qtest"))
+        assertTrue(ClipGuard.clearIfOurs(ctx))
+        assertNotEquals("bc1qtest", text())
     }
 
     @Test fun inBackgroundNothingIsClearedBlindlyButOnReturn() {
         copy(ctx, "bc1qtest")
         var cleared = false
         // Na pozadí Android popis schránky nevydá (null) – nesmí se mazat naslepo.
-        assertFalse(ClipGuard.clearIfOurs(null) { cleared = true })
+        assertFalse(ClipGuard.clearIfOurs(null as Boolean?) { cleared = true })
         assertFalse(cleared); assertTrue(ClipGuard.pending)
         assertEquals("bc1qtest", text())
         ClipGuard.onForeground(ctx)                 // návrat do aplikace
@@ -54,7 +54,7 @@ class ClipAndCoinControlTest {
 
     @Test fun inBackgroundThenForeignCopyIsKeptOnReturn() {
         copy(ctx, "bc1qtest")
-        ClipGuard.clearIfOurs(null) {}
+        ClipGuard.clearIfOurs(null as Boolean?) {}
         cm.setPrimaryClip(ClipData.newPlainText("správce hesel", "tajne-heslo"))
         ClipGuard.onForeground(ctx)
         assertEquals("tajne-heslo", text())
@@ -64,7 +64,7 @@ class ClipAndCoinControlTest {
         // Zhasnutí displeje přímo v peněžence: schránku nejde přečíst, ale nikdo jiný ji změnit nemohl.
         copy(ctx, "bc1qtest")
         var cleared = false
-        assertTrue(ClipGuard.clearIfOurs(null, blindOk = true) { cleared = true })
+        assertTrue(ClipGuard.clearIfOurs(null as Boolean?, blindOk = true) { cleared = true })
         assertTrue(cleared); assertFalse(ClipGuard.pending)
     }
 
@@ -75,7 +75,7 @@ class ClipAndCoinControlTest {
         cm.setPrimaryClip(ClipData.newPlainText("správce hesel", "tajne-heslo"))
         ClipGuard.onForeground(ctx)
         var cleared = false
-        assertFalse(ClipGuard.clearIfOurs(null, blindOk = true) { cleared = true })
+        assertFalse(ClipGuard.clearIfOurs(null as Boolean?, blindOk = true) { cleared = true })
         assertFalse(cleared)
         assertEquals("tajne-heslo", text())
     }
