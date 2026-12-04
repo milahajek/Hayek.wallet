@@ -215,4 +215,33 @@ class Audit17Test {
         vm.lockApp()
         assertNull(vm.labelsImportNeedsPassword)
     }
+
+    // ===== Kontrola 22 (ověření oprav 1.30.4) =====
+
+    // Nález 1: stará akce nezamkne aplikaci, kterou si uživatel mezitím řádně odemkl.
+    @Test fun staleActionDoesNotLockAFreshSession() {
+        val vm = WalletViewModel(ApplicationProvider.getApplicationContext())
+        val looper = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+        vm.runAction { kotlinx.coroutines.delay(300) }            // pomalá akce (např. synchronizace)
+        vm.lockApp()                                              // zhasnutí displeje
+        vm.unlocked()                                             // nové řádné odemčení
+        looper.idleFor(java.time.Duration.ofMillis(50))
+        vm.screen = Screen.Send                                   // uživatel už pracuje
+        looper.idleFor(java.time.Duration.ofMillis(500))          // stará akce doběhne
+        assertEquals("stará akce zamkla novou relaci", Screen.Send, vm.screen)
+    }
+
+    // Nález 2: výsledek akce, která doběhla za zámkem, se neztratí a ukáže se až po odemčení.
+    @Test fun resultOfActionFinishedBehindLockIsShownAfterUnlock() {
+        val vm = WalletViewModel(ApplicationProvider.getApplicationContext())
+        val looper = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+        vm.previewWallets(listOf(WalletInfo("w1", "", "seed", "hot")), mapOf("w1" to 1L), "w1")
+        vm.runAction { kotlinx.coroutines.delay(50); vm.message = "VÝSLEDEK PLATBY" }
+        vm.lockApp()
+        looper.idleFor(java.time.Duration.ofMillis(200))
+        assertNull("výsledek nesmí být vidět nad zámkem", vm.message)
+        assertEquals(Screen.Locked, vm.screen)
+        // Uložen stranou; odemčení (které v testu bez skutečného klíče neproběhne celé) ho ukáže jako první hlášku.
+        assertEquals("VÝSLEDEK PLATBY", vm.pendingNotice)
+    }
 }

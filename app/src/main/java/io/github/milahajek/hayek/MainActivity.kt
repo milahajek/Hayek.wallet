@@ -126,7 +126,10 @@ class MainActivity : FragmentActivity() {
         override fun onReceive(c: android.content.Context?, i: android.content.Intent?) {
             // Rozpracovaný podpis na Coldcardu (sledovací peněženka, v telefonu nejsou klíče)
             // zhasnutí displeje nepřeruší.
-            if ((vm.isOpen || vm.inSecretSetup) && !(vm.watchOnly && vm.prepared != null)) vm.lockApp()
+            // „hasWallet && busy“: displej zhasl přímo během odemykání – peněženka ještě není otevřená, ale za
+            // chvíli by byla (kontrola 22, nález 4). Zamčení zvýší počítadlo a rozběhnuté odemykání se zahodí.
+            if ((vm.isOpen || vm.inSecretSetup || (vm.hasWallet && vm.busy)) &&
+                !(vm.watchOnly && vm.prepared != null)) vm.lockApp()
         }
     }
 

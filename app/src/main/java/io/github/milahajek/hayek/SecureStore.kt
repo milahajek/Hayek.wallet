@@ -223,11 +223,15 @@ class SecureStore(context: Context) {
             (seed == null || loadSeed() == seed) && extras.all { (n, v) -> v == null || loadExtra(n) == v }
         }.getOrDefault(false)
         if (!readable) {
+            // Návrat jedním zápisem (staré šifry i původní jméno klíče, případně jeho odstranění). Android mění
+            // hodnoty v paměti hned, takže v běžícím procesu platí stará generace vždy – proto alias = starý.
+            // Nový klíč se smaže jen při potvrzeném zápisu; jinak může být na disku nová generace a po restartu
+            // bude potřeba on. Starý klíč se nemaže nikdy (kontrola 22, nález 3).
+            val back = prefs.edit()
+            before.forEach { (k, v) -> if (v == null) back.remove(k) else back.putString(k, v) }
+            val restored = back.commit()
             alias = old
-            val restored = commitOrRollback(prefs, before.filterValues { it != null }.mapValues { it.value!! }) &&
-                (before["key_alias"] != null || prefs.edit().remove("key_alias").commit())
-            // Nový klíč smazat jen když platí zase stará generace; jinak nechat oba klíče a novou generaci.
-            if (restored) runCatching { keyStore().deleteEntry(newAlias) } else alias = newAlias
+            if (restored) runCatching { keyStore().deleteEntry(newAlias) }
             return false
         }
         try { keyStore().deleteEntry(old) } catch (_: Exception) {}

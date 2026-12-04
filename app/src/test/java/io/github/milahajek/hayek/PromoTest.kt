@@ -22,7 +22,10 @@ class PromoTest {
         val vm = ViewModelProvider(ctl.get())[WalletViewModel::class.java]
         Lang.set(ctl.get(), System.getenv("PROMO_LANG") ?: "cs")
         if (vm.hideBalance) vm.toggleHideBalance()
-        setup(vm); androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); ctl.recreate(); val act = ctl.get(); after(vm)
+        setup(vm)
+        // PROMO_THEME=3 → všechny obrázky v černém režimu (0 systém, 1 světlý, 2 tmavý, 3 černý).
+        System.getenv("PROMO_THEME")?.toIntOrNull()?.let { vm.setThemeMode(it) }
+        androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); ctl.recreate(); val act = ctl.get(); after(vm)
         repeat(10) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(200)) }
         if (screen) captureScreenRoboImage("build/promo/$name.png") else act.window.decorView.captureRoboImage("build/promo/$name.png")
     }
@@ -142,5 +145,6 @@ class PromoTest {
         base(it); tags(it); it.setThemeMode(2); it.feeEstimates = FeeEstimates(12, 6, 2); it.screen = Screen.Home
     }
     @Test fun p18_server_setup() = shoot("p18_server_setup") { it.screen = Screen.ServerSetup }
+    @Test fun p25_settings() = shoot("p25_settings") { base(it); it.screen = Screen.Settings }
     @Test fun p4_send() = shoot("p4_send") { base(it); it.feeEstimates = FeeEstimates(14, 6, 2); it.chooseFee(FeeChoice.NORMAL); it.screen = Screen.Send }
 }

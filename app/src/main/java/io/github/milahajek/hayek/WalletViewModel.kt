@@ -733,7 +733,23 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
      * zamklo, po doběhnutí se zamkne znovu (kontrola 10 P3-06, kontrola 20 nález 1).
      */
     private var lockEpoch = 0
-    private fun relockIfStale(startedAt: Int) { if (startedAt != lockEpoch) lockApp() }
+    /** Hodnota [lockEpoch] ve chvíli, kdy začalo poslední řádné odemykání (po ověření otiskem / PINem). */
+    private var unlockEpoch = -1
+    /**
+     * Výsledek akce, která doběhla až po zamčení (odesláno, „platba mohla odejít“, chyba). Nesmí se ztratit –
+     * ukáže se po příštím odemčení, tedy až po ověření (kontrola 22, nález 2).
+     */
+    internal var pendingNotice: String? = null
+        private set
+
+    private fun relockIfStale(startedAt: Int) {
+        if (startedAt == lockEpoch) return
+        // Mezitím se uživatel řádně znovu odemkl: stará akce už nic nezamyká (kontrola 22, nález 1).
+        if (unlockEpoch == lockEpoch) return
+        val notice = message
+        lockApp()
+        if (notice != null && hasWallet) pendingNotice = notice
+    }
     /** Jen pro testy: spustí akci stejnou cestou jako tlačítka aplikace. */
     internal fun runAction(block: suspend () -> Unit) = run(block)
 
@@ -825,6 +841,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Volat až po úspěšném ověření otiskem/PINem. */
     fun unlocked() = run {
+        unlockEpoch = lockEpoch
         // Všechna tajemství se dešifrují hned v 60s okně po ověření; přepínání je pak okamžité.
         val secrets = withContext(Dispatchers.IO) {
             wallets.mapNotNull { w ->
@@ -921,6 +938,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         if (activeId !in cores) cores.keys.firstOrNull()?.let { activeId = it }
         activate(activeId)
         screen = Screen.Home
+        // Výsledek akce, která doběhla za zámkem (viz pendingNotice), má přednost před běžnými poznámkami.
+        pendingNotice?.let { message = it; pendingNotice = null }
         if (lnConfig != null) viewModelScope.launch { lnRefreshQuiet() }
         try { syncNow() } finally { syncOthersQuietly() }
     }
@@ -1179,17 +1198,28 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
      * o skupinách (KYC / bez KYC), o neověřených mincích i záloha štítků se z něj ale odvozují – před nimi se proto
      * vždy načte skutečný stav z databáze peněženky. Prázdný seznam nesmí znamenat „použij cokoli“ (kontrola 19, A2 a A6).
      */
-    private suspend fun refreshCoins(c: WalletCore) {
+    /** Vrací true, když z ručního výběru vypadla mince, která už není k dispozici (utracená nebo zmrazená). */
+    private suspend fun refreshCoins(c: WalletCore): Boolean {
         val cs = lock.withLock { withContext(Dispatchers.IO) { c.coins() } }
-        if (core === c) { coins = cs; selected = selected.filter { id -> cs.any { it.id == id && !it.frozen } }.toSet() }
+        if (core !== c) return false
+        val kept = selected.filter { id -> cs.any { it.id == id && !it.frozen } }.toSet()
+        val shrunk = kept.size < selected.size
+        coins = cs; selected = kept
+        return shrunk
     }
 
     fun prepare(to: String, amount: String, sendAll: Boolean) = run {
         // Volba „Vždy vybírat mince ručně“: bez výběru platba nevznikne (ani „poslat vše“).
         if (requireCoinControl && selected.isEmpty()) throw IllegalArgumentException(COIN_CONTROL_REQUIRED)
         val c = core ?: return@run
-        refreshCoins(c)
-        // Po načtení mohl výběr zmizet (mince mezitím utracená nebo zmrazená).
+        // Ručně vybraná mince, která mezitím zmizela, se nesmí potichu nahradit automatickým výběrem
+        // (kontrola 22, nález 5).
+        if (refreshCoins(c)) throw IllegalArgumentException(
+            L(
+                "Některá z vybraných mincí už není k dispozici (byla utracena nebo zmrazena). Zkontrolujte výběr v Mincích a připravte platbu znovu.",
+                "One of the selected coins is no longer available (it was spent or frozen). Check your selection in Coins and prepare the payment again."
+            )
+        )
         if (requireCoinControl && selected.isEmpty()) throw IllegalArgumentException(COIN_CONTROL_REQUIRED)
         val sats = if (sendAll) 0L else amount.trim().toLongOrNull()
             ?: throw IllegalArgumentException(
@@ -1606,13 +1636,17 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun lnRefreshQuiet() {
         val cfg = lnConfig ?: return
+        val epoch = lockEpoch
         try {
             val c = lnClient(cfg)
             val (i, b, h) = withContext(Dispatchers.IO) {
                 Triple(c.info(), c.balance(), runCatching { c.history() }.getOrDefault(emptyList()))
             }
+            if (epoch != lockEpoch) return   // mezitím zamčeno: do paměti už nic nedoplňovat
             lnInfo = i; lnBalance = b; lnHistory = h; lnError = null
-            lnChannels = withContext(Dispatchers.IO) { runCatching { c.channels() }.getOrNull() } ?: lnChannels
+            val ch = withContext(Dispatchers.IO) { runCatching { c.channels() }.getOrNull() }
+            if (epoch != lockEpoch) return
+            lnChannels = ch ?: lnChannels
         } catch (e: Exception) {
             lnError = lnFriendly(e)
         }
@@ -1679,8 +1713,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         lnClear()
         pinVersion++
         if (!erased) message = L(
-            "Lightning uzel je odpojen, ale jeho zašifrovaný přístupový klíč se z úložiště telefonu smazat nepodařilo (plné nebo poškozené úložiště). Zkuste odpojení zopakovat po uvolnění místa.",
-            "The Lightning node is disconnected, but its encrypted access key could not be erased from the phone's storage (storage full or damaged). Try disconnecting again after freeing up space."
+            "Lightning uzel je odpojen, ale jeho zašifrovaný přístupový klíč se z úložiště telefonu smazat nepodařilo (plné nebo poškozené úložiště). Uvolněte místo, aplikaci úplně zavřete a znovu otevřete a odpojení zopakujte.",
+            "The Lightning node is disconnected, but its encrypted access key could not be erased from the phone's storage (storage full or damaged). Free up space, close the app completely, reopen it and disconnect again."
         )
     }
 
