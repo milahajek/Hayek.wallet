@@ -203,7 +203,7 @@ fun diagnoseConnection(url: String, pins: PinStore): String {
                         "{\"id\":1,\"method\":\"server.version\",\"params\":[\"diag\",\"1.4\"]}\n".toByteArray()
                     )
                     s.outputStream.flush()
-                    val line = s.inputStream.bufferedReader().readLine() ?: L("(žádná odpověď)", "(no response)")
+                    val line = readLineBounded(s.inputStream, 4096) ?: L("(žádná odpověď)", "(no response)")
                     L(
                         "${sess.protocol} ${sess.cipherSuite}\n   odpověď: ${untrusted(line, 80)}",
                         "${sess.protocol} ${sess.cipherSuite}\n   response: ${untrusted(line, 80)}"

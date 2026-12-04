@@ -28,6 +28,14 @@ const val AUTHENTICATORS =
  */
 // commit() místo apply() je záměrné: zašifrované tajemství musí být na disku dřív, než se pokračuje.
 @android.annotation.SuppressLint("ApplySharedPref")
+/** Úložiště telefonu odmítlo zápis (plný nebo poškozený disk). Nic se nesmí tvářit jako uložené. */
+class StorageWriteException : java.io.IOException(
+    L(
+        "Uložení do telefonu selhalo (plné nebo poškozené úložiště). Peněženka NEBYLA uložena – nepřijímejte na ni platby. Uvolněte místo a zkuste to znovu.",
+        "Saving to the phone failed (storage full or damaged). The wallet was NOT saved – don't receive payments to it. Free up space and try again."
+    )
+)
+
 class SecureStore(context: Context) {
     private val prefs = context.getSharedPreferences("secure", Context.MODE_PRIVATE)
     /** Alias klíče: starší instalace „seed_key_v1“ (TEE), nové a přesunuté klíče ve StrongBoxu „seed_key_sb…“. */
@@ -190,7 +198,7 @@ class SecureStore(context: Context) {
         return true
     }
 
-    /** Musí se volat do 60 s po úspěšném ověření. */
+    /** Musí se volat do 60 s po úspěšném ověření. Selhání zápisu hlásí výjimkou [StorageWriteException]. */
     fun saveSeed(words: String) {
         val c = Cipher.getInstance("AES/GCM/NoPadding")
         c.init(Cipher.ENCRYPT_MODE, key())
@@ -199,7 +207,7 @@ class SecureStore(context: Context) {
             .putString("seed", Base64.encodeToString(ct, Base64.NO_WRAP))
             .putString("iv", Base64.encodeToString(c.iv, Base64.NO_WRAP))
             .putString("key_alias", alias)
-            .commit()
+            .commit().also { if (!it) throw StorageWriteException() }
     }
 
     /** Musí se volat do 60 s po úspěšném ověření. */
@@ -220,7 +228,7 @@ class SecureStore(context: Context) {
             .putString("x_$name", Base64.encodeToString(ct, Base64.NO_WRAP))
             .putString("x_${name}_iv", Base64.encodeToString(c.iv, Base64.NO_WRAP))
             .putString("key_alias", alias)
-            .commit()
+            .commit().also { if (!it) throw StorageWriteException() }
     }
 
     fun hasExtra(name: String) = prefs.contains("x_$name")

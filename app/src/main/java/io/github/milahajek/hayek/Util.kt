@@ -196,3 +196,29 @@ fun serverSays(text: String?): String =
         "Hlášení serveru (není od aplikace – nikdy podle něj nikam nezadávejte svá slova): ",
         "Message from the server (not from the app – never enter your words anywhere because of it): "
     ) + "„" + untrusted(text) + "“"
+
+/** Přečte nejvýš [max] bajtů; delší odpověď je chyba (server nesmí zahltit paměť telefonu). */
+fun readBounded(inp: java.io.InputStream, max: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buf = ByteArray(8192)
+    while (true) {
+        val n = inp.read(buf)
+        if (n < 0) break
+        if (out.size() + n > max) throw java.io.IOException(L("Odpověď serveru je příliš dlouhá.", "The server response is too long."))
+        out.write(buf, 0, n)
+    }
+    return out.toByteArray()
+}
+
+/** Jeden řádek o nejvýš [max] bajtech (bez konce řádku); null, když spojení skončilo bez dat. */
+fun readLineBounded(inp: java.io.InputStream, max: Int): String? {
+    val out = java.io.ByteArrayOutputStream()
+    while (true) {
+        val ch = inp.read()
+        if (ch < 0) { if (out.size() == 0) return null; break }
+        if (ch == '\n'.code) break
+        if (out.size() >= max) throw java.io.IOException(L("Odpověď serveru je příliš dlouhá.", "The server response is too long."))
+        out.write(ch)
+    }
+    return out.toString(Charsets.UTF_8.name()).trimEnd('\r')
+}

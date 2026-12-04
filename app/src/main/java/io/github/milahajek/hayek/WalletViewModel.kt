@@ -124,9 +124,10 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     fun walletName(id: String): String = wallets.find { it.id == id }?.let { walletName(it) } ?: ""
 
     private fun saveWallets(list: List<WalletInfo>) {
+        // commit: seznam musí být na disku dřív, než se smaže nebo přidá tajemství. Selhání zápisu je chyba,
+        // ne tichý úspěch – jinak by po restartu peněženka „zmizela“ (kontrola 17, nález 3).
+        if (!settings.saveWalletsJson(WalletRegistry.toJson(list))) throw StorageWriteException()
         wallets = list
-        // commit: seznam musí být na disku dřív, než se smaže nebo přidá tajemství
-        settings.saveWalletsJson(WalletRegistry.toJson(list))
     }
 
     /** Jen pro náhledy obrazovek v testech: kanály jsou zálohované. */
@@ -147,7 +148,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     fun renameWallet(id: String, name: String): String? {
         if (wallets.any { it.id != id && walletName(it).trim().equals(name.trim(), ignoreCase = true) })
             return L("Peněženku s tímto názvem už máte.", "You already have a wallet with this name.")
-        saveWallets(wallets.map { if (it.id == id) it.copy(name = name.trim().take(30)) else it })
+        runCatching { saveWallets(wallets.map { if (it.id == id) it.copy(name = name.trim().take(30)) else it }) }
+            .onFailure { return it.message }
         refreshNotifyList()
         return null
     }
@@ -466,11 +468,12 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         // … ani mince, jejichž potvrzení neprošlo (nebo ještě neprošlo) ověřením řetězu bloků.
         // Při „Vždy vybírat mince ručně“ se nepřibere žádná jiná mince (jen drobné z této platby).
         val strict = requireCoinControl
-        val avoid = coins.filter {
-            !it.frozen && it.txid != tx.txid &&
-                (strict || coinTagKey(it) != group || (it.confirmed && chainProof[it.txid] != true))
-        }.map { it.id }.toSet()
-        bumpPrepared = lock.withLock { withContext(Dispatchers.IO) { c.prepareBump(tx.txid, r, avoid, strict) } }
+        val others = coins.filter { !it.frozen && it.txid != tx.txid }
+        // Mince s odmítnutým nebo neověřeným blokem se nepřiberou nikdy – ani po varování o propojení skupin,
+        // které se týká jen soukromí (kontrola 17, nález 4).
+        val never = others.filter { it.confirmed && chainProof[it.txid] != true }.map { it.id }.toSet()
+        val avoid = never + others.filter { strict || coinTagKey(it) != group }.map { it.id }
+        bumpPrepared = lock.withLock { withContext(Dispatchers.IO) { c.prepareBump(tx.txid, r, avoid, strict, never) } }
     }
 
     /** Volat až po ověření otiskem. */
@@ -807,7 +810,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
                 store.saveExtra(store.pubName(w.slot), cores[w.id]!!.sealedSecret())
             }
         }
-        if (fixed != wallets || !settings.hasWallets()) saveWallets(fixed)
+        // Oprava seznamu při odemčení není nutná k otevření – když zápis selže, zkusí se příště.
+        if (fixed != wallets || !settings.hasWallets()) runCatching { saveWallets(fixed) }
         // Úklid po nedokončeném mazání (pád mezi uložením seznamu a smazáním tajemství):
         // záznamy, které už žádné peněžence nepatří.
         // Maže se jen to, co bylo výslovně určeno ke smazání a co už v seznamu peněženek není – nikdy „cokoli navíc“.
@@ -1026,6 +1030,10 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- Vlastní ověření bloků (proof-of-work) ----------
     /** txid → true (blok s platbou patří do skutečného řetězu bloků) / false (neodpovídá). Chybí = zatím neověřeno. */
     var chainProof by mutableStateOf<Map<String, Boolean>>(emptyMap())
+
+    /** Jak se má platba popsat v seznamu – ze stejného výsledku kontroly jako detail a varování na úvodní obrazovce. */
+    fun confirmState(tx: TxItem): ConfirmState =
+        confirmStateOf(tx.confirmed, tx.deltaSat > 0, chainProof[tx.txid], proofDone)
     /** Ověřování pro zobrazenou peněženku doběhlo (ať už úspěšně, nebo ne). Dokud ne, ukazuje se „ověřuji“. */
     var proofDone by mutableStateOf(false)
     private var proofJob: kotlinx.coroutines.Job? = null
@@ -1293,8 +1301,19 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     var fingerprintCheck by mutableStateOf<(() -> Unit)?>(null)
 
     /** Obrazovky, na kterých jsou vidět hody nebo slova nové peněženky. */
-    val inSecretSetup: Boolean get() =
-        screen == Screen.Dice || screen == Screen.Restore || screen is Screen.ShowSeed || screen is Screen.Verify
+    val inSecretSetup: Boolean get() = isSecretStep(screen)
+
+    /**
+     * Průvodce „O aplikaci“ si pamatuje obrazovku, na kterou se má vrátit. Kdyby to byl krok se slovy, nesl by
+     * je s sebou a pojistky (nečinnost, pozadí, zhasnutí) by ho minuly – proto se počítá jako citlivý i on
+     * (kontrola 17, nález 1). Z citlivého kroku se průvodce navíc vůbec neotevírá, viz [openIntro].
+     */
+    private fun isSecretStep(s: Screen): Boolean =
+        s == Screen.Dice || s == Screen.Restore || s is Screen.ShowSeed || s is Screen.Verify ||
+            (s is Screen.Intro && isSecretStep(s.back))
+
+    /** Otevře průvodce s návratem na současnou obrazovku. Z kroků se slovy nebo hody se neotevře. */
+    fun openIntro() { if (screen !is Screen.Intro && !inSecretSetup) screen = Screen.Intro(screen) }
 
     fun lockApp() {
         if (clearClipboard) ClipGuard.clearIfOurs(getApplication())
@@ -1340,7 +1359,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         // Nejdřív seznam (commit), pak tajemství: při pádu uprostřed zůstane nanejvýš nepoužitý šifrovaný záznam
         // (uklidí se při příštím odemčení), nikdy záměna.
         store.planRemoval(w.slot)
-        saveWallets(newList)
+        // Když se seznam nepodaří uložit, nic se nemaže (jinak by tajemství zmizelo a peněženka v seznamu zůstala).
+        runCatching { saveWallets(newList) }.onFailure { message = it.message; return }
         try {
             if (w.slot == WalletRegistry.SLOT_SEED) store.removeSeed() else store.removeExtra(w.slot)
         } catch (_: Exception) {}

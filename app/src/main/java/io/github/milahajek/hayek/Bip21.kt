@@ -25,7 +25,8 @@ fun parsePaymentQr(raw: String): PaymentRequest? {
     // Bech32 adresy jsou v QR často velkými písmeny, peněženky je chtějí malými.
     val addr = if (address.startsWith("BC1", ignoreCase = true) || address.startsWith("TB1", ignoreCase = true))
         address.lowercase() else address
-    if (!hasScheme || !body.contains("?")) return PaymentRequest(addr)
+    // Parametry se čtou i bez předpony „bitcoin:“ – jinak by se částka nebo povinný údaj potichu zahodily.
+    if (!body.contains("?")) return PaymentRequest(addr)
 
     var amountSat: Long? = null
     var amountSeen = false
@@ -88,4 +89,15 @@ fun buildPaymentUri(address: String, amountSat: Long? = null, label: String? = n
             ?.let { add("label=" + java.net.URLEncoder.encode(it, "UTF-8").replace("+", "%20")) }
     }
     return "bitcoin:$address" + if (params.isEmpty()) "" else "?" + params.joinToString("&")
+}
+
+/**
+ * Vložení ze schránky, které [parsePaymentQr] nepřijal: vrátí text jako samotnou adresu jen tehdy, když to není
+ * platební žádost (nemá schéma „bitcoin:“ ani část za otazníkem). Odmítnutá žádost vrací null – nesmí se z ní
+ * potichu vzít jen adresa a zahodit částka nebo povinný údaj.
+ */
+fun bareAddressFromPaste(raw: String): String? {
+    val text = raw.filterNot { it.isWhitespace() }
+    if (text.isEmpty() || text.contains('?') || text.startsWith("bitcoin:", ignoreCase = true)) return null
+    return text
 }

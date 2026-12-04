@@ -209,8 +209,9 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
                 conn.outputStream.use { it.write(body.toString().toByteArray()) }
             }
             val code = conn.responseCode
-            val text = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()
-                ?.use { it.readText() }.orEmpty()
+            // Horní mez velikosti: i potvrzený uzel může poslat chybně obří odpověď (záloha kanálů se vejde s rezervou).
+            val text = (if (code in 200..299) conn.inputStream else conn.errorStream)
+                ?.use { String(readBounded(it, MAX_RESPONSE), Charsets.UTF_8) }.orEmpty()
             if (code !in 200..299) { val (msg, kind) = errorMessage(text, code); throw LndException(msg, code, kind) }
             return text
         } catch (e: javax.net.ssl.SSLException) {
@@ -407,6 +408,8 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
     }
 
     companion object {
+        /** Největší odpověď LND, kterou klient přijme (8 MB). */
+        const val MAX_RESPONSE = 8 * 1024 * 1024
         /** Jen zjistí otisk certifikátu uzlu (TLS handshake) – nic se neposílá, žádný klíč. */
         fun probeFingerprint(hostPort: String): String {
             var seen: String? = null

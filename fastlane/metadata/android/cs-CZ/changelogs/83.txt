@@ -1,0 +1,1 @@
+Opravy z nezávislé bezpečnostní kontroly: slova nové peněženky už nejdou obejít přes nápovědu, historie nepíše „Potvrzeno“ u platby s neověřeným blokem, neúspěšné uložení peněženky se ohlásí chybou, urychlení nepřibere mince s neověřeným blokem, přísnější vkládání platebních žádostí ze schránky.

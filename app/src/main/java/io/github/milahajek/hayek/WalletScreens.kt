@@ -264,14 +264,24 @@ fun TxRow(tx: TxItem, vm: WalletViewModel, onClick: () -> Unit) {
         supportingContent = {
             Column {
                 if (note.isNotBlank()) Text(note, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                // Řádek nesmí tvrdit „Potvrzeno“, když blok neprošel vlastní kontrolou peněženky (kontrola 17, nález 2).
+                val cs = vm.confirmState(tx)
+                val when_ = date?.let { " · $it" } ?: ""
                 Text(
-                    if (tx.confirmed) L(
-                        "Potvrzeno${date?.let { " · $it" } ?: ""}",
-                        "Confirmed${date?.let { " · $it" } ?: ""}"
-                    )
-                    else L("Čeká na potvrzení", "Waiting for confirmation") +
-                        pendingSuffix(tx.canBump, vm.isBumped(tx.txid)),
-                    fontSize = 13.sp
+                    when (cs) {
+                        ConfirmState.CONFIRMED -> L("Potvrzeno$when_", "Confirmed$when_")
+                        ConfirmState.REJECTED -> L("⚠ Blok neodpovídá řetězu – nevěřte", "⚠ Block doesn't match the chain – don't trust")
+                        ConfirmState.SERVER_ONLY -> L("⚠ Potvrzení neověřeno – tvrdí ho jen server", "⚠ Confirmation unverified – only the server claims it")
+                        ConfirmState.PENDING -> L("Čeká na potvrzení", "Waiting for confirmation") +
+                            pendingSuffix(tx.canBump, vm.isBumped(tx.txid))
+                    },
+                    fontSize = 13.sp,
+                    color = when (cs) {
+                        ConfirmState.REJECTED -> MaterialTheme.colorScheme.error
+                        ConfirmState.SERVER_ONLY -> HayekOrange
+                        else -> Color.Unspecified
+                    },
+                    fontWeight = if (cs == ConfirmState.REJECTED) FontWeight.SemiBold else null
                 )
                 if (vm.txHasDust(tx.txid)) Box(Modifier.padding(top = 4.dp)) {
                     DustPill(vm.coins.any { it.txid == tx.txid && it.frozen })
@@ -506,8 +516,18 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
                     IconButton(onClick = {
                         paste(ctx)?.let { raw ->
                             val req = parsePaymentQr(raw)
-                            to = req?.address
-                                ?: raw.filterNot { it.isWhitespace() }.removePrefix("bitcoin:").substringBefore("?")
+                            vm.prepared = null
+                            // Odmítnutá platební žádost (dvě částky, neznámý povinný údaj…) se nesmí „zachránit“
+                            // tím, že se z ní vezme jen adresa – stejně jako u QR kódu (kontrola 17, nález 5).
+                            val bare = if (req == null) bareAddressFromPaste(raw) else null
+                            if (req == null && bare == null) {
+                                vm.message = L(
+                                    "Ve schránce je platební žádost, kterou peněženka neumí bezpečně přečíst (nejasná částka nebo neznámý povinný údaj). Nic se nevložilo. Požádejte příjemce o novou žádost nebo o samotnou adresu.",
+                                    "The clipboard holds a payment request the wallet can't read safely (unclear amount or an unknown required field). Nothing was pasted. Ask the recipient for a new request or just the address."
+                                )
+                                return@let
+                            }
+                            to = req?.address ?: bare!!
                             req?.amountSat?.let {
                                 amount = it.toString()
                                 all = false
@@ -516,7 +536,6 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
                                 "Vloženo ze schránky – porovnejte začátek i konec adresy s tím, co vám příjemce poslal.",
                                 "Pasted from the clipboard – compare the start and end of the address with what the recipient sent you."
                             )
-                            vm.prepared = null
                         }
                     }) { Icon(Icons.Default.ContentPaste, L("Vložit", "Paste")) }
                 }

@@ -71,7 +71,8 @@ class Settings(val prefs: SharedPreferences) {
     fun walletsJson(): String? = prefs.getString(WALLETS, null)
     fun hasWallets(): Boolean = prefs.contains(WALLETS)
     /** commit: seznam musí být na disku dřív, než se smaže nebo přidá tajemství. */
-    fun saveWalletsJson(json: String) { prefs.edit().putString(WALLETS, json).commit() }
+    /** Vrací false, když úložiště zápis odmítlo. */
+    fun saveWalletsJson(json: String): Boolean = prefs.edit().putString(WALLETS, json).commit()
     fun activeWallet(): String? = prefs.getString(ACTIVE_WALLET, null)
     fun setActiveWallet(id: String) { prefs.edit().putString(ACTIVE_WALLET, id).apply() }
     fun walletSeq(): Int = prefs.getInt(WALLET_SEQ, 1)

@@ -342,8 +342,10 @@ fun App(vm: WalletViewModel, act: FragmentActivity) {
                     Column(
                         Modifier.clip(RoundedCornerShape(12.dp))
                             .clickable(
-                                enabled = screen !is Screen.Intro, onClickLabel = L("O aplikaci", "About the app")
-                            ) { vm.screen = Screen.Intro(screen) }
+                                // Z kroků se slovy nebo hody se průvodce neotevírá (nesl by je s sebou).
+                                enabled = screen !is Screen.Intro && !vm.inSecretSetup,
+                                onClickLabel = L("O aplikaci", "About the app")
+                            ) { vm.openIntro() }
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {

@@ -1,0 +1,1 @@
+Fixes from an independent security review: new-wallet words can no longer be reached via the help screen, history no longer says “Confirmed” for a payment in an unverified block, a failed wallet save is reported as an error, fee bumps never add coins from unverified blocks, stricter pasting of payment requests.

@@ -127,9 +127,28 @@ val COIN_CONTROL_REQUIRED get() = L(
     "Máte zapnuté „Vždy vybírat mince ručně“. Nejdřív v Mincích vyberte, ze kterých mincí chcete platit.",
     "“Always choose coins manually” is on. First choose in Coins which coins to pay from.")
 
+/** Co o potvrzení platby víme: jen tvrzení serveru, vlastní ověření bloku, nebo odmítnutý blok. */
+enum class ConfirmState { PENDING, CONFIRMED, SERVER_ONLY, REJECTED }
+
+/**
+ * [proof]: true = blok ověřila peněženka, false = blok neodpovídá řetězu, null = výsledek není.
+ * Odmítnutý blok se hlásí u každé platby; „tvrdí to jen server“ až po doběhnutí kontroly a jen u příchozích
+ * (u těch hrozí, že někdo vydá zboží za platbu, která neexistuje).
+ */
+fun confirmStateOf(confirmed: Boolean, incoming: Boolean, proof: Boolean?, proofDone: Boolean): ConfirmState = when {
+    !confirmed -> ConfirmState.PENDING
+    proof == false -> ConfirmState.REJECTED
+    proof == null && proofDone && incoming -> ConfirmState.SERVER_ONLY
+    else -> ConfirmState.CONFIRMED
+}
+
 val BUMP_NEEDS_COINS get() = L(
     "Na vyšší poplatek nestačí drobné z této platby a máte zapnuté „Vždy vybírat mince ručně“, takže peněženka žádnou další minci nepřibere. Zvolte nižší poplatek, nebo volbu v Nastavení vypněte.",
     "The change from this payment isn't enough for the higher fee, and “Always choose coins manually” is on, so the wallet won't add any other coin. Choose a lower fee, or turn the option off in Settings.")
+
+val BUMP_UNVERIFIED_ONLY get() = L(
+    "Na vyšší poplatek nestačí drobné z této platby a zbylé mince mají neověřené potvrzení, takže je peněženka nepřibere. Zvolte nižší poplatek, nebo počkejte a obnovte (stáhnout dolů).",
+    "The change from this payment isn't enough for the higher fee, and the remaining coins have an unverified confirmation, so the wallet won't add them. Choose a lower fee, or wait and refresh (pull down).")
 
 val UNVERIFIED_WAIT get() = L(
     "U části mincí ještě není ověřené potvrzení proti řetězu bitcoinových bloků (ověření běží, nebo se nepodařilo). Takové mince peněženka sama neutratí. Chvíli počkejte a obnovte (stáhnout dolů), nebo je vyberte ručně v Mincích.",
@@ -880,20 +899,32 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         all.filter { it.chainPosition is ChainPosition.Unconfirmed }
             .flatMapTo(HashSet()) { ctx -> ctx.transaction.input().map { it.previousOutput.txid.toString() } }
 
-    fun prepareBump(txid: String, feeRateSatVb: Long, avoid: Set<String> = emptySet(), strict: Boolean = false): PreparedBump {
-        if (avoid.isEmpty()) return buildBump(txid, feeRateSatVb)
+    /**
+     * [avoid]: mince, které se mají vynechat, pokud to jde (jiná skupina KYC) – když bez nich nestačí prostředky,
+     * přiberou se a vrátí se v [PreparedBump.mixedInputIds] k výslovnému potvrzení.
+     * [never]: mince, které se nepřiberou nikdy (blok neprošel ověřením). [strict]: nepřibírat vůbec nic z [avoid].
+     */
+    fun prepareBump(
+        txid: String, feeRateSatVb: Long, avoid: Set<String> = emptySet(), strict: Boolean = false,
+        never: Set<String> = emptySet(),
+    ): PreparedBump {
+        if (avoid.isEmpty() && never.isEmpty()) return buildBump(txid, feeRateSatVb)
         // BDK při urychlení neumí mince zakázat jinak než zmrazením:
         // dočasně je zmrazíme (bez uložení) a hned zase uvolníme.
-        val temp = avoid.map { OutPoint(Txid.fromString(it.substringBefore(':')), it.substringAfter(':').toUInt()) }
-            .filter { !wallet.isOutpointLocked(it) }
-        val clean = try {
-            temp.forEach { wallet.lockOutpoint(it) }
-            buildBump(txid, feeRateSatVb)
-        } catch (e: NotEnough) { null } finally { temp.forEach { runCatching { wallet.unlockOutpoint(it) } } }
+        fun <T> withLocked(ids: Set<String>, block: () -> T): T {
+            val temp = ids.map { OutPoint(Txid.fromString(it.substringBefore(':')), it.substringAfter(':').toUInt()) }
+                .filter { !wallet.isOutpointLocked(it) }
+            return try {
+                temp.forEach { wallet.lockOutpoint(it) }
+                block()
+            } finally { temp.forEach { runCatching { wallet.unlockOutpoint(it) } } }
+        }
+        val clean = try { withLocked(avoid + never) { buildBump(txid, feeRateSatVb) } } catch (e: NotEnough) { null }
         if (clean != null) return clean
         // Přísný režim (ruční výběr mincí): žádné přibírání zakázaných mincí, ani s varováním.
         if (strict) throw IllegalArgumentException(BUMP_NEEDS_COINS)
-        val b = buildBump(txid, feeRateSatVb)
+        val b = try { withLocked(never) { buildBump(txid, feeRateSatVb) } }
+        catch (e: NotEnough) { if (never.isEmpty()) throw e else throw IllegalArgumentException(BUMP_UNVERIFIED_ONLY) }
         val used = b.psbt.extractTxUncheckedFeeRate().input()
             .map { "${it.previousOutput.txid}:${it.previousOutput.vout}" }
         return b.copy(mixedInputIds = used.filter { it in avoid })

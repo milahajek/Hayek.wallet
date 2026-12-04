@@ -96,6 +96,21 @@ class BumpChildTest {
         assertThrows(Exception::class.java) { w.prepareBump(txid(t2), 0) }
     }
 
+    @Test fun bumpNeverAddsCoinsFromUnverifiedBlocks() {
+        // Kontrola 17, nález 4: mince s neověřeným blokem se nepřibere ani ve druhém pokusu (s varováním).
+        val (w, _, t2) = chainOfTwoPayments(14)
+        val never = w.coins().filter { it.txid != txid(t2) }.map { it.id }.toSet()
+        for (rate in listOf(3L, 50L, 400L)) {
+            val r = runCatching { w.prepareBump(txid(t2), rate, avoid = never, strict = false, never = never) }
+            r.onSuccess { b ->
+                val used = b.psbt.extractTxUncheckedFeeRate().input().map { "${it.previousOutput.txid}:${it.previousOutput.vout}" }
+                assertTrue("přibrána mince z neověřeného bloku", used.none { it in never })
+                assertTrue(b.mixedInputIds.none { it in never })
+            }
+            r.onFailure { e -> if (e !is IllegalArgumentException) throw e }
+        }
+    }
+
     @Test fun strictBumpNeverAddsForbiddenCoins() {
         // „Vždy vybírat mince ručně“: když drobné z platby nestačí, chyba – nikdy tiché přibrání jiné mince.
         val (w, _, t2) = chainOfTwoPayments(14)
