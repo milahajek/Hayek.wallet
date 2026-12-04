@@ -41,4 +41,14 @@ class Appearance(
     /** Uživatel povolil snímky obrazovky (mimo obrazovky se slovy a klíči – tam jsou zakázané vždy). */
     var allowScreenshots by mutableStateOf(settings.allowScreenshots())
     fun setScreenshots(on: Boolean) { allowScreenshots = on; settings.setAllowScreenshots(on) }
+
+    // ---------- Schránka ----------
+    /** Při zamčení smazat schránku, pokud v ní zůstalo něco zkopírovaného z aplikace. */
+    var clearClipboard by mutableStateOf(settings.clearClipboard())
+    fun changeClearClipboard(on: Boolean) { clearClipboard = on; settings.setClearClipboard(on) }
+
+    // ---------- Ruční výběr mincí ----------
+    /** Platba odejde jen z mincí, které uživatel vybral sám (Mince › výběr). */
+    var requireCoinControl by mutableStateOf(settings.requireCoinControl())
+    fun changeRequireCoinControl(on: Boolean) { requireCoinControl = on; settings.setRequireCoinControl(on) }
 }

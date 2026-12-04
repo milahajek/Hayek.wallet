@@ -444,6 +444,39 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
                 },
                 dismissButton = { TextButton(onClick = { askShots = false }) { Text(L("Zrušit", "Cancel")) } },
             )
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(L("Při zamčení smazat schránku", "Clear clipboard on lock"), fontWeight = FontWeight.SemiBold)
+                    Text(
+                        L(
+                            "Když v aplikaci něco zkopírujete (adresu, TXID, fakturu), po zamčení to ze schránky zmizí.",
+                            "Anything you copy in the app (address, TXID, invoice) is removed from the clipboard when it locks."
+                        ),
+                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(checked = vm.clearClipboard, onCheckedChange = { vm.setClearClipboard(it) })
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(L("Vždy vybírat mince ručně", "Always choose coins manually"), fontWeight = FontWeight.SemiBold)
+                    Text(
+                        L(
+                            "Platba odejde jen z mincí, které sami vyberete v Mincích. Chrání před nechtěným spojením mincí KYC a Bez KYC.",
+                            "A payment only uses coins you pick yourself in Coins. Protects against accidentally mixing KYC and No-KYC coins."
+                        ),
+                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = vm.requireCoinControl,
+                    // Vypnutí ochrany soukromí chce otisk, zapnutí ne.
+                    onCheckedChange = { on ->
+                        if (on) vm.setRequireCoinControl(true)
+                        else act.auth(vm, L("Vypnout ruční výběr mincí", "Turn off manual coin choice"), strong = true) { vm.setRequireCoinControl(false) }
+                    }
+                )
+            }
             Spacer(Modifier.height(20.dp))
             GlassButton(
                 onClick = { confirmDelete = true }, Modifier.fillMaxWidth(),

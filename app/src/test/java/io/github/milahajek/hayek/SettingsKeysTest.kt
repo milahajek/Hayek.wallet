@@ -56,6 +56,9 @@ class SettingsKeysTest {
             Settings.DUST_IDS to "dust_ids",
             // Nový klíč ve verzi 1.29.0 (nepotvrzené urychlené transakce, jen v telefonu):
             Settings.BUMPED_TXIDS to "bumped_txids",
+            // Nové klíče ve verzi 1.29.3:
+            Settings.CLEAR_CLIPBOARD to "clear_clipboard",
+            Settings.REQUIRE_COIN_CONTROL to "require_coin_control",
         )
         expected.forEach { (constant, literal) -> assertEquals(literal, constant) }
     }
@@ -67,6 +70,7 @@ class SettingsKeysTest {
         assertEquals("", s.server()); assertNull(s.lastOwnServer()); assertNull(s.pin("h:1"))
         assertFalse(s.hideBalance()); assertEquals(0, s.theme()); assertEquals("", s.explorer())
         assertFalse(s.allowScreenshots())
+        assertTrue("mazání schránky je výchozí zapnuté", s.clearClipboard()); assertFalse(s.requireCoinControl())
         assertNull(s.contactsJson()); assertNull(s.request("bc1q"))
         assertEquals(1_000L, s.dustThreshold()); assertEquals(100_000L, s.lnLimit())
         assertNull(s.lnBackupSet()); assertEquals(0L, s.lnBackupAt())

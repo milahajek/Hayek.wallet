@@ -37,6 +37,10 @@ class Settings(val prefs: SharedPreferences) {
         const val THEME = "theme"
         const val EXPLORER = "explorer"
         const val ALLOW_SCREENSHOTS = "allow_screenshots"
+        /** Nové v 1.29.3: smazat schránku při zamčení (výchozí zapnuto). */
+        const val CLEAR_CLIPBOARD = "clear_clipboard"
+        /** Nové v 1.29.3: platit jen z ručně vybraných mincí (výchozí vypnuto). */
+        const val REQUIRE_COIN_CONTROL = "require_coin_control"
         /** Jazyk – zapisuje ho Lang.kt (beze změny). */
         const val LANG = "lang"
 
@@ -109,6 +113,10 @@ class Settings(val prefs: SharedPreferences) {
     fun setExplorer(url: String) { prefs.edit().putString(EXPLORER, url).apply() }
     fun allowScreenshots(): Boolean = prefs.getBoolean(ALLOW_SCREENSHOTS, false)
     fun setAllowScreenshots(on: Boolean) { prefs.edit().putBoolean(ALLOW_SCREENSHOTS, on).apply() }
+    fun clearClipboard(): Boolean = prefs.getBoolean(CLEAR_CLIPBOARD, true)
+    fun setClearClipboard(on: Boolean) { prefs.edit().putBoolean(CLEAR_CLIPBOARD, on).apply() }
+    fun requireCoinControl(): Boolean = prefs.getBoolean(REQUIRE_COIN_CONTROL, false)
+    fun setRequireCoinControl(on: Boolean) { prefs.edit().putBoolean(REQUIRE_COIN_CONTROL, on).apply() }
 
     // ---------- Adresář a žádosti o platbu ----------
     fun contactsJson(): String? = prefs.getString(CONTACTS, null)

@@ -123,6 +123,10 @@ data class PreparedBump(
     val highFee: Boolean get() = newFeeSat - oldFeeSat > 100_000 || newFeeSat * 10 > recipientSat || feeRate > 100
 }
 
+val COIN_CONTROL_REQUIRED get() = L(
+    "Máte zapnuté „Vždy vybírat mince ručně“. Nejdřív v Mincích vyberte, ze kterých mincí chcete platit.",
+    "“Always choose coins manually” is on. First choose in Coins which coins to pay from.")
+
 val UNVERIFIED_WAIT get() = L(
     "U části mincí ještě není ověřené potvrzení proti řetězu bitcoinových bloků (ověření běží, nebo se nepodařilo). Takové mince peněženka sama neutratí. Chvíli počkejte a obnovte (stáhnout dolů), nebo je vyberte ručně v Mincích.",
     "For some coins the confirmation hasn't been verified against the Bitcoin block chain yet (verification is running, or failed). The wallet won't spend such coins on its own. Wait a moment and refresh (pull down), or select them manually in Coins.")

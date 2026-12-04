@@ -606,7 +606,9 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
                 enabled = ready && !vm.busy,
                 modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(L("Zkontrolovat platbu", "Review payment")) }
             Text(
-                if (!ready) L("Nejdřív zadejte adresu a částku.", "Enter the address and amount first.")
+                if (vm.requireCoinControl && vm.selected.isEmpty())
+                    L("Máte zapnutý ruční výběr mincí – nejdřív v Mincích vyberte, ze kterých platit.", "Manual coin choice is on – first pick in Coins which coins to pay from.")
+                else if (!ready) L("Nejdřív zadejte adresu a částku.", "Enter the address and amount first.")
                 else L(
                     "Zatím se nic neodešle – v dalším kroku platbu zkontrolujete a podepíšete.",
                     "Nothing is sent yet – in the next step you check and sign the payment."

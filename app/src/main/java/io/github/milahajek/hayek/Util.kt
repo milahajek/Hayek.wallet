@@ -52,8 +52,35 @@ fun isWebUrl(url: String): Boolean = runCatching { Uri.parse(url.trim()) }.getOr
 /**
  * @param sensitive true = schránka obsah neukáže v náhledu klávesnice/systému a po 60 s ho smaže.
  */
+/**
+ * Co aplikace naposledy zkopírovala do schránky (jen v paměti). Při zamčení se podle toho schránka smaže,
+ * aby v ní adresa, TXID nebo faktura nezůstaly pro jiné aplikace.
+ */
+object ClipGuard {
+    @Volatile private var last: String? = null
+    fun mark(text: String) { last = text }
+    /** Smaže schránku, pokud v ní je to, co zkopírovala aplikace. Vrací true, když mazala. */
+    fun clearIfOurs(ctx: Context): Boolean {
+        val ours = last ?: return false
+        last = null
+        val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        return runCatching {
+            // Na pozadí Android schránku číst nedovolí (vrátí null). Pak mažeme podle štítku „Hayek Wallet“,
+            // a když ani ten není vidět, raději smažeme: aplikace v tomhle sezení něco kopírovala.
+            val clip = cm.primaryClip
+            val same = when {
+                clip != null -> clip.getItemAt(0)?.text?.toString() == ours
+                else -> cm.primaryClipDescription?.label?.toString()?.let { it == "Hayek Wallet" } ?: true
+            }
+            if (same) cm.clearPrimaryClip()
+            same
+        }.getOrDefault(false)
+    }
+}
+
 fun copy(ctx: Context, text: String, sensitive: Boolean = false) {
     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    ClipGuard.mark(text)
     val clip = ClipData.newPlainText("Hayek Wallet", text)
     if (sensitive) clip.description.extras = android.os.PersistableBundle().apply {
         putBoolean("android.content.extra.IS_SENSITIVE", true)

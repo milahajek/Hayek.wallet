@@ -1,0 +1,3 @@
+Dvě nové volby v Nastavení (část Bezpečnost):
+• Při zamčení smazat schránku – co v aplikaci zkopírujete (adresu, TXID, fakturu), po zamčení ze schránky zmizí. Výchozí zapnuto.
+• Vždy vybírat mince ručně – platba odejde jen z mincí, které sami vyberete. Chrání před nechtěným spojením mincí KYC a Bez KYC. Vypnutí chce otisk.

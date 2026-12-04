@@ -1,0 +1,3 @@
+Two new options in Settings (Security):
+• Clear clipboard on lock – anything you copy in the app (address, TXID, invoice) is removed from the clipboard when it locks. On by default.
+• Always choose coins manually – a payment only uses coins you pick yourself. Protects against mixing KYC and No-KYC coins. Turning it off needs a fingerprint.

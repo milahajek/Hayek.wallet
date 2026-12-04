@@ -672,6 +672,10 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         get() = appearance.allowScreenshots
         private set(v) { appearance.allowScreenshots = v }
     fun setScreenshots(on: Boolean): Unit = appearance.setScreenshots(on)
+    val clearClipboard: Boolean get() = appearance.clearClipboard
+    fun setClearClipboard(on: Boolean): Unit = appearance.changeClearClipboard(on)
+    val requireCoinControl: Boolean get() = appearance.requireCoinControl
+    fun setRequireCoinControl(on: Boolean): Unit = appearance.changeRequireCoinControl(on)
     /** Má být okno právě chráněné proti snímkům a nahrávání? */
     val screenProtected: Boolean get() = !allowScreenshots || isSecretScreen(screen) || fingerprintCheck != null
 
@@ -1105,6 +1109,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             )
         val rate = feeRate.trim().toLongOrNull()
             ?: throw IllegalArgumentException(L("Zadejte poplatek v sat/vB.", "Enter the fee in sat/vB."))
+        // Volba „Vždy vybírat mince ručně“: bez výběru platba nevznikne (ani „poslat vše“).
+        if (requireCoinControl && selected.isEmpty()) throw IllegalArgumentException(COIN_CONTROL_REQUIRED)
         val groups = spendableGroups()
         val avoid = if (selected.isEmpty() && groups.size > 1) {
             val from = payFrom?.takeIf { it in groups }
@@ -1285,6 +1291,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         screen == Screen.Dice || screen == Screen.Restore || screen is Screen.ShowSeed || screen is Screen.Verify
 
     fun lockApp() {
+        if (clearClipboard) ClipGuard.clearIfOurs(getApplication())
         lnClear()
         core = null
         cores.clear(); states.clear(); balances = emptyMap(); ownTarget = null
