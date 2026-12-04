@@ -98,6 +98,12 @@ fun buildPaymentUri(address: String, amountSat: Long? = null, label: String? = n
  */
 fun bareAddressFromPaste(raw: String): String? {
     val text = raw.filterNot { it.isWhitespace() }
-    if (text.isEmpty() || text.contains('?') || text.startsWith("bitcoin:", ignoreCase = true)) return null
+    if (text.isEmpty() || looksLikePaymentRequest(text)) return null
     return text
+}
+
+/** Text vypadá jako platební žádost (má předponu „bitcoin:“ nebo část za otazníkem), ne jako samotná adresa. */
+fun looksLikePaymentRequest(raw: String): Boolean {
+    val text = raw.filterNot { it.isWhitespace() }
+    return text.contains('?') || text.startsWith("bitcoin:", ignoreCase = true)
 }

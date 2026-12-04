@@ -1034,6 +1034,9 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     /** Jak se má platba popsat v seznamu – ze stejného výsledku kontroly jako detail a varování na úvodní obrazovce. */
     fun confirmState(tx: TxItem): ConfirmState =
         confirmStateOf(tx.confirmed, tx.deltaSat > 0, chainProof[tx.txid], proofDone)
+
+    /** Mince: její blok kontrola řetězu odmítla. */
+    fun blockRejected(txid: String): Boolean = chainProof[txid] == false
     /** Ověřování pro zobrazenou peněženku doběhlo (ať už úspěšně, nebo ne). Dokud ne, ukazuje se „ověřuji“. */
     var proofDone by mutableStateOf(false)
     private var proofJob: kotlinx.coroutines.Job? = null
@@ -1361,9 +1364,9 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         store.planRemoval(w.slot)
         // Když se seznam nepodaří uložit, nic se nemaže (jinak by tajemství zmizelo a peněženka v seznamu zůstala).
         runCatching { saveWallets(newList) }.onFailure { message = it.message; return }
-        try {
+        val erased = try {
             if (w.slot == WalletRegistry.SLOT_SEED) store.removeSeed() else store.removeExtra(w.slot)
-        } catch (_: Exception) {}
+        } catch (_: Exception) { false }
         cores.remove(id); states.remove(id); balances = balances - id
         sp(WalletRegistry.notesPrefs(id)).edit().clear().apply()
         sp(WalletRegistry.tagPrefs(id)).edit().clear().apply()
@@ -1379,9 +1382,12 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             .let { activate(it.id) }
         refreshNotifyList()
         screen = Screen.Home
-        message = L(
+        message = if (erased) L(
             "Peněženka „$name“ smazána z telefonu. Ostatní peněženky zůstaly beze změny.",
             "Wallet „$name“ deleted from the phone. The other wallets are unchanged."
+        ) else L(
+            "Peněženka „$name“ zmizela ze seznamu, ale její zašifrovaná slova se z úložiště telefonu smazat nepodařilo (plné nebo poškozené úložiště). Smazání se zopakuje při příštím odemčení aplikace.",
+            "Wallet „$name“ was removed from the list, but its encrypted words could not be erased from the phone's storage (storage full or damaged). The erase will be retried the next time you unlock the app."
         )
         run { syncNow() }
     }
@@ -1473,7 +1479,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
                 "Uložený: ${e.expected.take(23)}…\nNový:      ${e.actual.take(23)}…",
                 "Saved: ${e.expected.take(23)}…\nNew:   ${e.actual.take(23)}…"
             )
-        if (e is LndException) return e.message.orEmpty()
+        if (e is LndException || e is StorageWriteException) return e.message.orEmpty()
         val m = e.message.orEmpty()
         return if (e is java.io.IOException || m.contains("timed out", true) || m.contains("refused", true) ||
             m.contains("unreachable", true))

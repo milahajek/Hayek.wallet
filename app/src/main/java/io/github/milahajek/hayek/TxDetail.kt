@@ -60,7 +60,10 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
                 Text(vm.amount(tx.deltaSat, sign = true), fontSize = 26.sp, fontWeight = FontWeight.Bold)
                 val date = tx.time?.let { fmtDate(it * 1000, time = true) }
                 Text(
-                    if (tx.confirmed) L("Potvrzeno v bloku ${tx.height}", "Confirmed in block ${tx.height}") +
+                    // U odmítnutého bloku nadpis netvrdí „Potvrzeno“ (kontrola 18, N-3) – varování je hned pod ním.
+                    if (tx.confirmed && vm.blockRejected(tx.txid))
+                        L("Server tvrdí: v bloku ${tx.height}", "The server claims: in block ${tx.height}") + (date?.let { " · $it" } ?: "")
+                    else if (tx.confirmed) L("Potvrzeno v bloku ${tx.height}", "Confirmed in block ${tx.height}") +
                         (date?.let { " · $it" } ?: "")
                     else L("Čeká na potvrzení", "Waiting for confirmation") +
                         (date?.let { L(" · odesláno $it", " · sent $it") } ?: ""),

@@ -44,7 +44,7 @@ Peněženka **neprošla profesionálním lidským auditem**. Všechny kontroly n
 | prosinec 2026 | Nezávislá analýza kódu od člověka z komunity, podle něj provedená modelem **Claude Mythos 5.2** | žádný kritický nález; nálezy opraveny ve verzích 1.21.0–1.23.0 |
 | prosinec 2026 | Audit ve třech částech v **Claude Code** s doplňky **Trail of Bits** a metodikou **OWASP MASVS** (architektura a model hrozeb, pokusy obejít opravy, knihovny, tajemství v paměti, souběh, kvalita testů) | žádný kritický ani vysoký nález; nálezy opraveny ve verzích 1.26.1–1.27.2, z návrhů auditu vzniklo 49 testů |
 | prosinec 2026 | Dvě dílčí kontroly v **Claude Code** (mazání schránky, ruční výběr mincí) | nálezy opraveny ve verzích 1.29.4 a 1.29.14 |
-| prosinec 2026 | Nezávislá kontrola modelem jiného výrobce: **OpenAI Codex (GPT-6.2 Astra)** – seed, platby, data ze serveru, zámek | jeden vysoký, dva střední a tři nízké nálezy; opraveno ve verzi 1.30.0, k opravám 8 testů |
+| prosinec 2026 | Nezávislá kontrola modelem jiného výrobce: **OpenAI Codex (GPT-6.2 Astra)** – seed, platby, data ze serveru, zámek | jeden vysoký, dva střední a tři nízké nálezy; opraveno ve verzi 1.30.1 (opravy ještě jednou prověřil Claude Code), k opravám 8 testů |
 | průběžně | Kontroly a opravy při vývoji (Claude Fable 5.2, Claude Opus 5.5) | – |
 
 Co zůstává otevřené, je popsané výše v oddílu Známá omezení. Bezpečnostní chybu prosím hlaste soukromě (viz `SECURITY.md`).

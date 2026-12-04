@@ -44,17 +44,50 @@ class Audit17Test {
         assertEquals(ConfirmState.REJECTED, confirmStateOf(true, true, false, true))
         assertEquals(ConfirmState.REJECTED, confirmStateOf(true, false, false, false))
         assertEquals(ConfirmState.SERVER_ONLY, confirmStateOf(true, true, null, true))
-        assertEquals("kontrola ještě běží", ConfirmState.CONFIRMED, confirmStateOf(true, true, null, false))
+        // Kontrola 18, N-3: dokud kontrola běží, netvrdí se prosté „Potvrzeno“ – u příchozí ani odchozí platby.
+        assertEquals(ConfirmState.CHECKING, confirmStateOf(true, true, null, false))
+        assertEquals(ConfirmState.CHECKING, confirmStateOf(true, false, null, false))
+        assertEquals("ověřený blok platí i během nové kontroly", ConfirmState.CONFIRMED, confirmStateOf(true, true, true, false))
         assertEquals("odchozí bez výsledku", ConfirmState.CONFIRMED, confirmStateOf(true, false, null, true))
     }
 
-    // Nález 3: neúspěšný zápis je chyba.
-    @Test fun walletListWriteReportsResult() {
+    /**
+     * Napodobuje Android při selhání zápisu: commit() změní hodnoty v paměti, na „disk“ nezapíše a vrátí false.
+     * (Kontrola 18, N-1 – chování SharedPreferencesImpl.)
+     */
+    private class FailingPrefs(private val real: android.content.SharedPreferences) :
+        android.content.SharedPreferences by real {
+        var fail = true
+        override fun edit(): android.content.SharedPreferences.Editor {
+            val e = real.edit()
+            return object : android.content.SharedPreferences.Editor by e {
+                override fun commit(): Boolean = if (fail) { e.apply(); false } else e.commit()
+                override fun putString(k: String?, v: String?) = apply { e.putString(k, v) }
+                override fun remove(k: String?) = apply { e.remove(k) }
+            }
+        }
+    }
+
+    // Nález 3 + N-1: neúspěšný zápis je chyba a v paměti po něm nezůstane nic „jako uložené“.
+    @Test fun failedWriteLeavesNothingBehindInMemory() {
         val ctx: Context = ApplicationProvider.getApplicationContext()
-        val s = Settings(ctx.getSharedPreferences(Settings.FILE, Context.MODE_PRIVATE))
-        assertTrue(s.saveWalletsJson("[]"))
+        val real = ctx.getSharedPreferences("audit17_fail", Context.MODE_PRIVATE).also { it.edit().clear().commit() }
+        val prefs = FailingPrefs(real)
+        assertFalse(commitOrRollback(prefs, mapOf("seed" to "šifra", "iv" to "iv1")))
+        assertFalse("po selhání to vypadá jako uložené", prefs.contains("seed"))
+        assertFalse(prefs.contains("iv"))
+        // přepis existující hodnoty: po selhání platí zase ta původní
+        real.edit().putString("x_pub", "stará").commit()
+        assertFalse(commitOrRollback(prefs, mapOf("x_pub" to "nová")))
+        assertEquals("stará", prefs.getString("x_pub", null))
+        // seznam peněženek
+        val s = Settings(prefs)
+        assertFalse(s.saveWalletsJson("[1]"))
+        assertFalse(s.hasWallets())
+        prefs.fail = false
+        assertTrue(s.saveWalletsJson("[1]"))
+        assertEquals("[1]", s.walletsJson())
         assertTrue(StorageWriteException().message!!.isNotBlank())
-        assertTrue(StorageWriteException() is IOException)
     }
 
     // Nález 5: odmítnutá žádost ze schránky se nezmění v samotnou adresu.
@@ -67,6 +100,11 @@ class Audit17Test {
         assertEquals(a, bareAddressFromPaste("  $a \n"))
         assertEquals("něco jiného", "ahoj", bareAddressFromPaste("ahoj"))
         assertNull(bareAddressFromPaste("   "))
+        // Kontrola 18, N-2: pole adresy pozná žádost i s velkými písmeny a bez předpony.
+        assertTrue(looksLikePaymentRequest("BITCOIN:$a"))
+        assertTrue(looksLikePaymentRequest("$a?amount=0.1"))
+        assertFalse(looksLikePaymentRequest(a))
+        assertEquals(10_000L, parsePaymentQr("$a?amount=0.0001")!!.amountSat)
     }
 
     // Nález 6: omezené čtení odpovědí.

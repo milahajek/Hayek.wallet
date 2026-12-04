@@ -128,7 +128,7 @@ val COIN_CONTROL_REQUIRED get() = L(
     "“Always choose coins manually” is on. First choose in Coins which coins to pay from.")
 
 /** Co o potvrzení platby víme: jen tvrzení serveru, vlastní ověření bloku, nebo odmítnutý blok. */
-enum class ConfirmState { PENDING, CONFIRMED, SERVER_ONLY, REJECTED }
+enum class ConfirmState { PENDING, CHECKING, CONFIRMED, SERVER_ONLY, REJECTED }
 
 /**
  * [proof]: true = blok ověřila peněženka, false = blok neodpovídá řetězu, null = výsledek není.
@@ -138,7 +138,10 @@ enum class ConfirmState { PENDING, CONFIRMED, SERVER_ONLY, REJECTED }
 fun confirmStateOf(confirmed: Boolean, incoming: Boolean, proof: Boolean?, proofDone: Boolean): ConfirmState = when {
     !confirmed -> ConfirmState.PENDING
     proof == false -> ConfirmState.REJECTED
-    proof == null && proofDone && incoming -> ConfirmState.SERVER_ONLY
+    proof == true -> ConfirmState.CONFIRMED
+    // Kontrola ještě běží (zlý server ji umí zdržovat): do té doby se netvrdí prosté „Potvrzeno“ (kontrola 18, N-3).
+    !proofDone -> ConfirmState.CHECKING
+    incoming -> ConfirmState.SERVER_ONLY
     else -> ConfirmState.CONFIRMED
 }
 
@@ -919,15 +922,20 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
                 block()
             } finally { temp.forEach { runCatching { wallet.unlockOutpoint(it) } } }
         }
+        // Pojistka nezávislá na knihovně: hotová náhrada nesmí utrácet nic ze seznamu [never] (kontrola 18, N-5).
+        fun PreparedBump.checked(): PreparedBump = also { b ->
+            val used = b.psbt.extractTxUncheckedFeeRate().input().map { "${it.previousOutput.txid}:${it.previousOutput.vout}" }
+            if (used.any { it in never }) throw IllegalArgumentException(BUMP_UNVERIFIED_ONLY)
+        }
         val clean = try { withLocked(avoid + never) { buildBump(txid, feeRateSatVb) } } catch (e: NotEnough) { null }
-        if (clean != null) return clean
+        if (clean != null) return clean.checked()
         // Přísný režim (ruční výběr mincí): žádné přibírání zakázaných mincí, ani s varováním.
         if (strict) throw IllegalArgumentException(BUMP_NEEDS_COINS)
         val b = try { withLocked(never) { buildBump(txid, feeRateSatVb) } }
         catch (e: NotEnough) { if (never.isEmpty()) throw e else throw IllegalArgumentException(BUMP_UNVERIFIED_ONLY) }
         val used = b.psbt.extractTxUncheckedFeeRate().input()
             .map { "${it.previousOutput.txid}:${it.previousOutput.vout}" }
-        return b.copy(mixedInputIds = used.filter { it in avoid })
+        return b.checked().copy(mixedInputIds = used.filter { it in avoid })
     }
 
     private fun buildBump(txid: String, feeRateSatVb: Long): PreparedBump {

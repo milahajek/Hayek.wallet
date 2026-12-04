@@ -28,6 +28,22 @@ const val AUTHENTICATORS =
  */
 // commit() místo apply() je záměrné: zašifrované tajemství musí být na disku dřív, než se pokračuje.
 @android.annotation.SuppressLint("ApplySharedPref")
+/**
+ * Zapíše hodnoty do nastavení. Android při commit() nejdřív změní hodnoty v paměti a až pak zapisuje na disk;
+ * když zápis selže, paměť nevrátí. Aplikace by pak do restartu viděla „uložená“ slova, která na disku nejsou
+ * (kontrola 18, N-1). Proto se při selhání hodnoty v paměti vrátí do původního stavu. Vrací false při selhání.
+ */
+fun commitOrRollback(prefs: android.content.SharedPreferences, values: Map<String, String>): Boolean {
+    val old = values.keys.associateWith { prefs.getString(it, null) }
+    val e = prefs.edit()
+    values.forEach { (k, v) -> e.putString(k, v) }
+    if (e.commit()) return true
+    val back = prefs.edit()
+    old.forEach { (k, v) -> if (v == null) back.remove(k) else back.putString(k, v) }
+    back.apply()
+    return false
+}
+
 /** Úložiště telefonu odmítlo zápis (plný nebo poškozený disk). Nic se nesmí tvářit jako uložené. */
 class StorageWriteException : java.io.IOException(
     L(
@@ -65,9 +81,12 @@ class SecureStore(context: Context) {
     private fun hasLegacySeed() = prefs.contains("seed")
 
     /** Odstraní hlavní slot (když se maže peněženka, která v něm byla, a jiné zůstávají). */
-    fun removeSeed() {
-        prefs.edit().remove("seed").remove("iv").remove("s2_seed").remove("x_pub_seed").remove("x_pub_seed_iv").commit()
-        cancelRemoval("seed")
+    /** Vrací false, když úložiště smazání odmítlo – plán smazání pak zůstává a úklid to při odemčení zkusí znovu. */
+    fun removeSeed(): Boolean {
+        val ok = prefs.edit().remove("seed").remove("iv").remove("s2_seed").remove("x_pub_seed").remove("x_pub_seed_iv")
+            .commit()
+        if (ok) cancelRemoval("seed")
+        return ok
     }
 
     // Mazání peněženky ve dvou krocích (záměr → smazání), aby se po pádu uprostřed dalo bezpečně dokončit.
@@ -203,11 +222,11 @@ class SecureStore(context: Context) {
         val c = Cipher.getInstance("AES/GCM/NoPadding")
         c.init(Cipher.ENCRYPT_MODE, key())
         val ct = c.doFinal(words.toByteArray(Charsets.UTF_8))
-        prefs.edit()
-            .putString("seed", Base64.encodeToString(ct, Base64.NO_WRAP))
-            .putString("iv", Base64.encodeToString(c.iv, Base64.NO_WRAP))
-            .putString("key_alias", alias)
-            .commit().also { if (!it) throw StorageWriteException() }
+        if (!commitOrRollback(prefs, mapOf(
+                "seed" to Base64.encodeToString(ct, Base64.NO_WRAP),
+                "iv" to Base64.encodeToString(c.iv, Base64.NO_WRAP),
+                "key_alias" to alias,
+            ))) throw StorageWriteException()
     }
 
     /** Musí se volat do 60 s po úspěšném ověření. */
@@ -224,11 +243,11 @@ class SecureStore(context: Context) {
         val c = Cipher.getInstance("AES/GCM/NoPadding")
         c.init(Cipher.ENCRYPT_MODE, key())
         val ct = c.doFinal(value.toByteArray(Charsets.UTF_8))
-        prefs.edit()
-            .putString("x_$name", Base64.encodeToString(ct, Base64.NO_WRAP))
-            .putString("x_${name}_iv", Base64.encodeToString(c.iv, Base64.NO_WRAP))
-            .putString("key_alias", alias)
-            .commit().also { if (!it) throw StorageWriteException() }
+        if (!commitOrRollback(prefs, mapOf(
+                "x_$name" to Base64.encodeToString(ct, Base64.NO_WRAP),
+                "x_${name}_iv" to Base64.encodeToString(c.iv, Base64.NO_WRAP),
+                "key_alias" to alias,
+            ))) throw StorageWriteException()
     }
 
     fun hasExtra(name: String) = prefs.contains("x_$name")
@@ -242,10 +261,12 @@ class SecureStore(context: Context) {
         return String(c.doFinal(Base64.decode(ct, Base64.NO_WRAP)), Charsets.UTF_8)
     }
 
-    fun removeExtra(name: String) {
-        prefs.edit().remove("x_$name").remove("x_${name}_iv").remove("s2_$name").remove("x_pub_$name")
+    /** Vrací false, když úložiště smazání odmítlo – plán smazání pak zůstává (viz [removeSeed]). */
+    fun removeExtra(name: String): Boolean {
+        val ok = prefs.edit().remove("x_$name").remove("x_${name}_iv").remove("s2_$name").remove("x_pub_$name")
             .remove("x_pub_${name}_iv").commit()
-        cancelRemoval(name)
+        if (ok) cancelRemoval(name)
+        return ok
     }
 
     // ---- Zapečetěná slova: rozšifrují se jen přímo při ověření, na jeden podpis ----

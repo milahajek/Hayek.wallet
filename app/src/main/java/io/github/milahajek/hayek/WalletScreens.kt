@@ -270,6 +270,7 @@ fun TxRow(tx: TxItem, vm: WalletViewModel, onClick: () -> Unit) {
                 Text(
                     when (cs) {
                         ConfirmState.CONFIRMED -> L("Potvrzeno$when_", "Confirmed$when_")
+                        ConfirmState.CHECKING -> L("Potvrzeno podle serveru · ověřuji blok…", "Confirmed per server · verifying block…")
                         ConfirmState.REJECTED -> L("⚠ Blok neodpovídá řetězu – nevěřte", "⚠ Block doesn't match the chain – don't trust")
                         ConfirmState.SERVER_ONLY -> L("⚠ Potvrzení neověřeno – tvrdí ho jen server", "⚠ Confirmation unverified – only the server claims it")
                         ConfirmState.PENDING -> L("Čeká na potvrzení", "Waiting for confirmation") +
@@ -279,6 +280,7 @@ fun TxRow(tx: TxItem, vm: WalletViewModel, onClick: () -> Unit) {
                     color = when (cs) {
                         ConfirmState.REJECTED -> MaterialTheme.colorScheme.error
                         ConfirmState.SERVER_ONLY -> HayekOrange
+                        ConfirmState.CHECKING -> MaterialTheme.colorScheme.onSurfaceVariant
                         else -> Color.Unspecified
                     },
                     fontWeight = if (cs == ConfirmState.REJECTED) FontWeight.SemiBold else null
@@ -498,10 +500,29 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = to,
-            onValueChange = {
-                to = it.filterNot { c -> c.isWhitespace() }.removePrefix("bitcoin:").substringBefore("?")
-                note = null
+            onValueChange = { typed ->
                 vm.prepared = null
+                // Platební žádost vložená přímo do pole (podržení prstu → Vložit) se zpracuje stejně jako tlačítkem
+                // „Vložit“ nebo QR kódem: buď celá, nebo vůbec – nikdy potichu jen adresa (kontrola 18, N-2).
+                // Vložení poznáme podle skoku délky; při psaní znak po znaku by hláška vyskakovala u každého písmene.
+                val pasted = typed.length - to.length > 1
+                if (pasted && looksLikePaymentRequest(typed)) {
+                    val req = parsePaymentQr(typed)
+                    if (req == null) vm.message = L(
+                        "Vložená platební žádost se nedá bezpečně přečíst (nejasná částka nebo neznámý povinný údaj). Nic se nevložilo. Požádejte příjemce o novou žádost nebo o samotnou adresu.",
+                        "The pasted payment request can't be read safely (unclear amount or an unknown required field). Nothing was pasted. Ask the recipient for a new request or just the address."
+                    ) else {
+                        to = req.address
+                        req.amountSat?.let { amount = it.toString(); all = false }
+                        note = req.amountSat?.let {
+                            L("Částka převzata z platební žádosti – zkontrolujte ji.", "Amount taken from the payment request – please check it.")
+                        }
+                    }
+                } else {
+                    to = typed.filterNot { c -> c.isWhitespace() }.substringBefore("?")
+                        .let { if (it.startsWith("bitcoin:", ignoreCase = true)) it.substring(8) else it }
+                    note = null
+                }
             },
             label = { Text(L("Adresa příjemce", "Recipient address")) }, placeholder = { Text("bc1… / 1… / 3…") },
             modifier = Modifier.fillMaxWidth(),
@@ -863,7 +884,9 @@ fun CoinsScreen(vm: WalletViewModel) {
                                 fontFamily = FontFamily.Monospace, fontSize = 12.sp
                             )
                             Text(
-                                (if (c.confirmed) L("Potvrzeno v bloku ${c.height}", "Confirmed in block ${c.height}")
+                                (if (c.confirmed && vm.blockRejected(c.txid))
+                                    L("⚠ Blok ${c.height} neodpovídá řetězu", "⚠ Block ${c.height} doesn't match the chain")
+                                else if (c.confirmed) L("Potvrzeno v bloku ${c.height}", "Confirmed in block ${c.height}")
                                 else L("Čeká na potvrzení", "Waiting for confirmation")) +
                                     (if (c.change) L(" · drobné", " · change") else "") +
                                     if (c.frozen) L(" · ZMRAZENO", " · FROZEN") else "",
