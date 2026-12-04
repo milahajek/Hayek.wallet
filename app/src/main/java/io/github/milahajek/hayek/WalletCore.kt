@@ -127,6 +127,10 @@ val COIN_CONTROL_REQUIRED get() = L(
     "Máte zapnuté „Vždy vybírat mince ručně“. Nejdřív v Mincích vyberte, ze kterých mincí chcete platit.",
     "“Always choose coins manually” is on. First choose in Coins which coins to pay from.")
 
+val BUMP_NEEDS_COINS get() = L(
+    "Na vyšší poplatek nestačí drobné z této platby a máte zapnuté „Vždy vybírat mince ručně“, takže peněženka žádnou další minci nepřibere. Zvolte nižší poplatek, nebo volbu v Nastavení vypněte.",
+    "The change from this payment isn't enough for the higher fee, and “Always choose coins manually” is on, so the wallet won't add any other coin. Choose a lower fee, or turn the option off in Settings.")
+
 val UNVERIFIED_WAIT get() = L(
     "U části mincí ještě není ověřené potvrzení proti řetězu bitcoinových bloků (ověření běží, nebo se nepodařilo). Takové mince peněženka sama neutratí. Chvíli počkejte a obnovte (stáhnout dolů), nebo je vyberte ručně v Mincích.",
     "For some coins the confirmation hasn't been verified against the Bitcoin block chain yet (verification is running, or failed). The wallet won't spend such coins on its own. Wait a moment and refresh (pull down), or select them manually in Coins.")
@@ -876,7 +880,7 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         all.filter { it.chainPosition is ChainPosition.Unconfirmed }
             .flatMapTo(HashSet()) { ctx -> ctx.transaction.input().map { it.previousOutput.txid.toString() } }
 
-    fun prepareBump(txid: String, feeRateSatVb: Long, avoid: Set<String> = emptySet()): PreparedBump {
+    fun prepareBump(txid: String, feeRateSatVb: Long, avoid: Set<String> = emptySet(), strict: Boolean = false): PreparedBump {
         if (avoid.isEmpty()) return buildBump(txid, feeRateSatVb)
         // BDK při urychlení neumí mince zakázat jinak než zmrazením:
         // dočasně je zmrazíme (bez uložení) a hned zase uvolníme.
@@ -887,6 +891,8 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
             buildBump(txid, feeRateSatVb)
         } catch (e: NotEnough) { null } finally { temp.forEach { runCatching { wallet.unlockOutpoint(it) } } }
         if (clean != null) return clean
+        // Přísný režim (ruční výběr mincí): žádné přibírání zakázaných mincí, ani s varováním.
+        if (strict) throw IllegalArgumentException(BUMP_NEEDS_COINS)
         val b = buildBump(txid, feeRateSatVb)
         val used = b.psbt.extractTxUncheckedFeeRate().input()
             .map { "${it.previousOutput.txid}:${it.previousOutput.vout}" }

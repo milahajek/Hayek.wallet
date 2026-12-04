@@ -1,0 +1,4 @@
+Fixes after an independent review of 1.29.3:
+• The clipboard is no longer cleared blindly in the background – it is cleared on return, and only if it still holds text copied from the wallet. Also for long-press copy.
+• With “Always choose coins manually”, a fee speed-up never adds another coin.
+• The pay button is disabled without a coin selection; turning the option on cancels a payment in progress.

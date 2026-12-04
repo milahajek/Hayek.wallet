@@ -50,47 +50,60 @@ fun isWebUrl(url: String): Boolean = runCatching { Uri.parse(url.trim()) }.getOr
     ?.let { it.scheme?.lowercase() in setOf("http", "https") && !it.host.isNullOrBlank() } == true
 
 /**
- * @param sensitive true = schránka obsah neukáže v náhledu klávesnice/systému a po 60 s ho smaže.
- */
-/**
- * Co aplikace naposledy zkopírovala do schránky (jen v paměti). Při zamčení se podle toho schránka smaže,
- * aby v ní adresa, TXID nebo faktura nezůstaly pro jiné aplikace.
+ * Co aplikace naposledy zkopírovala do schránky. Každý zápis nese v popisu vlastní náhodnou značku,
+ * takže se maže jen to, co je opravdu naše – cizí obsah zůstane. Čte se jen popis schránky (ne obsah),
+ * proto Android nehlásí „aplikace vložila ze schránky“.
+ *
+ * Na pozadí Android aplikaci nedovolí schránku zkontrolovat ani podle popisu. Naslepo nemažeme (smazali bychom
+ * třeba heslo zkopírované v jiné aplikaci); místo toho si zapamatujeme, že mazání čeká, a provedeme ho hned,
+ * jak se okno aplikace znovu dostane do popředí – pokud tam pořád je náš text.
  */
 object ClipGuard {
-    @Volatile private var last: String? = null
-    fun mark(text: String) { last = text }
-    /** Smaže schránku, pokud v ní je to, co zkopírovala aplikace. Vrací true, když mazala. */
+    const val ID_KEY = "io.github.milahajek.hayek.CLIP_ID"
+    @Volatile private var id: String? = null
+    @Volatile var pending = false
+        private set
+
+    fun newId(): String = java.util.UUID.randomUUID().toString().also { id = it; pending = false }
+
+    /** Smaže schránku, pokud v ní je náš zápis. Vrací true, když mazala. Na pozadí nastaví [pending]. */
     fun clearIfOurs(ctx: Context): Boolean {
-        val ours = last ?: return false
-        last = null
         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        return runCatching {
-            // Na pozadí Android schránku číst nedovolí (vrátí null). Pak mažeme podle štítku „Hayek Wallet“,
-            // a když ani ten není vidět, raději smažeme: aplikace v tomhle sezení něco kopírovala.
-            val clip = cm.primaryClip
-            val same = when {
-                clip != null -> clip.getItemAt(0)?.text?.toString() == ours
-                else -> cm.primaryClipDescription?.label?.toString()?.let { it == "Hayek Wallet" } ?: true
-            }
-            if (same) cm.clearPrimaryClip()
-            same
-        }.getOrDefault(false)
+        return clearIfOurs(runCatching { cm.primaryClipDescription }.getOrNull()) { runCatching { cm.clearPrimaryClip() } }
     }
+
+    internal fun clearIfOurs(desc: android.content.ClipDescription?, clear: () -> Unit): Boolean {
+        val ours = id ?: return false
+        if (desc == null) { pending = true; return false }       // na pozadí: počkat na návrat
+        id = null; pending = false
+        if (desc.extras?.getString(ID_KEY) != ours) return false // mezitím tam je něco cizího
+        clear()
+        return true
+    }
+
+    /** Volat, když se okno aplikace dostane do popředí. */
+    fun onForeground(ctx: Context) { if (pending) clearIfOurs(ctx) }
 }
 
+/**
+ * Zkopíruje text do schránky a označí ho jako náš (viz [ClipGuard]).
+ * @param sensitive true = schránka obsah neukáže v náhledu klávesnice/systému a po 60 s ho smaže.
+ */
 fun copy(ctx: Context, text: String, sensitive: Boolean = false) {
     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    ClipGuard.mark(text)
     val clip = ClipData.newPlainText("Hayek Wallet", text)
-    if (sensitive) clip.description.extras = android.os.PersistableBundle().apply {
-        putBoolean("android.content.extra.IS_SENSITIVE", true)
+    val myId = ClipGuard.newId()
+    clip.description.extras = android.os.PersistableBundle().apply {
+        putString(ClipGuard.ID_KEY, myId)
+        if (sensitive) putBoolean("android.content.extra.IS_SENSITIVE", true)
     }
     cm.setPrimaryClip(clip)
     // Krátké zavibrování jako potvrzení (bez oprávnění, přes okno aplikace).
     (ctx as? android.app.Activity ?: (ctx as? android.content.ContextWrapper)?.baseContext as? android.app.Activity)
         ?.window?.decorView?.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
     if (sensitive) android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-        runCatching { if (cm.primaryClip?.getItemAt(0)?.text?.toString() == text) cm.clearPrimaryClip() }
+        // Stejné pravidlo jako při zamčení: jen náš zápis, na pozadí až po návratu.
+        ClipGuard.clearIfOurs(ctx)
     }, 60_000)
 }
 

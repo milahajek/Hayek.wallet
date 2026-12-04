@@ -603,7 +603,7 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
         if (p == null) {
             val ready = to.isNotBlank() && (all || amount.isNotBlank())
             HayekButton(onClick = { vm.prepare(to, amount, all) },
-                enabled = ready && !vm.busy,
+                enabled = ready && !vm.busy && !(vm.requireCoinControl && vm.selected.isEmpty()),
                 modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(L("Zkontrolovat platbu", "Review payment")) }
             Text(
                 if (vm.requireCoinControl && vm.selected.isEmpty())

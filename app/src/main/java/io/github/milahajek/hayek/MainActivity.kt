@@ -79,7 +79,7 @@ class MainActivity : FragmentActivity() {
                 surfaceVariant = Color(0xFFF1E9DF), surfaceContainerHigh = Color(0xFFFFF8F0),
             )
             MaterialTheme(colorScheme = scheme) {
-                HayekBackground(black) { App(vm, this@MainActivity) }
+                HayekBackground(black) { GuardedClipboard(this@MainActivity) { App(vm, this@MainActivity) } }
             }
         }
     }
@@ -136,6 +136,11 @@ class MainActivity : FragmentActivity() {
             idleHandler.removeCallbacks(backgroundLock)
             idleHandler.postDelayed(backgroundLock, backgroundLimit())
         }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && vm.clearClipboard) ClipGuard.onForeground(this)
     }
 
     override fun onDestroy() {
@@ -477,4 +482,32 @@ fun App(vm: WalletViewModel, act: FragmentActivity) {
             }
         )
     }
+}
+
+/**
+ * Kopírování přes podržení textu („Kopírovat“ v nabídce výběru) jde přes [copy], aby i takový zápis nesl
+ * naši značku a při zamčení se smazal.
+ */
+@Suppress("DEPRECATION")
+@Composable
+private fun GuardedClipboard(ctx: android.content.Context, content: @Composable () -> Unit) {
+    val baseOld = androidx.compose.ui.platform.LocalClipboardManager.current
+    val baseNew = androidx.compose.ui.platform.LocalClipboard.current
+    val old = androidx.compose.runtime.remember(baseOld) {
+        object : androidx.compose.ui.platform.ClipboardManager by baseOld {
+            override fun setText(annotatedString: androidx.compose.ui.text.AnnotatedString) = copy(ctx, annotatedString.text)
+        }
+    }
+    val new = androidx.compose.runtime.remember(baseNew) {
+        object : androidx.compose.ui.platform.Clipboard by baseNew {
+            override suspend fun setClipEntry(clipEntry: androidx.compose.ui.platform.ClipEntry?) {
+                val text = clipEntry?.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString()
+                if (text != null) copy(ctx, text) else baseNew.setClipEntry(clipEntry)
+            }
+        }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalClipboardManager provides old,
+        androidx.compose.ui.platform.LocalClipboard provides new,
+    ) { content() }
 }

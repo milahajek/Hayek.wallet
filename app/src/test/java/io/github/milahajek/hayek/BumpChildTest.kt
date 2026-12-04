@@ -95,4 +95,19 @@ class BumpChildTest {
         assertThrows(Exception::class.java) { w.prepareBump(txid(t2), 5000) }
         assertThrows(Exception::class.java) { w.prepareBump(txid(t2), 0) }
     }
+
+    @Test fun strictBumpNeverAddsForbiddenCoins() {
+        // „Vždy vybírat mince ručně“: když drobné z platby nestačí, chyba – nikdy tiché přibrání jiné mince.
+        val (w, _, t2) = chainOfTwoPayments(14)
+        val others = w.coins().filter { it.txid != txid(t2) }.map { it.id }.toSet()
+        for (rate in listOf(3L, 50L, 400L)) {
+            val r = runCatching { w.prepareBump(txid(t2), rate, others, strict = true) }
+            r.onSuccess { b ->
+                val used = b.psbt.extractTxUncheckedFeeRate().input().map { "${it.previousOutput.txid}:${it.previousOutput.vout}" }
+                assertTrue("přibrána zakázaná mince", used.none { it in others })
+                assertTrue(b.mixedInputIds.isEmpty())
+            }
+            r.onFailure { e -> if (e is IllegalArgumentException && e.message == BUMP_NEEDS_COINS) Unit else if (e !is IllegalArgumentException) throw e }
+        }
+    }
 }

@@ -464,11 +464,13 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         // Na vyšší poplatek se nemají přibírat mince jiné skupiny (KYC / bez KYC), než ze kterých se platilo.
         val group = tagRaw("t:${tx.txid}") ?: CoinTag.keyOf(null)
         // … ani mince, jejichž potvrzení neprošlo (nebo ještě neprošlo) ověřením řetězu bloků.
+        // Při „Vždy vybírat mince ručně“ se nepřibere žádná jiná mince (jen drobné z této platby).
+        val strict = requireCoinControl
         val avoid = coins.filter {
             !it.frozen && it.txid != tx.txid &&
-                (coinTagKey(it) != group || (it.confirmed && chainProof[it.txid] != true))
+                (strict || coinTagKey(it) != group || (it.confirmed && chainProof[it.txid] != true))
         }.map { it.id }.toSet()
-        bumpPrepared = lock.withLock { withContext(Dispatchers.IO) { c.prepareBump(tx.txid, r, avoid) } }
+        bumpPrepared = lock.withLock { withContext(Dispatchers.IO) { c.prepareBump(tx.txid, r, avoid, strict) } }
     }
 
     /** Volat až po ověření otiskem. */
@@ -675,7 +677,11 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     val clearClipboard: Boolean get() = appearance.clearClipboard
     fun setClearClipboard(on: Boolean): Unit = appearance.changeClearClipboard(on)
     val requireCoinControl: Boolean get() = appearance.requireCoinControl
-    fun setRequireCoinControl(on: Boolean): Unit = appearance.changeRequireCoinControl(on)
+    fun setRequireCoinControl(on: Boolean) {
+        appearance.changeRequireCoinControl(on)
+        // Platba připravená ještě s automatickým výběrem se po zapnutí nesmí dát podepsat.
+        if (on) { prepared = null; bumpPrepared = null }
+    }
     /** Má být okno právě chráněné proti snímkům a nahrávání? */
     val screenProtected: Boolean get() = !allowScreenshots || isSecretScreen(screen) || fingerprintCheck != null
 
@@ -1102,6 +1108,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun prepare(to: String, amount: String, sendAll: Boolean) = run {
+        // Volba „Vždy vybírat mince ručně“: bez výběru platba nevznikne (ani „poslat vše“).
+        if (requireCoinControl && selected.isEmpty()) throw IllegalArgumentException(COIN_CONTROL_REQUIRED)
         val c = core ?: return@run
         val sats = if (sendAll) 0L else amount.trim().toLongOrNull()
             ?: throw IllegalArgumentException(
@@ -1109,8 +1117,6 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             )
         val rate = feeRate.trim().toLongOrNull()
             ?: throw IllegalArgumentException(L("Zadejte poplatek v sat/vB.", "Enter the fee in sat/vB."))
-        // Volba „Vždy vybírat mince ručně“: bez výběru platba nevznikne (ani „poslat vše“).
-        if (requireCoinControl && selected.isEmpty()) throw IllegalArgumentException(COIN_CONTROL_REQUIRED)
         val groups = spendableGroups()
         val avoid = if (selected.isEmpty() && groups.size > 1) {
             val from = payFrom?.takeIf { it in groups }

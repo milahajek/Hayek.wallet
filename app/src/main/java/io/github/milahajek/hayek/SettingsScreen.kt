@@ -449,8 +449,8 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
                     Text(L("Při zamčení smazat schránku", "Clear clipboard on lock"), fontWeight = FontWeight.SemiBold)
                     Text(
                         L(
-                            "Když v aplikaci něco zkopírujete (adresu, TXID, fakturu), po zamčení to ze schránky zmizí.",
-                            "Anything you copy in the app (address, TXID, invoice) is removed from the clipboard when it locks."
+                            "Co v aplikaci zkopírujete (adresu, TXID, fakturu), při zamčení ze schránky zmizí. Když se aplikace zamkne na pozadí, Android jí schránku zkontrolovat nedovolí – smaže ji pak hned po návratu, pokud tam text pořád je. Cizí obsah nemaže.",
+                            "Anything you copy in the app (address, TXID, invoice) is removed from the clipboard on lock. If the app locks in the background, Android won't let it check the clipboard – it is removed as soon as you return, if still there. Other apps' content is never removed."
                         ),
                         fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

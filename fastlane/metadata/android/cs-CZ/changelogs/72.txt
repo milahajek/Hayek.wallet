@@ -1,0 +1,4 @@
+Opravy po nezávislé kontrole 1.29.3:
+• Schránka se už nemaže naslepo, když je aplikace na pozadí – smaže se po návratu, a jen když tam je text zkopírovaný z peněženky. Platí i pro kopírování podržením textu.
+• Při zapnutém „Vždy vybírat mince ručně“ urychlení poplatku nepřibere žádnou další minci.
+• Tlačítko platby je bez výběru mincí neaktivní; zapnutí volby zruší rozpracovanou platbu.
