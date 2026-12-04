@@ -58,6 +58,38 @@ fun isWebUrl(url: String): Boolean = runCatching { Uri.parse(url.trim()) }.getOr
  * třeba heslo zkopírované v jiné aplikaci); místo toho si zapamatujeme, že mazání čeká, a provedeme ho hned,
  * jak se okno aplikace znovu dostane do popředí – pokud tam pořád je náš text.
  */
+/**
+ * Záznam o mazání schránky pro hledání chyb na konkrétních telefonech. Zapisuje jen, co aplikace ve schránce
+ * viděla (náš text / jiný / prázdná), nikdy obsah. Ve vydané verzi je vypnutý ([ENABLED] = false).
+ */
+object ClipDiag {
+    const val ENABLED = true
+    val lines = mutableStateListOf<String>()
+    @Volatile var last: String? = null
+    private var prefs: android.content.SharedPreferences? = null
+    fun init(ctx: Context) {
+        if (!ENABLED || prefs != null) return
+        val p = ctx.applicationContext.getSharedPreferences("clipdiag", Context.MODE_PRIVATE)
+        prefs = p
+        runCatching { p.getString("log", "")!!.split("\n").filter { it.isNotBlank() }.let { lines.addAll(0, it) } }
+        log("=== aplikace spuštěna (nový proces) ===")
+    }
+    fun clear() { lines.clear(); prefs?.edit()?.remove("log")?.apply() }
+    fun log(msg: String) {
+        if (!ENABLED) return
+        val t = java.text.SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(java.util.Date())
+        runCatching { lines.add("$t $msg"); while (lines.size > 60) lines.removeAt(0) }
+        runCatching { prefs?.edit()?.putString("log", lines.toList().joinToString("\n"))?.commit() }
+    }
+    fun see(cm: ClipboardManager): String {
+        if (!ENABLED) return ""
+        val desc = runCatching { cm.primaryClipDescription }.getOrNull()
+            ?: return if (runCatching { cm.hasPrimaryClip() }.getOrDefault(false)) "nejde číst (něco tam je)" else "prázdná nebo nejde číst"
+        val t = runCatching { cm.primaryClip?.getItemAt(0)?.text?.toString() }.getOrNull()
+        return when { t == null -> "text nejde číst"; t.isEmpty() -> "prázdný text"; t == last -> "NÁŠ TEXT"; else -> "jiný text" }
+    }
+}
+
 object ClipGuard {
     const val ID_KEY = "io.github.milahajek.hayek.CLIP_ID"
     const val LABEL = "Hayek Wallet"
@@ -86,9 +118,11 @@ object ClipGuard {
      * adresa zmizet vždy. Ověřeno na Galaxy S10 (12/2026); dřívější odkládání na návrat tam adresu nechávalo.
      */
     fun clearIfOurs(ctx: Context): Boolean {
-        if (id == null) return false
+        if (id == null) { ClipDiag.log("mazání: žádnou kopii si nepamatuji"); return false }
         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        return clearIfOurs(isOurs(cm)) { wipe(cm) }
+        val ours = isOurs(cm)
+        ClipDiag.log("mazání: vidím „${ClipDiag.see(cm)}“, naše=${ours ?: "nelze zjistit"}")
+        return clearIfOurs(ours) { wipe(cm) }.also { ClipDiag.log(if (it) "→ smazáno, vidím „${ClipDiag.see(cm)}“" else "→ nemazáno (cizí obsah)") }
     }
 
     internal fun clearIfOurs(ours: Boolean?, clear: () -> Unit): Boolean {
@@ -112,17 +146,18 @@ object ClipGuard {
     }
 
     /**
-     * Volat, když se aplikace dostane do popředí: zopakuje mazání provedené naslepo a zapomene zápis, který už
-     * ve schránce není. [focused] = okno má fokus, tedy schránku jde číst – „nic nevidím“ pak znamená prázdnou.
+     * Volat, když se aplikace dostane do popředí: zopakuje mazání provedené naslepo a zapomene zápis, který
+     * ve schránce přepsal někdo jiný. „Nic nevidím“ se NEBERE jako prázdná schránka – těsně po návratu může
+     * Android čtení ještě odmítat (na Galaxy S10 to vedlo k zapomenutí kopie a adresa pak zůstala).
      */
-    fun onForeground(ctx: Context, focused: Boolean = true) {
+    fun onForeground(ctx: Context) {
         if (id == null) return
         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val ours = isOurs(cm)
         when {
-            ours == null -> if (focused) forget()                 // prázdná schránka: není co hlídat
-            !ours -> forget()                                     // přepsal ji někdo jiný – nesahat
-            pending -> { forget(); wipe(cm) }
+            ours == null -> if (pending) { wipe(cm); ClipDiag.log("návrat: nejde číst, mažu znovu naslepo, vidím „${ClipDiag.see(cm)}“") }
+            !ours -> { ClipDiag.log("návrat: vidím „${ClipDiag.see(cm)}“ – cizí, zapomínám"); forget() }
+            pending -> { forget(); wipe(cm); ClipDiag.log("návrat: byl tam náš text, smazáno, vidím „${ClipDiag.see(cm)}“") }
         }
     }
 }
@@ -140,6 +175,7 @@ fun copy(ctx: Context, text: String, sensitive: Boolean = false) {
         if (sensitive) putBoolean("android.content.extra.IS_SENSITIVE", true)
     }
     cm.setPrimaryClip(clip)
+    ClipDiag.last = text; ClipDiag.log("zkopírováno, vidím „${ClipDiag.see(cm)}“")
     // Krátké zavibrování jako potvrzení (bez oprávnění, přes okno aplikace).
     (ctx as? android.app.Activity ?: (ctx as? android.content.ContextWrapper)?.baseContext as? android.app.Activity)
         ?.window?.decorView?.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)

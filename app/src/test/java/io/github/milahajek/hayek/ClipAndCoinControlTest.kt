@@ -58,14 +58,14 @@ class ClipAndCoinControlTest {
         assertNotEquals("bc1qtest", text()); assertFalse(ClipGuard.pending)
     }
 
-    @Test fun afterBlindClearForeignCopyIsNotTouchedLater() {
-        // Naslepo smazáno, návrat (schránka prázdná → zapomenout), pak cizí kopie a další zamčení: cizí zůstane.
+    @Test fun unreadableClipboardOnReturnDoesNotForgetOurCopy() {
+        // Těsně po návratu Android čtení ještě odmítá (vypadá jako prázdná): kopie se nesmí zapomenout.
         copy(ctx, "bc1qtest")
-        ClipGuard.clearIfOurs(null as Boolean?) { cm.clearPrimaryClip() }
-        ClipGuard.onForeground(ctx)
-        cm.setPrimaryClip(ClipData.newPlainText("správce hesel", "tajne-heslo"))
-        assertFalse(ClipGuard.clearIfOurs(null as Boolean?) { cm.clearPrimaryClip() })
-        assertEquals("tajne-heslo", text())
+        ClipGuard.clearIfOurs(null as Boolean?) {}        // telefon slepé mazání zahodil
+        cm.clearPrimaryClip(); ClipGuard.onForeground(ctx) // „nic nevidím“
+        cm.setPrimaryClip(ClipData.newPlainText(ClipGuard.LABEL, "bc1qtest"))
+        ClipGuard.onForeground(ctx)                       // teď už čtení jde → smazat
+        assertNotEquals("bc1qtest", text())
     }
 
     @Test fun nothingCopiedNothingCleared() {

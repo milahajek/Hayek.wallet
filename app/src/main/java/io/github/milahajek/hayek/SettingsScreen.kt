@@ -457,6 +457,12 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
                 }
                 Switch(checked = vm.clearClipboard, onCheckedChange = { vm.setClearClipboard(it) })
             }
+            if (ClipDiag.ENABLED) Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Text("Diagnostika schránky (zkušební verze)", fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = { ClipDiag.clear() }) { Text("Vymazat záznam") }
+                Text(if (ClipDiag.lines.isEmpty()) "Zatím žádný záznam." else ClipDiag.lines.joinToString("\n"),
+                    fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(L("Vždy vybírat mince ručně", "Always choose coins manually"), fontWeight = FontWeight.SemiBold)
