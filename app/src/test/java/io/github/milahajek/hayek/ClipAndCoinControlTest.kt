@@ -18,6 +18,8 @@ class ClipAndCoinControlTest {
     private val cm get() = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     private fun text() = cm.primaryClip?.getItemAt(0)?.text?.toString()
 
+    @org.junit.Before fun cleanGuard() { ClipGuard.init(ctx); ClipGuard.resetForTest() }
+
     @Test fun ourCopyIsClearedOnLock() {
         copy(ctx, "bc1qtest")
         assertEquals("bc1qtest", text())
@@ -62,14 +64,56 @@ class ClipAndCoinControlTest {
         // Těsně po návratu Android čtení ještě odmítá (vypadá jako prázdná): kopie se nesmí zapomenout.
         copy(ctx, "bc1qtest")
         ClipGuard.clearIfOurs(null as Boolean?) {}        // telefon slepé mazání zahodil
-        cm.clearPrimaryClip(); ClipGuard.onForeground(ctx) // „nic nevidím“
+        cm.clearPrimaryClip(); assertTrue(ClipGuard.onForeground(ctx)) // „nic nevidím“ → zkusit znovu
         cm.setPrimaryClip(ClipData.newPlainText(ClipGuard.LABEL, "bc1qtest"))
         ClipGuard.onForeground(ctx)                       // teď už čtení jde → smazat
         assertNotEquals("bc1qtest", text())
     }
 
+    @Test fun returnBeforeClipboardIsReadableNeverWipesForeignCopy() {
+        // Kontrola 16, nález N-1: zamčeno, jinde zkopírována adresa příjemce, návrat – první volání schránku
+        // ještě nepřečte. Nesmí mazat naslepo; jakmile čtení jde a obsah je cizí, zůstane a už se na něj nesáhne.
+        copy(ctx, "bc1qtest")
+        ClipGuard.clearIfOurs(null as Boolean?) {}
+        var wiped = false
+        assertTrue(ClipGuard.onForeground(null as Boolean?, lastTry = false) { wiped = true })
+        assertFalse(ClipGuard.onForeground(false, lastTry = false) { wiped = true })
+        assertFalse(ClipGuard.clearIfOurs(null as Boolean?) { wiped = true })   // další zamčení na pozadí
+        assertFalse(wiped)
+    }
+
+    @Test fun emptyClipboardAfterRetriesIsForgottenWithoutWiping() {
+        copy(ctx, "bc1qtest")
+        ClipGuard.clearIfOurs(null as Boolean?) {}
+        var wiped = false
+        assertFalse(ClipGuard.onForeground(null as Boolean?, lastTry = true) { wiped = true })
+        assertFalse(ClipGuard.pending)
+        assertFalse(ClipGuard.clearIfOurs(null as Boolean?) { wiped = true })
+        assertFalse(wiped)
+    }
+
+    @Test fun newProcessCleansUpCopyLeftByKilledApp() {
+        ClipGuard.init(ctx)
+        copy(ctx, "bc1qtest")
+        ClipGuard.killForTest()                           // aplikace ukončena dřív, než se zamkla
+        ClipGuard.init(ctx)
+        assertTrue(ClipGuard.pending)
+        assertFalse(ClipGuard.onForeground(ctx))
+        assertNotEquals("bc1qtest", text())
+    }
+
+    @Test fun newProcessLeavesForeignCopyAlone() {
+        ClipGuard.init(ctx)
+        copy(ctx, "bc1qtest")
+        ClipGuard.killForTest()
+        cm.setPrimaryClip(ClipData.newPlainText("signal", "adresa-prijemce"))
+        ClipGuard.init(ctx)
+        ClipGuard.onForeground(ctx)
+        assertEquals("adresa-prijemce", text())
+        assertFalse(ClipGuard.pending)
+    }
+
     @Test fun nothingCopiedNothingCleared() {
-        ClipGuard.clearIfOurs(ctx)                  // vyprázdní případnou paměť z jiného testu
         cm.setPrimaryClip(ClipData.newPlainText("x", "cizí text"))
         assertFalse(ClipGuard.clearIfOurs(ctx))
         assertEquals("cizí text", text())

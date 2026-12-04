@@ -43,7 +43,6 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         Lang.init(this)
         super.onCreate(savedInstanceState)
-        ClipDiag.init(this)
         ClipGuard.init(this)
         // Žádné snímky obrazovky a žádný náhled v přepínači aplikací.
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
@@ -109,7 +108,7 @@ class MainActivity : FragmentActivity() {
         super.onResume()
         lastTouch = SystemClock.elapsedRealtime()
         idleHandler.post(idleCheck)
-        if (vm.clearClipboard) ClipGuard.onForeground(this)
+        if (hasWindowFocus()) clipReturn()
     }
 
     override fun onPause() {
@@ -127,14 +126,12 @@ class MainActivity : FragmentActivity() {
         override fun onReceive(c: android.content.Context?, i: android.content.Intent?) {
             // Rozpracovaný podpis na Coldcardu (sledovací peněženka, v telefonu nejsou klíče)
             // zhasnutí displeje nepřeruší.
-            ClipDiag.log("displej zhasl, peněženka otevřená=${vm.isOpen}")
             if ((vm.isOpen || vm.inSecretSetup) && !(vm.watchOnly && vm.prepared != null)) vm.lockApp()
         }
     }
 
     override fun onStop() {
         super.onStop()
-        ClipDiag.log("okno schováno (onStop)")
         // Čas uložený ve ViewModelu přežije i otočení telefonu / změnu tmavého režimu (nové Activity).
         if (!isChangingConfigurations) {
             vm.backgroundSince = SystemClock.elapsedRealtime()
@@ -145,11 +142,19 @@ class MainActivity : FragmentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus && vm.clearClipboard) ClipGuard.onForeground(this)
+        if (hasFocus) clipReturn()
+    }
+
+    /**
+     * Návrat do popředí: zkontroluje, jestli ve schránce nezůstala kopie z peněženky. Těsně po získání fokusu
+     * Android čtení schránky ještě chvíli odmítá, proto pár krátkých pokusů. Naslepo se tu nemaže nikdy.
+     */
+    private fun clipReturn(attempt: Int = 0) {
+        if (!vm.clearClipboard || !hasWindowFocus()) return
+        if (ClipGuard.onForeground(this, lastTry = attempt >= 3)) idleHandler.postDelayed({ clipReturn(attempt + 1) }, 300)
     }
 
     override fun onDestroy() {
-        ClipDiag.log("okno zavřeno (onDestroy, ukončuje se=$isFinishing)")
         runCatching { unregisterReceiver(screenOff) }
         idleHandler.removeCallbacks(backgroundLock)
         super.onDestroy()
@@ -158,7 +163,7 @@ class MainActivity : FragmentActivity() {
     override fun onStart() {
         super.onStart()
         idleHandler.removeCallbacks(backgroundLock)
-        // Po 2 minutách na pozadí se peněženka zamkne.
+        // Po 30 s na pozadí se peněženka zamkne.
         val since = vm.backgroundSince
         val away = if (since != 0L) SystemClock.elapsedRealtime() - since else 0L
         val limit = backgroundLimit(); vm.pickerOpen = false
