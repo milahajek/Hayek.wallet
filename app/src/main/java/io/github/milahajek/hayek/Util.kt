@@ -73,6 +73,11 @@ object ClipDiag {
         prefs = p
         runCatching { p.getString("log", "")!!.split("\n").filter { it.isNotBlank() }.let { lines.addAll(0, it) } }
         log("=== aplikace spuštěna (nový proces) ===")
+        val prev = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            log("PÁD APLIKACE: ${e.javaClass.simpleName}: ${e.message?.take(80)} @ ${e.stackTrace.firstOrNull { it.className.contains("hayek") } ?: e.stackTrace.firstOrNull()}")
+            prev?.uncaughtException(t, e)
+        }
     }
     fun clear() { lines.clear(); prefs?.edit()?.remove("log")?.apply() }
     fun log(msg: String) {
@@ -98,8 +103,22 @@ object ClipGuard {
     @Volatile var pending = false
         private set
 
+    private var prefs: android.content.SharedPreferences? = null
+
+    /**
+     * Volat při startu. Značka poslední kopie (náhodné číslo, ne zkopírovaný text) se ukládá, aby přežila
+     * ukončení aplikace systémem: nový proces pak ví, že má po sobě schránku při prvním zobrazení uklidit.
+     */
+    fun init(ctx: Context) {
+        if (prefs != null) return
+        val p = ctx.applicationContext.getSharedPreferences("clipguard", Context.MODE_PRIVATE)
+        prefs = p
+        val saved = p.getString("id", null)
+        if (id == null && saved != null) { id = saved; pending = true; ClipDiag.log("po startu: zůstala neuklizená kopie, smažu ji při zobrazení") }
+    }
+
     fun newId(copied: String): String = java.util.UUID.randomUUID().toString()
-        .also { id = it; text = copied; pending = false }
+        .also { id = it; text = copied; pending = false; prefs?.edit()?.putString("id", it)?.commit() }
 
     /**
      * Je ve schránce náš zápis? null = nejde zjistit (aplikace je na pozadí). Někteří výrobci (Samsung) si
@@ -137,7 +156,7 @@ object ClipGuard {
         return true
     }
 
-    private fun forget() { id = null; text = null; pending = false }
+    private fun forget() { id = null; text = null; pending = false; prefs?.edit()?.remove("id")?.apply() }
 
     /** Smazání dvěma způsoby: některé telefony na samotné clearPrimaryClip nereagují. */
     private fun wipe(cm: ClipboardManager) {

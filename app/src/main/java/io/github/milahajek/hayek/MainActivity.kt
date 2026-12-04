@@ -44,6 +44,7 @@ class MainActivity : FragmentActivity() {
         Lang.init(this)
         super.onCreate(savedInstanceState)
         ClipDiag.init(this)
+        ClipGuard.init(this)
         // Žádné snímky obrazovky a žádný náhled v přepínači aplikací.
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         // Cizí překryvná okna (falešná tlačítka přes appku) se nad peněženkou nezobrazí.
@@ -133,6 +134,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onStop() {
         super.onStop()
+        ClipDiag.log("okno schováno (onStop)")
         // Čas uložený ve ViewModelu přežije i otočení telefonu / změnu tmavého režimu (nové Activity).
         if (!isChangingConfigurations) {
             vm.backgroundSince = SystemClock.elapsedRealtime()
@@ -147,6 +149,7 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onDestroy() {
+        ClipDiag.log("okno zavřeno (onDestroy, ukončuje se=$isFinishing)")
         runCatching { unregisterReceiver(screenOff) }
         idleHandler.removeCallbacks(backgroundLock)
         super.onDestroy()
