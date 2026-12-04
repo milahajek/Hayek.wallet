@@ -1,1 +1,0 @@
-Clearing the clipboard on lock now works reliably on Samsung phones too: a copied address is removed at lock and once more after unlock. The keyboard's own clipboard history cannot be cleared by the app.

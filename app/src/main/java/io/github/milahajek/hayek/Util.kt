@@ -63,7 +63,7 @@ fun isWebUrl(url: String): Boolean = runCatching { Uri.parse(url.trim()) }.getOr
  * viděla (náš text / jiný / prázdná), nikdy obsah. Ve vydané verzi je vypnutý ([ENABLED] = false).
  */
 object ClipDiag {
-    const val ENABLED = true
+    const val ENABLED = false
     val lines = mutableStateListOf<String>()
     @Volatile var last: String? = null
     private var prefs: android.content.SharedPreferences? = null

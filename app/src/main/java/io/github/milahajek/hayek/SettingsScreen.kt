@@ -449,8 +449,8 @@ fun SettingsScreen(vm: WalletViewModel, act: FragmentActivity) {
                     Text(L("Při zamčení smazat schránku", "Clear clipboard on lock"), fontWeight = FontWeight.SemiBold)
                     Text(
                         L(
-                            "Co v aplikaci zkopírujete (adresu, TXID, fakturu), při zamčení ze schránky zmizí. Když se aplikace zamkne až na pozadí, nemůže schránku zkontrolovat a smaže ji celou – i to, co jste mezitím zkopírovali jinde. Vlastní historii schránky v klávesnici (Samsung, Gboard) aplikace smazat neumí – tu mažete v klávesnici.",
-                            "Anything you copy in the app (address, TXID, invoice) is removed from the clipboard on lock. If the app locks while in the background, it can't check the clipboard and clears it entirely – including anything you copied elsewhere in the meantime. The keyboard's own clipboard history (Samsung, Gboard) can't be cleared by the app – clear it in the keyboard."
+                            "Co v aplikaci zkopírujete (adresu, TXID, fakturu), při zamčení ze schránky zmizí. Když se aplikace zamkne až na pozadí, nemůže schránku zkontrolovat a smaže ji celou – i to, co jste mezitím zkopírovali jinde. Když aplikaci úplně zavřete, uklidí schránku při příštím otevření. Vlastní historii schránky v klávesnici (Samsung, Gboard) aplikace smazat neumí – tu mažete v klávesnici.",
+                            "Anything you copy in the app (address, TXID, invoice) is removed from the clipboard on lock. If the app locks while in the background, it can't check the clipboard and clears it entirely – including anything you copied elsewhere in the meantime. If you close the app completely, it cleans up the next time you open it. The keyboard's own clipboard history (Samsung, Gboard) can't be cleared by the app – clear it in the keyboard."
                         ),
                         fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

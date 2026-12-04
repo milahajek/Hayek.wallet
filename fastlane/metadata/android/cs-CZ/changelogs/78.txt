@@ -1,1 +1,0 @@
-Mazání schránky při zamčení teď funguje spolehlivě i na telefonech Samsung: zkopírovaná adresa zmizí hned při zamčení a pro jistotu znovu po odemčení. Historii schránky v klávesnici aplikace smazat neumí.
