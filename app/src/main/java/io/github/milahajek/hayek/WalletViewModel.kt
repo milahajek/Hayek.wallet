@@ -534,7 +534,18 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             "Poplatek zvýšen ✔\nNová transakce nahradila původní.\nTXID: $newId",
             "Fee raised ✔\nThe new transaction replaced the original.\nTXID: $newId"
         )
-        syncNow()
+        syncAfterBroadcast()
+    }
+
+    /**
+     * Načtení z uzlu hned po odeslání. Server (electrs) ještě chvíli nabízí právě nahrazenou transakci, uzel ji už
+     * nezná a načtení na tom selže. Odeslání přitom proběhlo: chyba načtení proto nesmí přepsat hlášku o úspěchu
+     * (dřív se po urychlení ukázalo „nepodařilo se spojit s uzlem“). Zkusí se jednou znovu po krátké pauze.
+     */
+    private suspend fun syncAfterBroadcast() {
+        if (runCatching { syncNow() }.isSuccess) return
+        kotlinx.coroutines.delay(3000)
+        runCatching { syncNow() }
     }
     var state by mutableStateOf<WalletState?>(null)
     var busy by mutableStateOf(false)
@@ -1317,7 +1328,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         } finally {
             // Ať to dopadlo jakkoli, nepřipravená transakce se nesmí odeslat podruhé a stav se musí načíst z uzlu.
             prepared = null
-            runCatching { syncNow() }
+            syncAfterBroadcast()
             syncOthersQuietly()
         }
     }

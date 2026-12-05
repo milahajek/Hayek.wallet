@@ -130,7 +130,9 @@ class Testy16ServerTest {
         assertTrue("první pokus: server nesmí dostat nic", taken.isEmpty())
 
         // Druhý pokus ve stejném běhu – úložiště je pořád plné.
-        val second = w.prepare(payee, 50_000, 2, false)
+        // Úprava po opravě N3b (1.30.9): záznam už v paměti nezůstává, takže minci nic nevynucuje a výběr je
+        // náhodný – stejné mince se proto pro druhý pokus vyberou ručně.
+        val second = w.prepare(payee, 50_000, 2, false, selected = first.inputIds.toSet())
         assertEquals("příprava: druhý pokus použije stejné mince jako první", first.inputIds.toSet(), second.inputIds.toSet())
         runCatching { w.signAndBroadcast(second) }
         assertTrue(
