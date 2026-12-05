@@ -454,12 +454,17 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
             .filter { it.isNotEmpty() }.distinct()
     }.getOrDefault(emptyList()).toMutableList()
 
-    /** Vrací false, když se záznam nepodařilo uložit do souboru (platí pak jen do konce běhu aplikace). */
+    /**
+     * Vrací false, když se záznam nepodařilo uložit do souboru. V paměti pak nezůstane: jinak by ho další pokus
+     * našel, na disk už nic nepsal a transakce by odešla bez uloženého záznamu (kontrola 27, N3b). Volající při
+     * false transakci neodešle, takže není co hlídat.
+     */
     @Synchronized private fun markUnsure(ids: List<String>): Boolean {
         val group = ids.filter { OUTPOINT.matches(it) }.toSet()
         if (group.isEmpty() || group in unsure) return true
+        if (runCatching { unsureFile.appendText(group.joinToString(",") + "\n") }.isFailure) return false
         unsure += group
-        return runCatching { unsureFile.appendText(group.joinToString(",") + "\n") }.isSuccess
+        return true
     }
 
     @Synchronized private fun clearUnsure(ids: List<String>) {
@@ -929,8 +934,7 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         // Mince se do pojistky zapíšou dřív, než transakce opustí telefon: kdyby aplikace skončila během čekání
         // na odpověď, peněženka by jinak o platbě nevěděla (kontrola 25, nález G3).
         // Když záznam nejde uložit (plné úložiště), transakce telefon neopustí: bez záznamu by po ukončení
-        // aplikace pojistka neplatila (kontrola 26, N3). V paměti záznam zůstává – nic se nestane, mince jen
-        // bude do konce běhu povinná v další platbě.
+        // aplikace pojistka neplatila (kontrola 26, N3).
         check(markUnsure(spent)) {
             L(
                 "Platbu se nepodařilo bezpečně zaznamenat do úložiště telefonu, proto nebyla odeslána. Uvolněte v telefonu místo a zkuste to znovu.",
