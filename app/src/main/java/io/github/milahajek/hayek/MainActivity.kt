@@ -302,9 +302,11 @@ fun App(vm: WalletViewModel, act: FragmentActivity) {
     val screen = vm.screen
     // Zákaz snímků obrazovky: vždy na obrazovkách se slovy a klíči, jinde podle volby uživatele.
     val protect = vm.screenProtected
-    SideEffect {
-        if (protect) act.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        else act.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    // Zapíná se hned, vypíná až po doběhnutí přechodu: odcházející obrazovka se slovy je ještě zlomek sekundy vidět
+    // a ochrana při tom nesmí chybět (kontrola 24, nález K).
+    SideEffect { if (protect) act.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+    LaunchedEffect(protect) {
+        if (!protect) { kotlinx.coroutines.delay(600); act.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
     }
     val inWallet = listOf(Screen.Receive, Screen.Send, Screen.Seed, Screen.Settings, Screen.Coins, Screen.Export,
         Screen.Lightning, Screen.LnPay, Screen.LnReceive, Screen.LnSetup)

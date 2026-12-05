@@ -418,8 +418,10 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
 
         /** Všechny soubory jedné peněženky (databáze BDK + seznam vlastních odeslaných transakcí) – pro mazání. */
         fun files(db: File) =
-            listOf(db, File(db.path + "-wal"), File(db.path + "-shm"), sentFile(db))
+            listOf(db, File(db.path + "-wal"), File(db.path + "-shm"), sentFile(db), unsureFile(db))
         private fun sentFile(db: File) = File(db.path + ".sent")
+        private fun unsureFile(db: File) = File(db.path + ".unsure")
+        private val OUTPOINT = Regex("[0-9a-f]{64}:\\d{1,10}")
     }
 
     /**
@@ -436,6 +438,31 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
     @Synchronized private fun markSent(txid: String) {
         if (sent.add(txid)) runCatching { sentFile.appendText(txid + "\n") }
     }
+
+    /**
+     * Mince (txid:vout) utracené transakcí, kterou jsme podepsali a předali serveru, ale server ji nepotvrdil ani
+     * na dotaz nezná. Taková transakce může přesto být v síti (lživý nebo rozbitý server). Dokud tyto mince
+     * peněženka vidí jako neutracené, musí každá další platba aspoň jednu z nich použít – pak se obě transakce
+     * navzájem vylučují a příjemce nemůže dostat peníze dvakrát (kontrola 24, nález G).
+     * Soubor se při poškození databáze nemaže – nejsou v něm data ze serveru.
+     */
+    private val unsureFile = unsureFile(dbFile)
+    private val unsure: MutableSet<String> = runCatching {
+        unsureFile.readLines().map { it.trim() }.filter { OUTPOINT.matches(it) }
+    }.getOrDefault(emptyList()).toMutableSet()
+
+    @Synchronized private fun markUnsure(ids: List<String>) {
+        val added = ids.filter { OUTPOINT.matches(it) && unsure.add(it) }
+        if (added.isNotEmpty()) runCatching { unsureFile.appendText(added.joinToString("") { it + "\n" }) }
+    }
+
+    /**
+     * Mince z nejistého odeslání, které peněženka právě vidí jako neutracené. Záznamy se záměrně nemažou: seznam
+     * mincí bývá prázdný i z jiných důvodů (čerstvě otevřená nebo znovu načítaná databáze) a utracená mince se
+     * může po nahrazení transakce vrátit. Nejistých odeslání je za život peněženky jen pár.
+     */
+    @Synchronized private fun unsureStill(all: List<CoinItem>): Set<String> =
+        if (unsure.isEmpty()) emptySet() else all.map { it.id }.filter { it in unsure }.toSet()
 
     fun sentHere(txid: String): Boolean = txid in sent
 
@@ -734,13 +761,24 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
                 "A selected coin is no longer available or is frozen."
             )
         }
+        // Předchozí odeslání s nejistým výsledkem: nová platba musí použít aspoň jednu jeho minci (viz [unsure]).
+        val must = unsureStill(all)
+        val forced = if (must.isEmpty()) emptyList() else {
+            val usable = (if (chosen.isNotEmpty()) chosen else available).filter { it.id in must }
+            require(usable.isNotEmpty()) { unsureMessage(must) }
+            if (chosen.isNotEmpty() || sendAll) emptyList() else usable   // „poslat vše“ je bere tak jako tak
+        }
         if (chosen.isNotEmpty()) {
             builder = builder.addUtxos(chosen.map { OutPoint(Txid.fromString(it.txid), it.vout.toUInt()) })
                 .manuallySelectedOnly()
-        } else if (autoAvoid.isNotEmpty()) {
-            builder = builder.unspendable(autoAvoid.map { id ->
+        } else {
+            if (autoAvoid.isNotEmpty()) builder = builder.unspendable(autoAvoid.map { id ->
                 OutPoint(Txid.fromString(id.substringBefore(':')), id.substringAfter(':').toUInt())
             })
+            // Povinné mince se přidají, zbytek doplní automatický výběr.
+            if (forced.isNotEmpty()) builder = builder.addUtxos(
+                forced.map { OutPoint(Txid.fromString(it.txid), it.vout.toUInt()) }
+            )
         }
         builder = if (sendAll) {
             val spend = chosen.ifEmpty { available }
@@ -776,11 +814,26 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
             .filter { it.scriptPubkey.toBytes().contentEquals(target) }
             .sumOf { it.value.toSat().toLong() }
         val inputIds = tx.input().map { "${it.previousOutput.txid}:${it.previousOutput.vout}" }
+        // Pojistka: ať výběr dopadl jakkoli, bez společné mince s nejistou platbou transakce nevznikne.
+        check(must.isEmpty() || inputIds.any { it in must }) { unsureMessage(must) }
         return PreparedTx(
             psbt, amount, fee, to.trim(), feeRateSatVb, tx.input().size, inputIds,
             untrustedInputs = inputIds.count { it in untrusted }
         )
     }
+
+    private fun unsureMessage(must: Set<String>) = L(
+        "Poslední odeslání z této peněženky mělo nejistý výsledek – server ho nepotvrdil, ale transakce mohla odejít. " +
+            "Aby příjemce nemohl dostat peníze dvakrát, musí nová platba použít stejnou minci jako ta nejistá. " +
+            "Ta teď není k dispozici (jiná skupina, ruční výběr bez ní, je zmrazená, nebo čeká na ověření bloku).\n\n" +
+            "Co s tím: v Mincích ji přidejte do výběru, případně rozmrazte, nebo plaťte ze skupiny, do které patří. " +
+            "Omezení zmizí samo, jakmile se mince utratí.\n\nMince: ",
+        "The last send from this wallet had an uncertain result – the server didn't confirm it, but the transaction " +
+            "may have gone out. So that the recipient can't be paid twice, a new payment must use the same coin as the " +
+            "uncertain one. It isn't available now (another group, a manual selection without it, frozen, or waiting for block verification).\n\n" +
+            "What to do: add it to the selection in Coins, unfreeze it if needed, or pay from the group it belongs to. " +
+            "The restriction disappears by itself once the coin is spent.\n\nCoin: "
+    ) + must.joinToString { it.take(12) + "…:" + it.substringAfter(':') }
 
     fun signAndBroadcast(p: PreparedTx, seed: String? = null): String {
         signPsbt(p.psbt, seed)
@@ -857,6 +910,9 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         } catch (e: Exception) {
             // Odpověď se mohla jen ztratit (nebo „už ji znám“): zeptáme se uzlu, jestli transakci má.
             if (!isOwnTxKnown(txid)) {
+                // Server transakci dostal a zapírá ji, nebo opravdu neodešla – nevíme. Její mince si zapamatujeme,
+                // aby další platba nemohla vzniknout nezávisle na ní.
+                markUnsure(tx.input().map { "${it.previousOutput.txid}:${it.previousOutput.vout}" })
                 throw IllegalStateException(
                     L(
                         "Transakci se nepodařilo odeslat, nebo to nejde ověřit. Nic znovu neposílejte, dokud se peněženka nenačte z uzlu.\n",

@@ -72,9 +72,12 @@ object IncomingNotifier {
     }
 
     fun disable(ctx: Context) {
-        WorkManager.getInstance(ctx).cancelUniqueWork(WORK)
+        runCatching { WorkManager.getInstance(ctx).cancelUniqueWork(WORK) }
         val ss = SecureStore(ctx)
-        val ids = ss.loadBg(LIST)?.let { fromJson(it).map { e -> e.id } }.orEmpty() + WalletRegistry.PRIMARY_ID
+        // Seznam nemusí jít přečíst (klíč v čipu chybí) – úklid se kvůli tomu nezastaví; kopie databází se stejně
+        // mažou i podle jména souboru níže.
+        val ids = runCatching { ss.loadBg(LIST)?.let { fromJson(it).map { e -> e.id } } }.getOrNull().orEmpty() +
+            WalletRegistry.PRIMARY_ID
         ss.removeBg(DESC)
         ss.removeBg(LIST)
         prefs(ctx).edit().clear().apply()

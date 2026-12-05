@@ -841,7 +841,18 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Volat až po úspěšném ověření otiskem/PINem. */
     fun unlocked() = run {
-        unlockEpoch = lockEpoch
+        val epoch = lockEpoch
+        unlockEpoch = epoch
+        try { openAfterAuth() } catch (e: Throwable) {
+            // Odemčení se nepovedlo: starší akce, která teprve doběhne, se nesmí chovat, jako by aplikace byla
+            // řádně odemčená (kontrola 24, nález J).
+            // Když se peněženka otevřela a selhalo až něco potom (třeba načtení z uzlu), odemčení platí.
+            if (unlockEpoch == epoch && core == null) unlockEpoch = -1
+            throw e
+        }
+    }
+
+    private suspend fun openAfterAuth() {
         // Všechna tajemství se dešifrují hned v 60s okně po ověření; přepínání je pak okamžité.
         val secrets = withContext(Dispatchers.IO) {
             wallets.mapNotNull { w ->
@@ -1435,6 +1446,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         prepared = null
         // Nic citlivého nesmí zůstat vidět nad zámkem ani se po odemčení vrátit.
         message = null; txDetail = null; bumpPrepared = null; rolls = ""; fingerprintCheck = null; pinNotice = null
+        // Ani oslavná obrazovka s částkou poslední platby (kontrola 24, nález H). Výsledek počká v pendingNotice.
+        success = null
         // Ani při zakládání úplně první peněženky nesmí hody a slova zůstat na obrazovce donekonečna.
         if (hasWallet) screen = Screen.Locked else if (inSecretSetup) screen = Screen.Welcome
     }
@@ -1502,8 +1515,12 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun deleteEverything() {
         lnClear()
-        IncomingNotifier.disable(getApplication()); notifyEnabled = false
+        // Nejdřív tajemství, potom úklid. Vypnutí upozornění čte zašifrovaný seznam a po ztrátě klíčů může selhat –
+        // mazání kvůli tomu nesmí skončit dřív, než začalo (kontrola 24, nález F).
         store.wipe()
+        runCatching { IncomingNotifier.disable(getApplication()) }; notifyEnabled = false
+        // Výsledek akce smazané peněženky nesmí počkat na první odemčení nové (nález I).
+        pendingNotice = null; success = null
         notesPrefs.edit().clear().apply(); notesVersion++
         tagPrefs.edit().clear().apply(); tagsVersion++; payFrom = null
         labelChanges = 0; offerLabelsImport = false; dustIds = emptySet()

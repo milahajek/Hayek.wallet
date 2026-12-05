@@ -133,6 +133,10 @@ class SecureStore(context: Context) {
     fun removeBg(name: String) = prefs.edit().remove("bg_$name").apply()
 
     private fun keyStore() = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+    /** Jméno klíče, který byl do StrongBoxu přesunut touto aplikací (viz [keyLevel]). */
+    private val SB_DONE = "sb_alias"
+    /** Pomocný záznam: jeho zápisem se před přesunem klíče ověří, že disk odpovídá paměti (viz [migrateToStrongBox]). */
+    private val MIG_CHECK = "mig_check"
 
     /** Vytvoří klíč; se strongBox = true v samostatném bezpečnostním čipu (StrongBox), jinak v TEE. */
     private fun generate(a: String, strongBox: Boolean): SecretKey {
@@ -159,7 +163,13 @@ class SecureStore(context: Context) {
         // Nový klíč by data stejně neotevřel – jen by chybu zamaskoval nesrozumitelnou hláškou.
         if (hasAnySecret()) throw KeyLostException()
         // Nový klíč: nejdřív zkusit StrongBox, když ho telefon nemá, běžné chráněné úložiště.
-        return try { generate(alias, true) } catch (_: StrongBoxUnavailableException) { generate(alias, false) }
+        // Některé telefony hlásí potíž StrongBoxu jinou výjimkou než StrongBoxUnavailableException. Tady ještě není
+        // co ztratit (žádná data klíčem zašifrovaná nejsou), proto se náhradní cesta zkusí po jakékoli chybě
+        // (kontrola 24, nález C). Zbytek po nepovedeném pokusu se nejdřív uklidí.
+        return try { generate(alias, true) } catch (_: Exception) {
+            runCatching { keyStore().deleteEntry(alias) }
+            generate(alias, false)
+        }
     }
 
     /**
@@ -184,7 +194,10 @@ class SecureStore(context: Context) {
             KeyProperties.SECURITY_LEVEL_STRONGBOX -> "STRONGBOX"
             KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT -> "TEE"
             else -> "SOFTWARE"
-        } else @Suppress("DEPRECATION") if (info.isInsideSecureHardware) "TEE" else "SOFTWARE"
+        } else if (prefs.getString(SB_DONE, null) == alias) "STRONGBOX"
+        // Android 11 úroveň „StrongBox“ zjistit neumí; že tam klíč je, víme z vlastního záznamu o přesunu.
+        // Bez něj by se klíč přesouval při každém odemčení (kontrola 24, nález B).
+        else @Suppress("DEPRECATION") if (info.isInsideSecureHardware) "TEE" else "SOFTWARE"
     } catch (_: Exception) { null }
 
     /**
@@ -198,6 +211,11 @@ class SecureStore(context: Context) {
         val seed = if (hasLegacySeed()) loadSeed() else null
         val extras = names.associateWith { loadExtra(it) }
         val newAlias = if (alias == "seed_key_sb1") "seed_key_sb2" else "seed_key_sb1"
+        // Klíč jménem newAlias může být zbytek po minulém pokusu, jehož návrat se nepodařilo zapsat – pak je na
+        // disku generace zašifrovaná právě jím a v paměti ta stará. Smazat ho smíme až ve chvíli, kdy disk
+        // prokazatelně odpovídá paměti (ta vždy ukazuje na [alias]). Android zapisuje soubor celý, takže úspěšný
+        // zápis čehokoli to zaručí; když neprojde, přesun se tentokrát nekoná a nic se nemaže (kontrola 24, nález A).
+        if (!prefs.edit().putLong(MIG_CHECK, System.currentTimeMillis()).commit()) return false
         keyStore().deleteEntry(newAlias)
         val nk = try { generate(newAlias, true) } catch (_: StrongBoxUnavailableException) { return false }
         fun enc(v: String): Pair<String, String> {
@@ -212,6 +230,7 @@ class SecureStore(context: Context) {
             if (v != null) enc(v).let { (ct, iv) -> changed["x_$n"] = ct; changed["x_${n}_iv"] = iv }
         }
         changed["key_alias"] = newAlias
+        changed[SB_DONE] = newAlias
         val before = changed.keys.associateWith { prefs.getString(it, null) }
         // Selhání zápisu: hodnoty v paměti se vrátí na původní (šifrované starým klíčem), teprve pak smí zmizet
         // nový klíč. Dřív zůstala v paměti nová šifra a jméno smazaného klíče (kontrola 19, A1).
@@ -248,6 +267,9 @@ class SecureStore(context: Context) {
                 "iv" to Base64.encodeToString(c.iv, Base64.NO_WRAP),
                 "key_alias" to alias,
             ))) throw StorageWriteException()
+        // Hlídač otisků musí existovat od chvíle, kdy je co hlídat – ne až od příštího odemčení. Jinak by se otisk
+        // přidaný mezitím stal součástí výchozího stavu (kontrola 24, nález E). Volání je bezpečné opakovat.
+        ensureBioCanary()
     }
 
     /** Musí se volat do 60 s po úspěšném ověření. */
@@ -269,6 +291,7 @@ class SecureStore(context: Context) {
                 "x_${name}_iv" to Base64.encodeToString(c.iv, Base64.NO_WRAP),
                 "key_alias" to alias,
             ))) throw StorageWriteException()
+        ensureBioCanary()   // viz saveSeed
     }
 
     fun hasExtra(name: String) = prefs.contains("x_$name")
@@ -324,7 +347,11 @@ class SecureStore(context: Context) {
             return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply { init(spec) }
                 .generateKey()
         }
-        return try { gen(true) } catch (_: StrongBoxUnavailableException) { gen(false) }
+        // Stejně jako u klíče k datům: nový klíč, není co ztratit → náhradní cesta po jakékoli chybě StrongBoxu.
+        return try { gen(true) } catch (_: Exception) {
+            runCatching { keyStore().deleteEntry(signAlias) }
+            gen(false)
+        }
     }
 
     /** Šifra pro první zabalení datového klíče (použije se až po ověření v dialogu). */
