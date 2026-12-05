@@ -420,6 +420,93 @@ class ServerAttackTest {
         assertEquals("tři platby ze stejného období = jedno stažení", 1, server.log.count { it == "blockchain.block.headers" })
     }
 
+    // --- doplněno podle mutačního testování (prosinec 2026): přesné hranice ověřování bloků ---
+
+    @Test fun verify_nesmyslneVyskySeOdmitnouBezSite() {
+        val world = World(); repeat(3) { world.mine() }
+        val res = ChainVerifier.verify(world.verifier(), mapOf(
+            "minus" to (-1 to "aa".repeat(32)), "moc" to (100_000_001 to "bb".repeat(32)),
+        )) { error("kvůli nesmyslné výšce se nemá nic stahovat") }
+        assertEquals(mapOf("minus" to false, "moc" to false), res)
+    }
+
+    @Test fun verify_krajniJesteMozneVysky_sePtajiServeru() {
+        val world = World(); repeat(3) { world.mine() }
+        server.headers = world.chain
+        var opened = 0
+        val res = ChainVerifier.verify(world.verifier(), mapOf(
+            "nula" to (0 to FakeElectrum.GENESIS_HASH), "strop" to (100_000_000 to "bb".repeat(32)),
+        )) { opened++; ElectrumRaw.open(server.url, noPins) }
+        assertEquals("blok 0 se ověří proti kontrolnímu bodu", true, res["nula"])
+        assertEquals("výšku 100 000 000 server nemá", false, res["strop"])
+        assertEquals("spojení se otevře jednou a sdílí se", 1, opened)
+    }
+
+    @Test fun verify_blokNaKonciOverenehoRetezu_nepotrebujeSit() {
+        val world = World(); repeat(5) { world.mine() }
+        val chain = world.verifier()
+        chain.extendTo(world.height) { st, n -> world.chain.subList(st, minOf(world.chain.size, st + n)).fold(ByteArray(0)) { a, b -> a + b } }
+        assertEquals(world.height, chain.tip())
+        val res = ChainVerifier.verify(chain, mapOf(
+            "konec" to (world.height to HeaderMath.hash(world.chain.last())),
+            "prvni" to (2016 to HeaderMath.hash(world.chain[2016])),
+            "lez" to (world.height to "cd".repeat(32)),
+        )) { error("vše je už ověřené, síť není potřeba") }
+        assertEquals(mapOf("konec" to true, "prvni" to true, "lez" to false), res)
+    }
+
+    @Test fun verify_blokTesneZaKoncem_seDotahne_aBlokZaKoncemServeruNeprojde() {
+        val world = World(); repeat(5) { world.mine() }
+        val chain = world.verifier()
+        chain.extendTo(world.height - 1) { st, n -> world.chain.subList(st, minOf(world.chain.size, st + n)).fold(ByteArray(0)) { a, b -> a + b } }
+        server.headers = world.chain
+        val res = ChainVerifier.verify(chain, mapOf(
+            "novy" to (world.height to HeaderMath.hash(world.chain.last())),
+            "zaKoncem" to (world.height + 1 to "dd".repeat(32)),
+        )) { ElectrumRaw.open(server.url, noPins) }
+        assertEquals(mapOf("novy" to true, "zaKoncem" to false), res)
+        assertEquals(world.height, chain.tip())
+    }
+
+    @Test fun verify_bezSpojeniNicNetvrdi() {
+        val world = World(); repeat(3) { world.mine() }
+        val res = ChainVerifier.verify(world.verifier(), mapOf("x" to (world.height to HeaderMath.hash(world.chain.last())))) {
+            throw java.io.IOException("síť nejde")
+        }
+        assertTrue("co se nepodařilo ověřit, ve výsledku chybí", res.isEmpty())
+        assertTrue(ChainVerifier.verify(world.verifier(), emptyMap()) { error("nic k ověření") }.isEmpty())
+    }
+
+    @Test fun electrumRaw_chybaServeruAMeze() {
+        val world = World(); repeat(3) { world.mine() }
+        server.headers = world.chain
+        ElectrumRaw.open(server.url, noPins).use { raw ->
+            assertEquals(world.height, raw.tipHeight())
+            assertEquals(2016 * 80, raw.headers(0, 2016).size)
+            assertEquals(80, raw.headers(world.height, 1).size)
+            assertThrows(IllegalArgumentException::class.java) { raw.headers(0, 2017) }
+            assertThrows(IllegalArgumentException::class.java) { raw.headers(0, 0) }
+            assertThrows(IllegalArgumentException::class.java) { raw.headers(-1, 1) }
+            assertEquals(80, raw.headers(0, 1).size)
+            // chybová odpověď serveru se nesmí vzít jako výsledek
+            server.cheat = { m, _, _ -> if (m == "blockchain.headers.subscribe") FakeElectrum.Err("zavreno") else null }
+            val e = assertThrows(java.io.IOException::class.java) { raw.tipHeight() }
+            assertTrue(e.message, e.message!!.contains("zavreno"))
+            // výška, kterou server tvrdí, má strop
+            server.cheat = { m, _, _ -> if (m == "blockchain.headers.subscribe") org.json.JSONObject().put("height", 100_000_001) else null }
+            assertThrows(IllegalArgumentException::class.java) { raw.tipHeight() }
+            server.cheat = { m, _, _ -> if (m == "blockchain.headers.subscribe") org.json.JSONObject().put("height", 100_000_000) else null }
+            assertEquals(100_000_000, raw.tipHeight())
+            server.cheat = { m, _, _ -> if (m == "blockchain.headers.subscribe") org.json.JSONObject().put("height", -1) else null }
+            assertThrows(IllegalArgumentException::class.java) { raw.tipHeight() }
+            // server vrátí víc hlaviček, než o kolik byl požádán
+            server.cheat = { m, _, _ -> if (m == "blockchain.block.headers") org.json.JSONObject().put("hex", "00".repeat(161)) else null }
+            assertThrows(IllegalArgumentException::class.java) { raw.headers(0, 2) }
+            server.cheat = { m, _, _ -> if (m == "blockchain.block.headers") org.json.JSONObject().put("hex", "00".repeat(160)) else null }
+            assertEquals(160, raw.headers(0, 2).size)
+        }
+    }
+
     @Test fun attack_floodOfFakeOldPaymentsDoesNotForceHugeDownloads() {
         // Server vymyslí platby ve stovkách různých starých období, aby telefon při každé synchronizaci stahoval stovky MB.
         val world = World(); repeat(2) { world.mine() }

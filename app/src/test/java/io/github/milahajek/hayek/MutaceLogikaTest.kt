@@ -149,4 +149,60 @@ class MutaceLogikaTest {
         assertEquals(29, rec.size)
         assertEquals("x", SealBox.decrypt(key, "s", rec))
     }
+
+    // ---------- připojení k Lightning uzlu ----------
+
+    @Test fun lnd_port_hranice() {
+        assertEquals("uzel.local:1", normalizeLndHost("uzel.local:1"))
+        assertEquals("uzel.local:65535", normalizeLndHost("uzel.local:65535"))
+        assertThrows(IllegalArgumentException::class.java) { normalizeLndHost("uzel.local:0") }
+        assertThrows(IllegalArgumentException::class.java) { normalizeLndHost("uzel.local:65536") }
+        assertEquals("bez portu se doplní 8080", "uzel.local:8080", normalizeLndHost("https://uzel.local/"))
+    }
+
+    @Test fun lnd_pristupovyKlic_hraniceDelky() {
+        assertEquals(100, macaroonToHex("ab".repeat(50)).length)
+        assertThrows("49 bajtů je neúplný klíč", IllegalArgumentException::class.java) { macaroonToHex("ab".repeat(49)) }
+        assertThrows(IllegalArgumentException::class.java) { macaroonToHex("  ") }
+        assertEquals("velká písmena se sjednotí", "ab".repeat(50), macaroonToHex("AB".repeat(50)))
+    }
+
+    @Test fun lnd_otiskCertifikatu_zQrKodu() {
+        val mac = "ab".repeat(60)
+        val fp = (0 until 32).joinToString(":") { "%02X".format(it) }
+        assertEquals(fp, parseLndConnect("lndconnect://10.0.0.5:8080?macaroon=$mac&certfp=${fp.lowercase()}").certFp)
+        assertNull("poškozený otisk se nepoužije", parseLndConnect("lndconnect://10.0.0.5:8080?macaroon=$mac&certfp=AA:BB").certFp)
+        assertNull(parseLndConnect("lndconnect://10.0.0.5:8080?macaroon=$mac").certFp)
+        assertNull("prázdný certifikát není otisk", parseLndConnect("lndconnect://10.0.0.5:8080?macaroon=$mac&cert=").certFp)
+        // certifikát v QR kódu → otisk SHA-256 jeho obsahu
+        val der = byteArrayOf(1, 2, 3, 4)
+        val b64 = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(der)
+        val want = java.security.MessageDigest.getInstance("SHA-256").digest(der).joinToString(":") { "%02X".format(it) }
+        assertEquals(want, parseLndConnect("lndconnect://10.0.0.5:8080?macaroon=$mac&cert=$b64").certFp)
+        assertEquals(want, certFingerprintFromBase64(b64))
+        assertNull(certFingerprintFromBase64("***"))
+    }
+
+    @Test fun lnd_fakturaMusiBytDelsiNezPadesatZnaku() {
+        assertFalse(LndClient.looksLikeInvoice("lnbc" + "1".repeat(46)))      // 50 znaků
+        assertTrue(LndClient.looksLikeInvoice("lnbc" + "1".repeat(47)))       // 51 znaků
+        assertFalse(LndClient.looksLikeInvoice("lntb" + "1".repeat(60)))
+    }
+
+    @Test fun lnd_kazdyDuvodSelhaniMaVlastniHlasku() {
+        val reasons = listOf(
+            "FAILURE_REASON_NO_ROUTE", "FAILURE_REASON_INSUFFICIENT_BALANCE", "FAILURE_REASON_TIMEOUT",
+            "FAILURE_REASON_INCORRECT_PAYMENT_DETAILS", "invoice is already paid", "ALREADY_PAID",
+            "self-payments not allowed", "invoice expired", "neco uplne jineho",
+        )
+        val msgs = reasons.map { LndClient.translateFailure(it) }
+        // „already paid“ a „ALREADY_PAID“ jsou tatáž hláška, ostatní se liší
+        assertEquals(msgs[4], msgs[5])
+        assertEquals(8, msgs.toSet().size)
+        assertTrue("neznámý důvod se ukáže doslova", msgs.last().contains("neco uplne jineho"))
+        assertFalse(msgs[3].contains("INCORRECT_PAYMENT_DETAILS"))
+        assertFalse(msgs[6].contains("self-payments"))
+        assertFalse(msgs[7].contains("invoice expired"))
+        assertFalse(msgs[4].contains("already paid"))
+    }
 }
