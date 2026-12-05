@@ -1,0 +1,52 @@
+# Automatické testy: při každé změně kódu se přeloží aplikace a spustí všechny testy.
+# Nic nepodepisuje a nic nevydává – k podpisovému klíči ani k žádným tajemstvím nemá přístup.
+name: Testy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      # Akce jsou připíchnuté na konkrétní commit (ne na značku, kterou lze přepsat).
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      # Ověří, že gradle-wrapper.jar je pravý (kontrolní součet proti seznamu od Gradle).
+      - uses: gradle/actions/wrapper-validation@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - name: Testy
+        run: ./gradlew testDebugUnitTest --no-daemon --stacktrace
+      - name: Souhrn
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, xml.etree.ElementTree as ET
+          tot = fail = skip = 0
+          bad = []
+          for p in glob.glob('app/build/test-results/testDebugUnitTest/*.xml'):
+              for tc in ET.parse(p).getroot().findall('testcase'):
+                  tot += 1
+                  if tc.find('failure') is not None or tc.find('error') is not None:
+                      fail += 1; bad.append(tc.get('classname', '').split('.')[-1] + '.' + tc.get('name', ''))
+                  if tc.find('skipped') is not None:
+                      skip += 1
+          print(f'### Testy: {tot} celkem, {fail} selhalo, {skip} přeskočeno')
+          for b in bad:
+              print(f'- {b}')
+          PY
