@@ -154,6 +154,79 @@ class HeaderChainTest {
         assertEquals(HeaderMath.hash(w.fresh[18]), c.hashAt(2016 + 18, w.fetch))
     }
 
+    // --- doplněno podle mutačního testování (prosinec 2026) ---
+
+    @Test fun hashAt_hraniceMeziStarymANovymUsekem() {
+        val w = World(); w.mine(5)
+        val c = w.chain(); c.extendTo(2016 + 4, w.fetch)
+        assertEquals("první blok za kontrolním bodem", HeaderMath.hash(w.fresh[0]), c.hashAt(2016, w.fetch))
+        assertEquals("poslední blok starého období", HeaderMath.hash(w.oldChunk[2015]), c.hashAt(2015, w.fetch))
+        assertEquals("blok 0", HeaderMath.hash(w.oldChunk[0]), c.hashAt(0, w.fetch))
+        assertEquals(HeaderMath.hash(w.fresh[4]), c.hashAt(2016 + 4, w.fetch))
+        assertThrows("blok za ověřeným koncem", ChainMismatch::class.java) { c.hashAt(2016 + 5, w.fetch) }
+        assertThrows(IllegalArgumentException::class.java) { c.hashAt(-1, w.fetch) }
+    }
+
+    @Test fun overenyStaryBlokSePamatujeIPoNovemOtevreni() {
+        val w = World()
+        val dir = tmp.newFolder()
+        val c = HeaderChain(dir, w.cp, easy)
+        assertFalse(c.knownOld(777))
+        c.hashAt(777, w.fetch)
+        assertTrue(c.knownOld(777))
+        assertTrue("celé období je v paměti", c.knownOld(5))
+        // nový objekt nad stejnou složkou: zapsaný blok zná, jiný z téhož období už ne (paměť je pryč)
+        val again = HeaderChain(dir, w.cp, easy)
+        assertTrue(again.knownOld(777))
+        assertFalse(again.knownOld(5))
+        assertEquals(HeaderMath.hash(w.oldChunk[777]), again.hashAt(777) { _, _ -> error("nemá se stahovat") })
+    }
+
+    @Test fun hlubsiReorganizaceSeDotahne() {
+        // nahradí se posledních 30 bloků – víc než jedno „couvnutí“ o 12
+        val w = World(); w.mine(60)
+        val c = w.chain(); c.extendTo(2016 + 59, w.fetch)
+        repeat(30) { w.fresh.removeAt(w.fresh.size - 1) }
+        w.mine(35, seed = 5000)
+        c.extendTo(2016 + 64, w.fetch)
+        assertEquals(w.tipHash(), c.hashAt(2016 + 64, w.fetch))
+        assertEquals(HeaderMath.hash(w.fresh[29]), c.hashAt(2016 + 29, w.fetch))
+        assertEquals(HeaderMath.hash(w.fresh[30]), c.hashAt(2016 + 30, w.fetch))
+    }
+
+    @Test fun velmiHlubokaReorganizace_zacneZnovuOdKontrolnihoBodu() {
+        // nahradí se 55 z 60 bloků – tři couvnutí o 12 nestačí, řetěz se ověří znovu od kontrolního bodu
+        val w = World(); w.mine(60)
+        val c = w.chain(); c.extendTo(2016 + 59, w.fetch)
+        repeat(55) { w.fresh.removeAt(w.fresh.size - 1) }
+        w.mine(60, seed = 9000)
+        c.extendTo(2016 + 64, w.fetch)
+        assertEquals(2016 + 64, c.tip())
+        assertEquals(w.tipHash(), c.hashAt(2016 + 64, w.fetch))
+        assertEquals(HeaderMath.hash(w.fresh[4]), c.hashAt(2016 + 4, w.fetch))
+        assertEquals(HeaderMath.hash(w.fresh[5]), c.hashAt(2016 + 5, w.fetch))
+    }
+
+    @Test fun serverKteryNikdyNenavaze_skonciChybouANezacykliSe() {
+        val w = World(); w.mine(20)
+        val c = w.chain(); c.extendTo(2016 + 19, w.fetch)
+        // vymyšlený řetěz 40 bloků s odvedenou prací, který nenavazuje ani na kontrolní bod
+        val fake = ArrayList<ByteArray>()
+        var prev = "ab".repeat(32)
+        repeat(40) { i -> header(prev, 5_000_000L + i * 600, 0x207fffffL, 7000 + i, easy).also { fake += it; prev = HeaderMath.hash(it) } }
+        var calls = 0
+        assertThrows(ChainMismatch::class.java) {
+            c.extendTo(2016 + 39) { st, n ->
+                calls++
+                fake.subList(st - 2016, minOf(fake.size, st - 2016 + n)).fold(ByteArray(0)) { a, b -> a + b }
+            }
+        }
+        assertTrue("počet dotazů na server je omezený (bylo jich $calls)", calls in 1..12)
+        // a poctivý server potom řetěz zase dotáhne
+        w.mine(5); c.extendTo(2016 + 24, w.fetch)
+        assertEquals(w.tipHash(), c.hashAt(2016 + 24, w.fetch))
+    }
+
     @Test fun verifierFlagsPaymentInFakeBlock() {
         val w = World(); w.mine(10)
         val c = w.chain(); c.extendTo(2016 + 9, w.fetch)
