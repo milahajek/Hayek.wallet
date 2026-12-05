@@ -1,0 +1,1 @@
+Doladění podle ověřovací kontroly: po přesunu šifrovacího klíče do StrongBoxu zůstává starý klíč v telefonu jako pojistka pro případ náhlého výpadku napájení, pojistka proti dvojí platbě se zapisuje už před odesláním a platí zvlášť pro každé nejisté odeslání (a přibírá jen jednu minci), klíč slov neskončí potichu mimo StrongBox, zamčení během odemykání už peněženku neukáže.

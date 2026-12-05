@@ -53,6 +53,12 @@ class StorageWriteException : java.io.IOException(
 // commit() místo apply() je záměrné: zašifrované tajemství musí být na disku dřív, než se pokračuje.
 @android.annotation.SuppressLint("ApplySharedPref")
 class SecureStore(context: Context) {
+    companion object {
+        /** Hodiny (v testech jdou posunout). */
+        internal var clock: () -> Long = { System.currentTimeMillis() }
+        /** Za jak dlouho po nepovedeném pokusu o přesun klíče se smí uklidit jeho zbytek a zkusit to znovu. */
+        internal const val RETRY_AFTER_MS = 60 * 60 * 1000L
+    }
     private val prefs = context.getSharedPreferences("secure", Context.MODE_PRIVATE)
     /** Alias klíče: starší instalace „seed_key_v1“ (TEE), nové a přesunuté klíče ve StrongBoxu „seed_key_sb…“. */
     private var alias: String = prefs.getString("key_alias", null) ?: detectAlias()
@@ -137,9 +143,12 @@ class SecureStore(context: Context) {
     private val SB_DONE = "sb_alias"
     /** Pomocný záznam: jeho zápisem se před přesunem klíče ověří, že disk odpovídá paměti (viz [migrateToStrongBox]). */
     private val MIG_CHECK = "mig_check"
+    /** Klíče vytvořené tímto objektem (tedy v tomto běhu aplikace) – viz [migrateToStrongBox]. */
+    private val createdHere = HashSet<String>()
 
     /** Vytvoří klíč; se strongBox = true v samostatném bezpečnostním čipu (StrongBox), jinak v TEE. */
     private fun generate(a: String, strongBox: Boolean): SecretKey {
+        createdHere += a
         val spec = KeyGenParameterSpec.Builder(a, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
@@ -203,7 +212,7 @@ class SecureStore(context: Context) {
     /**
      * Přesune šifrovací klíč do StrongBoxu (samostatný bezpečnostní čip), pokud ho telefon má a klíč tam ještě není.
      * Volat jen do 60 s po ověření. Bezpečné: nový klíč se použije až po úspěšném zašifrování všeho,
-     * starý se smaže až potom. Vrací true, pokud se přesunulo.
+     * starý klíč v telefonu zůstává jako pojistka. Vrací true, pokud se přesunulo.
      */
     fun migrateToStrongBox(hasStrongBox: Boolean): Boolean {
         val names = prefs.all.keys.filter { it.startsWith("x_") && !it.endsWith("_iv") }.map { it.removePrefix("x_") }
@@ -215,8 +224,17 @@ class SecureStore(context: Context) {
         // disku generace zašifrovaná právě jím a v paměti ta stará. Smazat ho smíme až ve chvíli, kdy disk
         // prokazatelně odpovídá paměti (ta vždy ukazuje na [alias]). Android zapisuje soubor celý, takže úspěšný
         // zápis čehokoli to zaručí; když neprojde, přesun se tentokrát nekoná a nic se nemaže (kontrola 24, nález A).
-        if (!prefs.edit().putLong(MIG_CHECK, System.currentTimeMillis()).commit()) return false
-        keyStore().deleteEntry(newAlias)
+        val now = clock()
+        val lastAttempt = prefs.getLong(MIG_CHECK, 0L)
+        if (!prefs.edit().putLong(MIG_CHECK, now).commit()) return false
+        // Ani úspěšný zápis není hned „navždy“: při náhlém výpadku napájení krátce po něm může telefon vrátit
+        // předchozí podobu souboru (kontrola 25, nález P1). Zbytek po minulém pokusu se proto maže jen tehdy, když
+        // ho nevytvořil tento běh aplikace a od posledního pokusu uplynula aspoň hodina; jinak se přesun odloží.
+        if (keyStore().containsAlias(newAlias)) {
+            val settled = newAlias !in createdHere && lastAttempt > 0L && now - lastAttempt >= RETRY_AFTER_MS
+            if (!settled) return false
+            keyStore().deleteEntry(newAlias)
+        }
         val nk = try { generate(newAlias, true) } catch (_: StrongBoxUnavailableException) { return false }
         fun enc(v: String): Pair<String, String> {
             val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, nk) }
@@ -234,7 +252,8 @@ class SecureStore(context: Context) {
         val before = changed.keys.associateWith { prefs.getString(it, null) }
         // Selhání zápisu: hodnoty v paměti se vrátí na původní (šifrované starým klíčem), teprve pak smí zmizet
         // nový klíč. Dřív zůstala v paměti nová šifra a jméno smazaného klíče (kontrola 19, A1).
-        if (!commitOrRollback(prefs, changed)) { runCatching { keyStore().deleteEntry(newAlias) }; return false }
+        // Nový klíč se při neúspěchu nemaže hned (stejné pravidlo jako níže) – uklidí ho až pozdější pokus.
+        if (!commitOrRollback(prefs, changed)) return false
         val old = alias
         alias = newAlias
         // Starý klíč se smaže až poté, co se nová generace opravdu podaří otevřít.
@@ -244,16 +263,18 @@ class SecureStore(context: Context) {
         if (!readable) {
             // Návrat jedním zápisem (staré šifry i původní jméno klíče, případně jeho odstranění). Android mění
             // hodnoty v paměti hned, takže v běžícím procesu platí stará generace vždy – proto alias = starý.
-            // Nový klíč se smaže jen při potvrzeném zápisu; jinak může být na disku nová generace a po restartu
-            // bude potřeba on. Starý klíč se nemaže nikdy (kontrola 22, nález 3).
+            // Nový klíč se tady nemaže, ani když se návrat zapsal: na disku může být (nebo se po výpadku napájení
+            // vrátit) nová generace a po restartu by byl potřeba on. Uklidí ho až některý z příštích pokusů o přesun,
+            // nejdřív za hodinu a v jiném běhu aplikace. Starý klíč se nemaže nikdy (kontroly 22 a 25).
             val back = prefs.edit()
             before.forEach { (k, v) -> if (v == null) back.remove(k) else back.putString(k, v) }
-            val restored = back.commit()
+            back.commit()
             alias = old
-            if (restored) runCatching { keyStore().deleteEntry(newAlias) }
             return false
         }
-        try { keyStore().deleteEntry(old) } catch (_: Exception) {}
+        // Starý klíč se po úspěšném přesunu záměrně NEMAŽE (kontrola 25, nález P1): kdyby telefon krátce po zápisu
+        // natvrdo ztratil napájení, může se vrátit předchozí podoba souboru, a tu otevře jen on. Nic nestojí,
+        // nic jím zašifrováno nezůstává a „smazat vše“ ho odstraní (viz [wipe]).
         return true
     }
 
@@ -347,11 +368,10 @@ class SecureStore(context: Context) {
             return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply { init(spec) }
                 .generateKey()
         }
-        // Stejně jako u klíče k datům: nový klíč, není co ztratit → náhradní cesta po jakékoli chybě StrongBoxu.
-        return try { gen(true) } catch (_: Exception) {
-            runCatching { keyStore().deleteEntry(signAlias) }
-            gen(false)
-        }
+        // Náhradní cesta mimo StrongBox jen když ho telefon opravdu nemá. Při jiné (třeba chvilkové) chybě čipu
+        // zapečetění raději selže – je dobrovolné a jde zopakovat – než aby klíč slov potichu skončil ve slabším
+        // úložišti, odkud se už nepřesouvá (kontrola 25, nález C2).
+        return try { gen(true) } catch (_: StrongBoxUnavailableException) { gen(false) }
     }
 
     /** Šifra pro první zabalení datového klíče (použije se až po ověření v dialogu). */

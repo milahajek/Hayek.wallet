@@ -190,7 +190,7 @@ class Testy12ServerTest {
         val sh = FakeElectrum.scripthash(script(address))
         server.history[sh] = server.history[sh].orEmpty() + (0 to id)
         w.sync()
-        if (w.coins().none { it.id == used })
-            assertTrue(other in w.prepare(payee, 20_000, 2, false, selected = setOf(other)).inputIds)
+        assertTrue("mince nejisté platby je teď utracená", w.coins().none { it.id == used })
+        assertTrue(other in w.prepare(payee, 20_000, 2, false, selected = setOf(other)).inputIds)
     }
 }

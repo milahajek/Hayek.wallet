@@ -843,7 +843,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     fun unlocked() = run {
         val epoch = lockEpoch
         unlockEpoch = epoch
-        try { openAfterAuth() } catch (e: Throwable) {
+        try { openAfterAuth(epoch) } catch (e: Throwable) {
             // Odemčení se nepovedlo: starší akce, která teprve doběhne, se nesmí chovat, jako by aplikace byla
             // řádně odemčená (kontrola 24, nález J).
             // Když se peněženka otevřela a selhalo až něco potom (třeba načtení z uzlu), odemčení platí.
@@ -852,7 +852,15 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private suspend fun openAfterAuth() {
+    private suspend fun openAfterAuth(epoch: Int) {
+        // Aplikace se mohla zamknout, zatímco odemykání běží (zhasnutí displeje). Pak se nesmí nic otevřít ani
+        // ukázat – jinak by peněženka byla vidět, dokud nedoběhne načítání z uzlu (kontrola 25, nález Z1).
+        fun lockedMeanwhile(): Boolean {
+            if (lockEpoch == epoch) return false
+            // Uklízí se jen po sobě: když už běží novější řádné odemčení, jeho stav se nechá být.
+            if (unlockEpoch == epoch) { cores.clear(); states.clear(); core = null; state = null; lnConfig = null }
+            return true
+        }
         // Všechna tajemství se dešifrují hned v 60s okně po ověření; přepínání je pak okamžité.
         val secrets = withContext(Dispatchers.IO) {
             wallets.mapNotNull { w ->
@@ -904,7 +912,9 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         var resetNote: String? = null
+        if (lockedMeanwhile()) return
         for (w in wallets) {
+            if (lockedMeanwhile()) return
             val sec = secrets[w.id] ?: continue
             val c = withContext(Dispatchers.IO) {
                 runCatching { WalletCore(dbFile(w.id), sec, serverUrl, pins).also { it.state() } }.getOrNull()
@@ -918,9 +928,11 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
                     "ℹ The local data of wallet „${walletName(w)}“ was damaged and is being reloaded from the node. Your money and words are safe. If you had manually frozen coins, please freeze them again (Coins ❄)."
                 )
             }
+            if (lockedMeanwhile()) return
             cores[w.id] = c
             remember(w.id, withContext(Dispatchers.IO) { c.state() })
         }
+        if (lockedMeanwhile()) return
         if (cores.isEmpty()) {
             lnConfig = null
             if (withContext(Dispatchers.IO) { store.keyUnusable() }) {
@@ -947,6 +959,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         )
         else resetNote?.let { message = it }
         if (activeId !in cores) cores.keys.firstOrNull()?.let { activeId = it }
+        if (lockedMeanwhile()) return
         activate(activeId)
         screen = Screen.Home
         // Výsledek akce, která doběhla za zámkem (viz pendingNotice), má přednost před běžnými poznámkami.

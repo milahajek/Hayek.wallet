@@ -439,9 +439,19 @@ abstract class Testy12Base {
             FakeAndroidKeyStore.usable()
         )
         phone = FakePhone(ApplicationProvider.getApplicationContext(), chip)
+        nowMs = 1_800_000_000_000L
+        SecureStore.clock = { nowMs }
     }
 
-    @After fun removeModel() = FakeAndroidKeyStore.uninstall()
+    @After fun removeModel() {
+        SecureStore.clock = { System.currentTimeMillis() }
+        FakeAndroidKeyStore.uninstall()
+    }
+
+    /** Hodiny modelu (doplněno ve verzi 1.30.7: zbytek po pokusu o přesun klíče se uklízí nejdřív za hodinu). */
+    protected var nowMs = 1_800_000_000_000L
+    /** O dvě hodiny později a v novém běhu aplikace. */
+    protected fun later(): SecureStore { nowMs += 2 * 60 * 60 * 1000L; return phone.restart() }
 
     /** Selže, když něco z [x] nejde přečíst nebo vrátí jinou hodnotu. */
     protected fun assertOpens(s: SecureStore, x: Expect, where: String) {

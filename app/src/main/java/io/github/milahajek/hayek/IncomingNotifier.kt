@@ -111,6 +111,9 @@ object IncomingNotifier {
         }
         val out = mutableListOf<Pair<String, TxItem>>()
         for (e in list) {
+            // Upozornění mohl mezitím někdo vypnout nebo peněženky smazat – pak se nic dalšího nezakládá ani
+            // nezapisuje (kontrola 25, nález M1).
+            if (!p.getBoolean("enabled", false)) return emptyList()
             // Chyba jedné peněženky (např. poškozená kopie) nesmí zastavit hlídání ostatních.
             // Kopii, kterou nejde otevřít, smažeme (příště se vytvoří znovu);
             // už viděné platby se kvůli „seen“ znovu nehlásí.
@@ -126,6 +129,7 @@ object IncomingNotifier {
                 core.sync()
                 core.state().txs.filter { it.deltaSat > 0 }
             }.getOrNull() ?: continue
+            if (!p.getBoolean("enabled", false)) { deleteDb(ctx, e.id); return emptyList() }
             val seen = p.getStringSet("seen", emptySet())!!
             val fresh = freshIncoming(incoming, seen, p.getBoolean(initKey(e.id), false))
             p.edit().putStringSet("seen", seen + incoming.map { it.txid }).putBoolean(initKey(e.id), true).apply()

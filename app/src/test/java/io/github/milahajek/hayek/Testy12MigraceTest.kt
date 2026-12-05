@@ -103,12 +103,21 @@ class Testy12MigraceTest : Testy12Base() {
             val x = c.build()
             val s = phone.restart()
             assertOpens(s, x, "${c.name} – před odemčením")
-            assertEquals("${c.name} – přesun klíče", c.migrates, unlock(s))
+            // Úprava ve verzi 1.30.7 (nález P1): zbytek cizího pokusu (stav H) se uklízí nejdřív za hodinu a v jiném
+            // běhu aplikace – první odemčení proto nic nepřesune, přesun proběhne až potom.
+            val delayed = c.name.startsWith("H:")
+            assertEquals("${c.name} – přesun klíče", c.migrates && !delayed, unlock(s))
             assertOpens(s, x, "${c.name} – po odemčení, stejný proces")
+            if (delayed) {
+                assertFalse("${c.name} – ani hned po restartu", unlock(phone.restart()))
+                assertTrue("${c.name} – o dvě hodiny později se přesune", unlock(later()))
+            }
             val s2 = phone.restart()
             assertOpens(s2, x, "${c.name} – po restartu")
             assertEquals("${c.name} – klíč má být ve StrongBoxu", "STRONGBOX", s2.keyLevel())
-            assertEquals("${c.name} – v čipu má zůstat jediný klíč k datům", 1, chip.seedKeys().size)
+            // Úprava ve verzi 1.30.7 (nález P1): starý klíč se po přesunu záměrně nemaže.
+            assertTrue("${c.name} – v čipu smí být nejvýš starý a nový klíč", chip.seedKeys().size <= 2)
+            if (c.migrates) assertTrue("${c.name} – starý klíč zůstává jako pojistka", c.alias in chip.keys)
             assertFalse("${c.name} – přesun se nesmí opakovat", unlock(s2))
             assertOpens(phone.restart(), x, "${c.name} – po druhém odemčení a restartu")
         }
@@ -168,7 +177,10 @@ class Testy12MigraceTest : Testy12Base() {
         for (c in cases().filter { it.migrates }) {
             phone.reset()
             val x = c.build()
-            val s = phone.restart()
+            var s = phone.restart()
+            if (c.name.startsWith("H:")) {      // viz stavy_*: zbytek cizího pokusu se uklízí až později
+                assertFalse(unlock(s)); assertOpens(s, x, "${c.name} – odložený přesun"); s = later()
+            }
             phone.recording = true
             assertTrue("${c.name}: přesun má proběhnout", unlock(s))
             phone.recording = false
