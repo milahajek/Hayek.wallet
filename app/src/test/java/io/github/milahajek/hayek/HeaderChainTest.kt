@@ -227,6 +227,21 @@ class HeaderChainTest {
         assertEquals(w.tipHash(), c.hashAt(2016 + 24, w.fetch))
     }
 
+    @Test fun nedopsanaHlavickaSeZarovna_aDalsiBlokySeUloziSpravne() {
+        val w = World(); w.mine(10)
+        val dir = tmp.newFolder()
+        HeaderChain(dir, w.cp, easy).extendTo(2016 + 9, w.fetch)
+        val f = java.io.File(dir, "headers.bin")
+        f.appendBytes(ByteArray(37) { 1 })                      // aplikace skončila uprostřed zápisu
+        val c = HeaderChain(dir, w.cp, easy)
+        assertEquals("soubor je zarovnaný na celé hlavičky", 0L, f.length() % 80)
+        assertEquals(2016 + 9, c.tip())
+        // nové bloky musí přijít přesně za poslední celou hlavičku
+        w.mine(6); c.extendTo(2016 + 15, w.fetch)
+        for (i in listOf(9, 10, 15)) assertEquals("blok ${2016 + i}", HeaderMath.hash(w.fresh[i]), c.hashAt(2016 + i, w.fetch))
+        assertEquals(16L * 80, f.length())
+    }
+
     @Test fun verifierFlagsPaymentInFakeBlock() {
         val w = World(); w.mine(10)
         val c = w.chain(); c.extendTo(2016 + 9, w.fetch)
