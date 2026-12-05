@@ -1,5 +1,7 @@
 # Hayek Wallet
 
+[![Testy](https://github.com/milahajek/Hayek.wallet/actions/workflows/testy.yml/badge.svg)](https://github.com/milahajek/Hayek.wallet/actions/workflows/testy.yml)
+
 **Bitcoinová peněženka pro Android, která se připojuje jen k vašemu vlastnímu uzlu a klíče vytváří z hodů kostkou.**
 *A Bitcoin wallet for Android that talks only to your own node and creates keys from dice rolls.* ([English below](#english))
 
