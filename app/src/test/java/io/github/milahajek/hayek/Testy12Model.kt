@@ -383,12 +383,14 @@ class FakePhone(base: Context, val chip: FakeChip) : ContextWrapper(base) {
 
     /** Proces skončil: paměť zmizí, zůstane disk a klíče. Přechodné poruchy pominuly, ověření je čerstvé. */
     fun restart(): SecureStore {
+        SecureStore.createdHere.clear()                 // nový běh aplikace (1.30.8: seznam je společný pro proces)
         disk = FakeDisk(disk.disk); hook(disk); trap = null; chip.clearFaults()
         return store()
     }
 
     /** Proces skončil přesně ve stavu [s]. */
     fun restartFrom(s: Snap): SecureStore {
+        SecureStore.createdHere.clear()
         chip.keys.clear(); chip.keys.putAll(s.keys)
         disk = FakeDisk(s.disk); hook(disk); trap = null; chip.clearFaults()
         return store()
@@ -396,6 +398,7 @@ class FakePhone(base: Context, val chip: FakeChip) : ContextWrapper(base) {
 
     /** Úplně nový telefon (mezi jednotlivými případy v jednom testu). */
     fun reset() {
+        SecureStore.createdHere.clear()
         chip.keys.clear(); chip.clearFaults(); chip.invalidated.clear()
         chip.hasStrongBox = true; chip.fingerprints = 1; chip.enrollStamp = 0
         disk = FakeDisk(); hook(disk); trap = null; recording = false; snaps.clear()
@@ -441,6 +444,7 @@ abstract class Testy12Base {
         phone = FakePhone(ApplicationProvider.getApplicationContext(), chip)
         nowMs = 1_800_000_000_000L
         SecureStore.clock = { nowMs }
+        SecureStore.createdHere.clear()
     }
 
     @After fun removeModel() {

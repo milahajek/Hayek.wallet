@@ -454,11 +454,12 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
             .filter { it.isNotEmpty() }.distinct()
     }.getOrDefault(emptyList()).toMutableList()
 
-    @Synchronized private fun markUnsure(ids: List<String>) {
+    /** Vrací false, když se záznam nepodařilo uložit do souboru (platí pak jen do konce běhu aplikace). */
+    @Synchronized private fun markUnsure(ids: List<String>): Boolean {
         val group = ids.filter { OUTPOINT.matches(it) }.toSet()
-        if (group.isEmpty() || group in unsure) return
+        if (group.isEmpty() || group in unsure) return true
         unsure += group
-        runCatching { unsureFile.appendText(group.joinToString(",") + "\n") }
+        return runCatching { unsureFile.appendText(group.joinToString(",") + "\n") }.isSuccess
     }
 
     @Synchronized private fun clearUnsure(ids: List<String>) {
@@ -927,7 +928,15 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         val spent = tx.input().map { "${it.previousOutput.txid}:${it.previousOutput.vout}" }
         // Mince se do pojistky zapíšou dřív, než transakce opustí telefon: kdyby aplikace skončila během čekání
         // na odpověď, peněženka by jinak o platbě nevěděla (kontrola 25, nález G3).
-        markUnsure(spent)
+        // Když záznam nejde uložit (plné úložiště), transakce telefon neopustí: bez záznamu by po ukončení
+        // aplikace pojistka neplatila (kontrola 26, N3). V paměti záznam zůstává – nic se nestane, mince jen
+        // bude do konce běhu povinná v další platbě.
+        check(markUnsure(spent)) {
+            L(
+                "Platbu se nepodařilo bezpečně zaznamenat do úložiště telefonu, proto nebyla odeslána. Uvolněte v telefonu místo a zkuste to znovu.",
+                "The payment couldn't be safely recorded in the phone's storage, so it was not sent. Free up some space on the phone and try again."
+            )
+        }
         try {
             // Server musí vrátit TXID právě naší transakce – jiná odpověď není potvrzení odeslání.
             val echoed = withClient { it.transactionBroadcast(tx) }.toString()

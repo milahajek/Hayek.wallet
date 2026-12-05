@@ -142,7 +142,7 @@ class Testy12MigraceTest : Testy12Base() {
         chip.hasStrongBox = false
         assertFalse(unlock(phone.restart(), hasStrongBox = true))
         // Úprava po opravě nálezu A (1.30.6): „mig_check“ je pomocný záznam kontrolního zápisu před přesunem.
-        val skip = setOf("bio_seen", "mig_check")
+        val skip = setOf("bio_seen", "mig_check", "mig_since")
         assertEquals("záznamy na disku se nesmí změnit", before.disk.filterKeys { it !in skip }, phone.disk.disk.filterKeys { it !in skip })
         assertEquals(listOf("seed_key_v1"), chip.seedKeys())
         assertOpens(phone.restart(), x, "po restartu")

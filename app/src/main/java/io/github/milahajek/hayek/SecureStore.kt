@@ -58,6 +58,11 @@ class SecureStore(context: Context) {
         internal var clock: () -> Long = { System.currentTimeMillis() }
         /** Za jak dlouho po nepovedeném pokusu o přesun klíče se smí uklidit jeho zbytek a zkusit to znovu. */
         internal const val RETRY_AFTER_MS = 60 * 60 * 1000L
+        /**
+         * Klíče vytvořené v tomto běhu aplikace – viz [migrateToStrongBox]. Společné pro všechny objekty úložiště:
+         * v jednom běhu jich může vzniknout víc a pravidlo se nesmí dát obejít novým objektem (kontrola 26, N1).
+         */
+        internal val createdHere: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet())
     }
     private val prefs = context.getSharedPreferences("secure", Context.MODE_PRIVATE)
     /** Alias klíče: starší instalace „seed_key_v1“ (TEE), nové a přesunuté klíče ve StrongBoxu „seed_key_sb…“. */
@@ -143,8 +148,8 @@ class SecureStore(context: Context) {
     private val SB_DONE = "sb_alias"
     /** Pomocný záznam: jeho zápisem se před přesunem klíče ověří, že disk odpovídá paměti (viz [migrateToStrongBox]). */
     private val MIG_CHECK = "mig_check"
-    /** Klíče vytvořené tímto objektem (tedy v tomto běhu aplikace) – viz [migrateToStrongBox]. */
-    private val createdHere = HashSet<String>()
+    /** Čas, od kterého se počítá hodina do úklidu zbylého klíče po pokusu o přesun (viz [migrateToStrongBox]). */
+    private val MIG_SINCE = "mig_since"
 
     /** Vytvoří klíč; se strongBox = true v samostatném bezpečnostním čipu (StrongBox), jinak v TEE. */
     private fun generate(a: String, strongBox: Boolean): SecretKey {
@@ -225,13 +230,20 @@ class SecureStore(context: Context) {
         // prokazatelně odpovídá paměti (ta vždy ukazuje na [alias]). Android zapisuje soubor celý, takže úspěšný
         // zápis čehokoli to zaručí; když neprojde, přesun se tentokrát nekoná a nic se nemaže (kontrola 24, nález A).
         val now = clock()
-        val lastAttempt = prefs.getLong(MIG_CHECK, 0L)
-        if (!prefs.edit().putLong(MIG_CHECK, now).commit()) return false
+        val leftover = keyStore().containsAlias(newAlias)
         // Ani úspěšný zápis není hned „navždy“: při náhlém výpadku napájení krátce po něm může telefon vrátit
         // předchozí podobu souboru (kontrola 25, nález P1). Zbytek po minulém pokusu se proto maže jen tehdy, když
-        // ho nevytvořil tento běh aplikace a od posledního pokusu uplynula aspoň hodina; jinak se přesun odloží.
-        if (keyStore().containsAlias(newAlias)) {
-            val settled = newAlias !in createdHere && lastAttempt > 0L && now - lastAttempt >= RETRY_AFTER_MS
+        // ho nevytvořil tento běh aplikace a od chvíle, kdy vznikl (nebo kdy jsme ho poprvé uviděli), uplynula
+        // aspoň hodina; jinak se přesun odloží. Ten čas (MIG_SINCE) se při odkladu nepřepisuje – jinak by častým
+        // odemykáním hodina nikdy neuplynula (kontrola 26, N2). Čas z budoucnosti (posunuté hodiny) se nepočítá.
+        val since = prefs.getLong(MIG_SINCE, 0L)
+        val sinceValid = since in 1..now
+        val settled = leftover && newAlias !in createdHere && sinceValid && now - since >= RETRY_AFTER_MS
+        // Kontrolní zápis (počítadlo MIG_CHECK se vždy změní, takže se soubor opravdu zapíše): po něm disk
+        // odpovídá paměti, a ta vždy ukazuje na [alias] (kontrola 24, nález A). Týmž zápisem se uloží čas.
+        if (!prefs.edit().putLong(MIG_CHECK, prefs.getLong(MIG_CHECK, 0L) + 1)
+                .putLong(MIG_SINCE, if (leftover && !settled && sinceValid) since else now).commit()) return false
+        if (leftover) {
             if (!settled) return false
             keyStore().deleteEntry(newAlias)
         }
