@@ -30,8 +30,12 @@ jobs:
           java-version: '21'
       # Ověří, že gradle-wrapper.jar je pravý (kontrolní součet proti seznamu od Gradle).
       - uses: gradle/actions/wrapper-validation@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      # Ukládá si stažené knihovny mezi běhy: rychlejší a nezávislé na chvilkových výpadcích úložiště knihoven.
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - name: Testy
-        run: ./gradlew testDebugUnitTest --no-daemon --stacktrace
+        run: ./gradlew testDebugUnitTest --no-daemon --stacktrace || (echo "První pokus selhal, zkouším jednou znovu (stahování knihoven občas vypadne)"; sleep 30; ./gradlew testDebugUnitTest --no-daemon --stacktrace)
       - name: Souhrn
         if: always()
         run: |
