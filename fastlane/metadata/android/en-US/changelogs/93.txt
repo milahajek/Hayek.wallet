@@ -1,0 +1,2 @@
+Security fixes from proof-based reviews: moving the encryption key to StrongBox withstands faults and power loss, protection against double payment with a lying server, fingerprint guard from wallet setup, “Delete everything” works even after the keys are lost, the last payment amount no longer stays above the lock.
+Also: the address and amount no longer disappear when you leave Send to pick coins.

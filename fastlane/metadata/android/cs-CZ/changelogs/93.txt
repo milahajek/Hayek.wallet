@@ -1,0 +1,2 @@
+Bezpečnostní opravy z kontrol s důkazními testy: přesun šifrovacího klíče do StrongBoxu odolný proti poruchám i výpadku napájení, ochrana před dvojí platbou u lživého serveru, hlídač otisků už od založení peněženky, „Smazat vše“ funguje i po ztrátě klíčů, částka poslední platby nezůstane nad zámkem.
+Navíc: adresa a částka už nezmizí, když si při přípravě platby odskočíte vybrat mince.

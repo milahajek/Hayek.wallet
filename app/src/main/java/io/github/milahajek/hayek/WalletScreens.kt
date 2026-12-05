@@ -439,11 +439,13 @@ fun ReceiveScreen(vm: WalletViewModel, preview: Triple<Boolean, String, String>?
 @Composable
 fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
     val ctx = LocalContext.current
-    var to by remember { mutableStateOf(vm.sendPrefill.also { vm.sendPrefill = "" }) }
-    var amount by remember { mutableStateOf("") }
-    var all by remember { mutableStateOf(false) }
+    // Rozepsaná platba odložená při odskoku do výběru mincí (viz níže) – po návratu se pole vyplní znovu.
+    val draft = remember { vm.sendDraft.also { vm.sendDraft = null } }
+    var to by remember { mutableStateOf(vm.sendPrefill.also { vm.sendPrefill = "" }.ifBlank { draft?.to.orEmpty() }) }
+    var amount by remember { mutableStateOf(draft?.amount.orEmpty()) }
+    var all by remember { mutableStateOf(draft?.all ?: false) }
     var scanning by remember { mutableStateOf(false) }
-    var note by remember { mutableStateOf<String?>(null) }
+    var note by remember { mutableStateOf(draft?.note) }
     var pickContact by remember { mutableStateOf(false) }
     val p = vm.prepared
     if (pickContact) ContactsDialog(
@@ -615,7 +617,11 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
             Text(L("Poslat vše", "Send all"))
         }
         val sel = vm.coins.filter { it.id in vm.selected }
-        GlassCard(Modifier.fillMaxWidth().clickable { vm.openCoins(Screen.Send) }) {
+        GlassCard(Modifier.fillMaxWidth().clickable {
+            // Výběr mincí je jiná obrazovka; adresa a částka by se po návratu ztratily, proto se odloží.
+            vm.sendDraft = SendDraft(to, amount, all, note)
+            vm.openCoins(Screen.Send)
+        }) {
             Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Toll, null, tint = HayekOrange)
                 Spacer(Modifier.width(10.dp))

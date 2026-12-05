@@ -156,6 +156,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Přepne zobrazenou peněženku. */
     fun switchWallet(id: String) {
+        sendDraft = null
         if (id == activeId || id !in cores) return
         // Během rozpracované operace (příprava platby, synchronizace…) nepřepínat –
         // výsledek by se zapsal k jiné peněžence.
@@ -575,6 +576,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Adresa, kterou se má předvyplnit obrazovka Odeslat (např. dar). */
     var sendPrefill: String = ""
+    /** Rozepsaná platba po dobu, kdy je uživatel ve výběru mincí. Zamčením a opuštěním výběru jinam zaniká. */
+    var sendDraft: SendDraft? = null
 
     /** Kam se vrátit z obrazovky mincí. */
     var coinsReturn: Screen = Screen.Home
@@ -1178,6 +1181,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     /** Sazba zvolená na obrazovce Mince pro výpočet ceny utracení (null = běžný odhad). */
     var spendRateChoice by mutableStateOf<Long?>(null)
     fun openCoins(from: Screen) = run {
+        if (from != Screen.Send) sendDraft = null
         coinsReturn = from
         screen = Screen.Coins
         val c = core ?: return@run
@@ -1459,6 +1463,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         prepared = null
         // Nic citlivého nesmí zůstat vidět nad zámkem ani se po odemčení vrátit.
         message = null; txDetail = null; bumpPrepared = null; rolls = ""; fingerprintCheck = null; pinNotice = null
+        sendDraft = null
         // Ani oslavná obrazovka s částkou poslední platby (kontrola 24, nález H). Výsledek počká v pendingNotice.
         success = null
         // Ani při zakládání úplně první peněženky nesmí hody a slova zůstat na obrazovce donekonečna.
@@ -1830,3 +1835,6 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 fun isSecretScreen(s: Screen): Boolean =
     s == Screen.Dice || s == Screen.Restore || s is Screen.ShowSeed || s is Screen.Verify || s == Screen.Seed ||
         s == Screen.LnSetup || s == Screen.Export
+
+/** Pole obrazovky Poslat odložená při odskoku do výběru mincí. */
+data class SendDraft(val to: String, val amount: String, val all: Boolean, val note: String?)
