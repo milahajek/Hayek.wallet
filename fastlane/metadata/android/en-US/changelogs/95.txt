@@ -1,0 +1,1 @@
+Fee estimate fix: when the node recommended exactly 1 or 2 sat/vB, a rounding error made the wallet suggest 1 sat/vB more. Payments were needlessly more expensive, up to twice in quiet times. The bug was found by mutation testing, which also brought more than 40 new tests.

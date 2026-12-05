@@ -88,6 +88,17 @@ data class OwnOut(val txid: String, val vout: Int, val address: String, val chan
 }
 
 /** Doporučené poplatky v sat/vB. */
+/**
+ * Odhad poplatku ze serveru (BTC za 1000 vB) → celé sat/vB, zaokrouhleno nahoru. Nesmysl (NaN, nekonečno, nula,
+ * záporné číslo) vrací null. Počítá se v celých satoshi: desetinné číslo 0,00001 není v počítači uložené přesně
+ * a přímé zaokrouhlení nahoru z něj dělalo 2 sat/vB místo 1 (u 0,00002 pak 3 místo 2) – zbytečně dražší platby.
+ */
+fun btcPerKbToSatVb(btcPerKb: Double): Long? = when {
+    btcPerKb.isNaN() || btcPerKb.isInfinite() || btcPerKb <= 0 -> null
+    btcPerKb >= 1.0 -> 100_000L                                   // strop, ať se dál nepočítá s obřími čísly
+    else -> ((Math.round(btcPerKb * 100_000_000) + 999) / 1000).coerceAtLeast(1)
+}
+
 data class FeeEstimates(val fast: Long, val normal: Long, val slow: Long) {
     fun rate(choice: FeeChoice) = when (choice) {
         FeeChoice.FAST -> fast
@@ -1124,8 +1135,7 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         fun est(blocks: Long): Long? = try {
             val btcPerKb = withClient { it.estimateFee(blocks.toULong()) }
             // Odhad posílá server: nesmysl (NaN, nekonečno) se zahodí a horní mez je stejná jako u ručního zadání.
-            if (btcPerKb.isNaN() || btcPerKb.isInfinite() || btcPerKb <= 0) null
-            else kotlin.math.ceil(btcPerKb * 100_000_000 / 1000).toLong().coerceIn(1, 500)
+            btcPerKbToSatVb(btcPerKb)?.coerceAtMost(500)
         } catch (e: Exception) { null }
         val slow = est(144) ?: 1
         val normal = maxOf(est(6) ?: slow, slow)

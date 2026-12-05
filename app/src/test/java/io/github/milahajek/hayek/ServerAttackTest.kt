@@ -507,6 +507,58 @@ class ServerAttackTest {
         }
     }
 
+    @Test fun odhadyPoplatku_prevodAOrezaniNesmyslu() {
+        val w = wallet()
+        // BTC/kB → sat/vB, zaokrouhleno nahoru
+        server.cheat = { m, p, _ ->
+            if (m == "blockchain.estimatefee") when (p.getInt(0)) { 2 -> 0.00012345; 6 -> 0.00002; else -> 0.00001 } else null
+        }
+        assertEquals(FeeEstimates(13, 2, 1), w.feeEstimates())
+        // záporný a nulový odhad se zahodí, obří se ořízne na 500; pomalejší volba nikdy není dražší než rychlejší
+        server.cheat = { m, p, _ ->
+            if (m == "blockchain.estimatefee") when (p.getInt(0)) { 2 -> 1.0; 6 -> -1.0; else -> 0.0 } else null
+        }
+        assertEquals(FeeEstimates(500, 1, 1), w.feeEstimates())
+        server.cheat = { m, p, _ ->
+            if (m == "blockchain.estimatefee") when (p.getInt(0)) { 2 -> 0.00003; 6 -> 0.00009; else -> 0.00005 } else null
+        }
+        assertEquals("rychle ≥ normálně ≥ levně", FeeEstimates(9, 9, 5), w.feeEstimates())
+        // přesně na hranici: 0,00001 BTC/kB = 1 sat/vB, 0,005 = 500 sat/vB
+        server.cheat = { m, p, _ ->
+            if (m == "blockchain.estimatefee") when (p.getInt(0)) { 2 -> 0.005; 6 -> 0.00001001; else -> 0.00001 } else null
+        }
+        assertEquals(FeeEstimates(500, 2, 1), w.feeEstimates())
+    }
+
+    @Test fun kapesniPenezenkaSeSoukromymKlicemSeOdmitne() {
+        // Záznam „bez slov v paměti“ smí obsahovat jen veřejné klíče. Soukromý klíč v něm je chyba nebo podvrh.
+        val key = org.bitcoindevkit.DescriptorSecretKey(
+            org.bitcoindevkit.NetworkKind.MAIN, org.bitcoindevkit.Mnemonic.fromString(words), null)
+        val ext = org.bitcoindevkit.Descriptor.newBip84(key, org.bitcoindevkit.KeychainKind.EXTERNAL, org.bitcoindevkit.NetworkKind.MAIN)
+        val int = org.bitcoindevkit.Descriptor.newBip84(key, org.bitcoindevkit.KeychainKind.INTERNAL, org.bitcoindevkit.NetworkKind.MAIN)
+        assertNotEquals("příprava: deskriptor má soukromou podobu", ext.toString(), ext.toStringWithSecret())
+        assertThrows(IllegalArgumentException::class.java) {
+            WalletCore(tmp.newFile(), WalletCore.HOT_PREFIX + ext.toStringWithSecret() + "\n" + int.toStringWithSecret(), server.url, noPins)
+        }
+        assertThrows("stačí jeden soukromý", IllegalArgumentException::class.java) {
+            WalletCore(tmp.newFile(), WalletCore.HOT_PREFIX + ext.toString() + "\n" + int.toStringWithSecret(), server.url, noPins)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            WalletCore(tmp.newFile(), WalletCore.HOT_PREFIX + ext.toStringWithSecret() + "\n" + int.toString(), server.url, noPins)
+        }
+        // veřejná podoba projde a dává stejné adresy jako peněženka ze slov
+        val pub = WalletCore(tmp.newFile(), WalletCore.HOT_PREFIX + ext.toString() + "\n" + int.toString(), server.url, noPins)
+        assertTrue(pub.sealed); assertFalse(pub.watchOnly)
+        assertEquals(wallet().firstAddress(), pub.firstAddress())
+    }
+
+    @Test fun nulovaCastkaSeOdmitneSrozumitelne() {
+        val f = Funded()
+        val e = assertThrows(IllegalArgumentException::class.java) { f.w.prepare(attacker, 0, 2, false) }
+        assertTrue(e.message, e.message == "Zadejte částku" || e.message == "Enter an amount")
+        assertNotNull(f.w.prepare(attacker, 1_000, 2, false))
+    }
+
     @Test fun attack_floodOfFakeOldPaymentsDoesNotForceHugeDownloads() {
         // Server vymyslí platby ve stovkách různých starých období, aby telefon při každé synchronizaci stahoval stovky MB.
         val world = World(); repeat(2) { world.mine() }

@@ -193,4 +193,57 @@ class Testy12ServerTest {
         assertTrue("mince nejisté platby je teď utracená", w.coins().none { it.id == used })
         assertTrue(other in w.prepare(payee, 20_000, 2, false, selected = setOf(other)).inputIds)
     }
+
+    /**
+     * Doplněno podle mutačního testování (prosinec 2026): po POTVRZENÉM odeslání se záznam pojistky smaže, platba
+     * se zapíše mezi odeslané a další platbu už nic neomezuje.
+     */
+    @Test fun poPotvrzenemOdeslaniPojistkaZmizi() {
+        repeat(4) { mine() }
+        val db = tmp.newFile()
+        val w = WalletCore(db, words, server.url, noPins)
+        val address = w.state().address
+        confirmedPayment(address, 150_000, 1)
+        confirmedPayment(address, 150_000, 2)
+        repeat(6) { mine() }
+        server.headers = chain
+        w.sync()
+        val unsure = java.io.File(db.path + ".unsure")
+        // server transakci přijme a vrátí její txid
+        server.cheat = { m, p, _ ->
+            if (m == "blockchain.transaction.broadcast") txid(unhex(p.getString(0))) else null
+        }
+        val first = w.prepare(payee, 50_000, 2, false)
+        val used = first.inputIds.single()
+        val id = w.signAndBroadcast(first)
+        assertEquals(64, id.length)
+        assertTrue("platba je zapsaná mezi odeslanými z tohoto telefonu", w.sentHere(id))
+        assertFalse("záznam pojistky po potvrzeném odeslání nezůstává", unsure.exists() && unsure.readText().isNotBlank())
+        val other = w.coins().map { it.id }.single { it != used && !it.startsWith(id) }
+        assertEquals(listOf(other), w.prepare(payee, 20_000, 2, false, selected = setOf(other)).inputIds)
+        // a po novém otevření také ne
+        val again = WalletCore(db, words, server.url, noPins)
+        assertTrue(again.sentHere(id))
+        assertEquals(listOf(other), again.prepare(payee, 20_000, 2, false, selected = setOf(other)).inputIds)
+    }
+
+    /** Dvě nejistá odeslání a jedno potvrzené: potvrzené smaže jen svůj záznam, druhý platí dál. */
+    @Test fun potvrzeneOdeslaniSmazeJenSvujZaznam() {
+        repeat(4) { mine() }
+        val db = tmp.newFile()
+        val w = WalletCore(db, words, server.url, noPins)
+        val address = w.state().address
+        for (i in 1..3) confirmedPayment(address, 150_000, i)
+        repeat(6) { mine() }
+        server.headers = chain
+        w.sync()
+        val ids = w.coins().map { it.id }
+        server.cheat = { m, _, _ -> if (m == "blockchain.transaction.broadcast") FakeElectrum.Err("rejected") else null }
+        assertThrows(Exception::class.java) { w.signAndBroadcast(w.prepare(payee, 50_000, 2, false, selected = setOf(ids[0]))) }
+        // druhá platba (mince 0 + 1) projde
+        server.cheat = { m, p, _ -> if (m == "blockchain.transaction.broadcast") txid(unhex(p.getString(0))) else null }
+        w.signAndBroadcast(w.prepare(payee, 200_000, 2, false, selected = setOf(ids[0], ids[1])))
+        val lines = java.io.File(db.path + ".unsure").takeIf { it.exists() }?.readLines().orEmpty().filter { it.isNotBlank() }
+        assertEquals("zůstal jen záznam o prvním (nejistém) odeslání", listOf(ids[0]), lines)
+    }
 }

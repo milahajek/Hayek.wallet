@@ -1,0 +1,1 @@
+Oprava odhadu poplatku: když uzel doporučil přesně 1 nebo 2 sat/vB, peněženka kvůli zaokrouhlovací chybě nabídla o 1 sat/vB víc. Platby byly zbytečně dražší, v klidných časech až dvojnásobně. Chybu odhalilo mutační testování, podle kterého přibylo přes 40 nových testů.

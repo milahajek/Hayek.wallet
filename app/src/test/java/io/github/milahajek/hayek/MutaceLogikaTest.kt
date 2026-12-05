@@ -205,4 +205,25 @@ class MutaceLogikaTest {
         assertFalse(msgs[7].contains("invoice expired"))
         assertFalse(msgs[4].contains("already paid"))
     }
+
+    // ---------- odhad poplatku ze serveru ----------
+
+    @Test fun odhadPoplatku_celaCislaSeNezaokrouhlujiOJednoNahoru() {
+        // 0,00001 BTC/kB je přesně 1 sat/vB. Chyba nalezená mutačním testováním: dřív z toho vyšly 2 sat/vB.
+        assertEquals(1L, btcPerKbToSatVb(0.00001))
+        assertEquals(2L, btcPerKbToSatVb(0.00002))
+        assertEquals(3L, btcPerKbToSatVb(0.00003))
+        assertEquals(10L, btcPerKbToSatVb(0.0001))
+        assertEquals(500L, btcPerKbToSatVb(0.005))
+        for (n in 1..600) assertEquals("přesně $n sat/vB", n.toLong(), btcPerKbToSatVb(n / 100_000.0))
+        // necelé hodnoty se zaokrouhlují nahoru
+        assertEquals(2L, btcPerKbToSatVb(0.00001001))
+        assertEquals(13L, btcPerKbToSatVb(0.00012345))
+        assertEquals("pod 1 sat/vB je nejméně 1", 1L, btcPerKbToSatVb(0.000001))
+        // nesmysly
+        assertNull(btcPerKbToSatVb(0.0)); assertNull(btcPerKbToSatVb(-0.0001))
+        assertNull(btcPerKbToSatVb(Double.NaN)); assertNull(btcPerKbToSatVb(Double.POSITIVE_INFINITY))
+        assertEquals(100_000L, btcPerKbToSatVb(1.0)); assertEquals(100_000L, btcPerKbToSatVb(1e300))
+        assertEquals(99_999L, btcPerKbToSatVb(0.99999))
+    }
 }

@@ -152,7 +152,7 @@ fun readNetworkStats(c: ElectrumClient, fees: FeeEstimates? = null): NetworkStat
     val epochStart = h - h % ChainMath.RETARGET
     val epoch = if (epochStart == h) recent.first() else time(epochStart)
     fun est(blocks: Long): Long? = runCatching { c.estimateFee(blocks.toULong()) }.getOrNull()
-        ?.takeIf { it > 0 }?.let { kotlin.math.ceil(it * 100_000_000 / 1000).toLong().coerceAtLeast(1) }
+        ?.let { btcPerKbToSatVb(it) }
     val slow = fees?.slow ?: est(144) ?: 1
     val normal = fees?.normal ?: maxOf(est(6) ?: slow, slow)
     val fast = fees?.fast ?: maxOf(est(2) ?: normal, normal)
