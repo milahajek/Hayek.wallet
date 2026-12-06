@@ -1,0 +1,198 @@
+package io.github.milahajek.hayek
+
+import org.junit.Assert.*
+import org.junit.Test
+
+/**
+ * BIP21 podle specifikace: https://github.com/bitcoin/bips/blob/master/bip-0021.mediawiki
+ * (oddíly „ABNF grammar“, „Transfer amount“, „Forward compatibility“ a „Examples“).
+ *
+ * Příklady v BIP21 záměrně používají neplatnou adresu 175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W („intentionally invalid
+ * to prevent accidental transactions“). Proto se každý příklad zkouší se stejnými parametry na platných adresách:
+ *  - P2PKH 1FsSia9rv4NeEwvJ2GvXrX7LyxYspbN2mo (bitcoin/bitcoin src/test/data/key_io_valid.json, chain main),
+ *  - P2WPKH bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu (bitcoin/bips bip-0084.mediawiki, první přijímací adresa).
+ */
+class Bip21Test {
+    private val bip21Example = "175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W"
+    private val legacy = "1FsSia9rv4NeEwvJ2GvXrX7LyxYspbN2mo"
+    private val segwit = "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu"
+    private val addrs = listOf(legacy, segwit)
+
+    // ------------------------------------------------------------------ příklady z BIP21 („Examples“)
+
+    @Test fun justTheAddress() {
+        for (a in addrs) assertEquals(PaymentRequest(a), parsePaymentQr("bitcoin:$a"))
+    }
+
+    @Test fun addressWithName() {
+        for (a in addrs) assertEquals(PaymentRequest(a, label = "Luke-Jr"), parsePaymentQr("bitcoin:$a?label=Luke-Jr"))
+    }
+
+    @Test fun request20_30BtcToLukeJr() {
+        for (a in addrs) assertEquals(
+            PaymentRequest(a, 2_030_000_000L, "Luke-Jr"), parsePaymentQr("bitcoin:$a?amount=20.3&label=Luke-Jr")
+        )
+    }
+
+    /** Aplikace ukazuje jeden popis: přednost má label, message se použije jen bez něj. */
+    @Test fun request50BtcWithMessage() {
+        for (a in addrs) {
+            assertEquals(
+                PaymentRequest(a, 5_000_000_000L, "Luke-Jr"),
+                parsePaymentQr("bitcoin:$a?amount=50&label=Luke-Jr&message=Donation%20for%20project%20xyz"),
+            )
+            assertEquals(
+                PaymentRequest(a, 5_000_000_000L, "Donation for project xyz"),
+                parsePaymentQr("bitcoin:$a?amount=50&message=Donation%20for%20project%20xyz"),
+            )
+        }
+    }
+
+    /** „If a client does not implement any variables which are prefixed with req-, it MUST consider the entire URI invalid.“ */
+    @Test fun unknownRequiredParametersInvalidateTheUri() {
+        for (a in addrs) {
+            assertNull(parsePaymentQr("bitcoin:$a?req-somethingyoudontunderstand=50&req-somethingelseyoudontget=999"))
+            assertNull(parsePaymentQr("bitcoin:$a?amount=1&req-x=1"))
+            assertNull(parsePaymentQr("bitcoin:$a?req-x"))                 // i bez hodnoty
+            assertNull(parsePaymentQr("bitcoin:$a?label=a&REQ-X=1"))       // i velkými písmeny
+            assertNull(parsePaymentQr("bitcoin:$a?req-=1"))
+            assertNull(parsePaymentQr("$a?req-x=1"))                       // i bez předpony bitcoin:
+        }
+    }
+
+    /** „Any other variables which are not implemented, but which are not prefixed with a req-, can be safely ignored.“ */
+    @Test fun unknownOptionalParametersAreIgnored() {
+        for (a in addrs) {
+            assertEquals(PaymentRequest(a), parsePaymentQr("bitcoin:$a?somethingyoudontunderstand=50&somethingelseyoudontget=999"))
+            assertEquals(PaymentRequest(a, 100_000L), parsePaymentQr("bitcoin:$a?amount=0.001&lightning=lnbc1xyz&pj=https://x.y/z"))
+            assertEquals(PaymentRequest(a, 100_000L), parsePaymentQr("bitcoin:$a?xreq-a=1&amount=0.001&reqx=2"))
+        }
+    }
+
+    /** Doslovné příklady z BIP21 (s úmyslně neplatnou adresou). */
+    @Test fun literalBip21Examples_characterization() {
+        // Dnes: parser adresu nekontroluje (slabina 1), příklady projdou s neplatnou adresou.
+        assertEquals(PaymentRequest(bip21Example), parsePaymentQr("bitcoin:$bip21Example"))
+        assertEquals(PaymentRequest(bip21Example, 2_030_000_000L, "Luke-Jr"),
+                     parsePaymentQr("bitcoin:$bip21Example?amount=20.3&label=Luke-Jr"))
+        assertNull(parsePaymentQr("bitcoin:$bip21Example?req-somethingyoudontunderstand=50&req-somethingelseyoudontget=999"))
+    }
+
+    /**
+     * ZNÁMÉ CHOVÁNÍ – nález fuzz testu (A, C), součást slabiny 1: adresa s ne-ASCII písmenem (řecké θ, ϒ, cyrilice)
+     * projde předtříděním, protože looksLikeAddress používá isLetterOrDigit(). Cyrilské „а“ vypadá jako latinské „a“.
+     */
+    @Test fun nonAsciiLettersInAddress_characterization() {
+        assertEquals("175tWpb8K1S7NmH4\u03b86rewF9WQrcZv245W", parsePaymentQr("bitcoin:175tWpb8K1S7NmH4\u03b86rewF9WQrcZv245W")?.address)
+        val cyrillicA = segwit.replace("a", "\u0430")
+        assertEquals(cyrillicA, parsePaymentQr("bitcoin:$cyrillicA")?.address)
+        // ϒ (U+03D2) nemá malé písmeno: po převodu na malá písmena vznikne „smíšená“ adresa, která se znovu nepřečte.
+        val upsilon = "BC1QCR8TE4\u03d2WURZA0J4XV80JY8Z306FY2"
+        val r = parsePaymentQr("BITCOIN:$upsilon")!!
+        assertNull(parsePaymentQr("bitcoin:" + r.address))
+    }
+
+    /**
+     * ZNÁMÉ CHOVÁNÍ – nález fuzz testu (D, slabina 5): untrusted() zkracuje na 80 znaků přes take(), což může
+     * rozpůlit emoji (dvojici UTF-16 surrogate). Popis pak končí rozbitým znakem.
+     */
+    @Test fun labelTruncationCanSplitEmoji_characterization() {
+        val label = parsePaymentQr("bitcoin:$segwit?label=" + "x".repeat(79) + "%F0%9F%98%80%F0%9F%98%80")!!.label!!
+        assertEquals(81, label.length)
+        assertTrue(label[79].isHighSurrogate())
+        assertEquals('\u2026', label[80])
+    }
+
+    // ------------------------------------------------------------------ částka („Transfer amount“)
+
+    /** „amount=50.00 or amount=50 is treated as 50 BTC, and amount=50,000.00 is invalid.“ */
+    @Test fun amountFormatFromSpec() {
+        assertEquals(5_000_000_000L, parsePaymentQr("bitcoin:$segwit?amount=50.00")?.amountSat)
+        assertEquals(5_000_000_000L, parsePaymentQr("bitcoin:$segwit?amount=50")?.amountSat)
+        assertNull(parsePaymentQr("bitcoin:$segwit?amount=50,000.00"))
+    }
+
+    /** Nečitelná nebo dvojí částka zneplatní celou žádost (tiše zahozená částka by vypadala jako „bez částky“). */
+    @Test fun badAmountInvalidatesRequest() {
+        for (v in listOf("abc", "-1", "1e3", "0.000000001", "21000001", "1,5", "", "%2D1", "1%2C5")) {
+            assertNull("amount=$v", parsePaymentQr("bitcoin:$segwit?amount=$v"))
+        }
+        assertNull(parsePaymentQr("bitcoin:$segwit?amount"))
+        // Procentové kódování se dekóduje před kontrolou částky: %31 je podle RFC 3986 totéž co „1“.
+        assertEquals(100_000_000L, parsePaymentQr("bitcoin:$segwit?amount=%31")?.amountSat)
+        assertNull(parsePaymentQr("bitcoin:$segwit?amount=1&amount=1"))
+        assertNull(parsePaymentQr("bitcoin:$segwit?amount=1&AMOUNT=2"))
+    }
+
+    @Test fun zeroAmountMeansNoAmount() {
+        for (v in listOf("0", "0.0", "0.00000000", "000")) {
+            assertEquals(PaymentRequest(segwit), parsePaymentQr("bitcoin:$segwit?amount=$v"))
+        }
+    }
+
+    @Test fun amountLimits() {
+        assertEquals(1L, parsePaymentQr("bitcoin:$segwit?amount=0.00000001")?.amountSat)
+        assertEquals(2_100_000_000_000_000L, parsePaymentQr("bitcoin:$segwit?amount=21000000")?.amountSat)
+    }
+
+    // ------------------------------------------------------------------ schéma, velikost písmen, kódování
+
+    /** „The scheme component ("bitcoin:") is case-insensitive.“ */
+    @Test fun schemeIsCaseInsensitive() {
+        for (s in listOf("bitcoin:", "BITCOIN:", "Bitcoin:", "bItCoIn:")) {
+            assertEquals(PaymentRequest(segwit, 100_000L), parsePaymentQr("$s$segwit?amount=0.001"))
+        }
+        assertEquals(PaymentRequest(segwit), parsePaymentQr("BITCOIN:" + segwit.uppercase()))   // QR v režimu alfanumerickém
+        assertEquals(PaymentRequest(segwit), parsePaymentQr("bitcoin://$segwit"))
+    }
+
+    /** Base58 adresa je citlivá na velikost písmen – nesmí se převádět. */
+    @Test fun legacyAddressCaseIsKept() {
+        assertEquals(legacy, parsePaymentQr("bitcoin:$legacy")?.address)
+    }
+
+    /** „…must first be encoded according to UTF-8, and then each octet … percent-encoded“. */
+    @Test fun percentEncodedUtf8Label() {
+        assertEquals("Česká spořitelna – dar", parsePaymentQr(
+            "bitcoin:$segwit?label=%C4%8Cesk%C3%A1%20spo%C5%99itelna%20%E2%80%93%20dar")?.label)
+        assertEquals("100% dar", parsePaymentQr("bitcoin:$segwit?label=100%25%20dar")?.label)
+        assertEquals("100% dar", parsePaymentQr("bitcoin:$segwit?label=100% dar")?.label)        // neplatné %: ponechá se
+        assertEquals("a=b", parsePaymentQr("bitcoin:$segwit?label=a=b")?.label)                 // = uvnitř hodnoty
+    }
+
+    /** Popis je jeden krátký řádek bez odkazů a bez skrytých znaků – nedá se vydávat za text aplikace. */
+    @Test fun labelIsSanitized() {
+        assertEquals("Platba Komu: útočník", parsePaymentQr("bitcoin:$segwit?label=Platba%0AKomu:%20%C3%BAto%C4%8Dn%C3%ADk")?.label)
+        assertFalse(parsePaymentQr("bitcoin:$segwit?label=see%20https://evil.example/x")!!.label!!.contains("://"))
+        assertEquals("ab", parsePaymentQr("bitcoin:$segwit?label=a%E2%80%AEb")?.label)          // U+202E pryč
+        assertTrue(parsePaymentQr("bitcoin:$segwit?label=" + "x".repeat(500))!!.label!!.length <= 81)
+        assertNull(parsePaymentQr("bitcoin:$segwit?label=%20%20")!!.label)
+    }
+
+    @Test fun emptyAndSeparatorEdgeCases() {
+        assertEquals(PaymentRequest(segwit), parsePaymentQr("bitcoin:$segwit?"))
+        assertEquals(PaymentRequest(segwit, 100_000L), parsePaymentQr("bitcoin:$segwit?&&amount=0.001&"))
+        assertEquals(PaymentRequest(segwit), parsePaymentQr("  bitcoin:$segwit  \n"))
+        assertNull(parsePaymentQr("bitcoin:"))
+        assertNull(parsePaymentQr("bitcoin:?amount=1"))
+        assertNull(parsePaymentQr("bitcoin:?address=$segwit"))
+        assertNull(parsePaymentQr(""))
+        assertNull(parsePaymentQr("lightning:lnbc1xyz"))
+        assertNull(parsePaymentQr("https://example.com/?bitcoin:$segwit"))
+    }
+
+    /** Žádost vyrobená aplikací (buildPaymentUri) se přečte zpět beze změny. */
+    @Test fun ownRequestsRoundTrip() {
+        for (a in addrs) for (amt in listOf(null, 1L, 150_000L, 2_030_000_000L)) for (label in listOf(null, "Luke-Jr", "Česká & spol. = 100% ?")) {
+            val uri = buildPaymentUri(a, amt, label)
+            assertEquals(uri, PaymentRequest(a, amt, label), parsePaymentQr(uri))
+        }
+    }
+
+    /** Vložení ze schránky: odmítnutá žádost se nesmí „zachránit“ vzetím samotné adresy. */
+    @Test fun rejectedRequestIsNotSalvagedAsBareAddress() {
+        assertNull(bareAddressFromPaste("bitcoin:$segwit?req-x=1"))
+        assertNull(bareAddressFromPaste("$segwit?amount=abc"))
+        assertEquals(segwit, bareAddressFromPaste(" $segwit\n"))
+    }
+}

@@ -17,3 +17,6 @@ local.properties
 *.p12
 keystore.properties
 .ks_pass*
+
+# Průběžný korpus fuzz testů (Jazzer)
+.cifuzz-corpus/
