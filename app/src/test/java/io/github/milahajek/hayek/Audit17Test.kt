@@ -180,7 +180,7 @@ class Audit17Test {
         assertEquals("1234", wholeNumberInput("1 234"))
         assertEquals("1234", wholeNumberInput("1234"))
         for (bad in listOf("1 234,00", "0.0015", "-5", "+5", "1,5", "−7")) assertNull(bad, wholeNumberInput(bad))
-        assertEquals("123", wholeNumberInput("12345", 3))
+        assertNull(wholeNumberInput("12345", 3))   // oprava 6: příliš dlouhé číslo se nezkracuje, odmítne se
         assertEquals("", wholeNumberInput(""))
     }
 

@@ -654,6 +654,7 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
                 vm.feeRate = it
                 vm.prepared = null
             },
+            onRejected = { vm.message = FEE_RATE_HINT },
             loading = vm.feeEstimates == null && vm.connected != false
         )
         Spacer(Modifier.height(16.dp))

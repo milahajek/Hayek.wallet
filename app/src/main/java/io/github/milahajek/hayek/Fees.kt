@@ -31,6 +31,8 @@ fun FeePicker(
     rate: String,
     onChoice: (FeeChoice) -> Unit,
     onCustomRate: (String) -> Unit,
+    /** Zadaný text pole nepřijalo (desetinné číslo, víc než 3 číslice…) – volající ukáže nápovědu. */
+    onRejected: () -> Unit,
     minRate: Long = 1,
     loading: Boolean = estimates == null,
 ) {
@@ -66,7 +68,7 @@ fun FeePicker(
         }
         if (choice == FeeChoice.CUSTOM) {
             OutlinedTextField(
-                value = rate, onValueChange = { wholeNumberInput(it, 3)?.let(onCustomRate) },
+                value = rate, onValueChange = { wholeNumberInput(it, 3)?.let(onCustomRate) ?: onRejected() },
                 label = { Text("sat/vB") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 supportingText = {

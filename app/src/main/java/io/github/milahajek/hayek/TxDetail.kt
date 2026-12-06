@@ -193,6 +193,7 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
                             vm.feeEstimates?.rate(c)?.let { rate = it.toString() }
                         },
                         onCustomRate = { rate = it },
+                        onRejected = { vm.message = FEE_RATE_HINT },
                         loading = vm.bumpSuggested == null
                     )
                     Spacer(Modifier.height(8.dp))

@@ -80,8 +80,20 @@ class AmountParsingTest {
         val ok = mapOf("" to "", "0" to "0", "123" to "123", "1 234" to "1234", "1 234 567" to "1234567",
                        "  42 " to "42", "007" to "007", "1 000" to "1000", "1\t000\n" to "1000")
         for ((raw, v) in ok) assertEquals("'$raw'", v, wholeNumberInput(raw))
-        assertEquals("1234567890123456", wholeNumberInput("12345678901234567890"))    // max. 16 číslic
-        assertEquals("123", wholeNumberInput("12345", maxLen = 3))
+        assertEquals("1234567890123456", wholeNumberInput("1234567890123456"))        // 16 číslic projde
+        assertEquals("500", wholeNumberInput("500", maxLen = 3))
+        assertEquals("1234", wholeNumberInput(" 1 234 ", maxLen = 4))                    // mezery se do délky nepočítají
+    }
+
+    /** Oprava 6: příliš dlouhé číslo se odmítne celé – oříznutí by potichu změnilo hodnotu. */
+    @Test fun tooLongNumberIsRejectedNotTruncated() {
+        assertNull(wholeNumberInput("12345678901234567"))                    // 17 číslic, výchozí pole (sat)
+        assertNull(wholeNumberInput("12345678901234567890"))
+        assertNull(wholeNumberInput("1000", maxLen = 3))                     // vlastní poplatek: dřív „100“
+        assertNull(wholeNumberInput("12345", maxLen = 3))
+        assertNull(wholeNumberInput("1 000", maxLen = 3))
+        // Pole částky má 16 číslic: to pokryje celou zásobu 21 mil. BTC (2 100 000 000 000 000 sat = 16 číslic).
+        assertEquals((21_000_000L * 100_000_000L).toString(), wholeNumberInput("2 100 000 000 000 000"))
     }
 
     /** Desetinný oddělovač ani znaménko se nesmí potichu zahodit („0.0015“ → 15, „1 234,00“ → 123 400). */

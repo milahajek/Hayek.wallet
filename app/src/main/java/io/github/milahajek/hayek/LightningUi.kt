@@ -937,7 +937,7 @@ fun LnSettingsSection(vm: WalletViewModel, act: FragmentActivity) {
     }
     Spacer(Modifier.height(8.dp))
     OutlinedTextField(
-        value = limit, onValueChange = { wholeNumberInput(it)?.let { v -> limit = v } },
+        value = limit, onValueChange = { wholeNumberInput(it)?.let { v -> limit = v } ?: run { vm.message = WHOLE_NUMBER_HINT } },
         label = { Text(L("Limit na jednu platbu (sat)", "Limit per payment (sat)")) },
         singleLine = true, modifier = Modifier.fillMaxWidth(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

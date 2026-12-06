@@ -118,16 +118,24 @@ fun isSingleKeystroke(old: String, new: String): Boolean {
 
 /**
  * Vstup do pole pro celé číslo (satoshi, sat/vB). Vrací číslice, nebo null, když text obsahuje cokoli jiného než
- * číslice 0–9 a mezery. Desetinný oddělovač (v jakémkoli písmu: „,“ „.“ „，“ „٫“ …), znaménko, písmena ani číslice
- * jiných písem (١٢٣, １２３) se nesmí potichu zahodit ani převést („1 234,00“ by se změnilo na 123 400, „1，5“ na 15).
- * Mezery jako oddělovač tisíců nevadí.
+ * číslice 0–9 a mezery, nebo víc než [maxLen] číslic. Desetinný oddělovač (v jakémkoli písmu: „,“ „.“ „，“ „٫“ …),
+ * znaménko, písmena ani číslice jiných písem (١٢٣, １２３) se nesmí potichu zahodit ani převést („1 234,00“ by se
+ * změnilo na 123 400, „1，5“ na 15). Stejně tak se příliš dlouhé číslo nesmí potichu zkrátit (vložené „1000“ do pole
+ * na 3 číslice by dalo 100). Mezery jako oddělovač tisíců nevadí a do délky se nepočítají.
  */
 fun wholeNumberInput(raw: String, maxLen: Int = 16): String? {
     if (raw.any { it !in '0'..'9' && !it.isWhitespace() }) return null
-    return raw.filter { it in '0'..'9' }.take(maxLen)
+    return raw.filter { it in '0'..'9' }.takeIf { it.length <= maxLen }
 }
 
+/** Nápověda k polím s částkou v satoshi (wholeNumberInput s výchozí délkou 16 číslic). */
 val WHOLE_NUMBER_HINT get() = L(
-    "Zadává se celé číslo bez desetinné tečky, čárky a znaménka.\n\n1 BTC = 100 000 000 sat, tedy například 0,001 BTC = 100 000 sat.",
-    "Enter a whole number without a decimal point, comma or sign.\n\n1 BTC = 100,000,000 sat, so for example 0.001 BTC = 100,000 sat."
+    "Zadává se celé číslo (nejvýš 16 číslic) bez desetinné tečky, čárky, znaménka a jiných znaků.\n\n1 BTC = 100 000 000 sat, tedy například 0,001 BTC = 100 000 sat.",
+    "Enter a whole number (at most 16 digits) without a decimal point, comma, sign or other characters.\n\n1 BTC = 100,000,000 sat, so for example 0.001 BTC = 100,000 sat."
+)
+
+/** Nápověda k poli „Vlastní poplatek“ (wholeNumberInput s délkou 3 číslice). */
+val FEE_RATE_HINT get() = L(
+    "Poplatek se zadává jako celé číslo 1–500 sat/vB, bez desetinné tečky, čárky a jiných znaků.",
+    "Enter the fee as a whole number 1–500 sat/vB, without a decimal point, comma or other characters."
 )
