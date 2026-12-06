@@ -131,7 +131,7 @@ Vydání na GitHubu jsou podepsaná certifikátem s tímto otiskem SHA-256:
 Před instalací si podpis ověřte nástrojem `apksigner` z Android SDK (build-tools):
 
 ```bash
-apksigner verify --print-certs Hayek_Wallet_X.Y.Z.apk
+apksigner verify -v --print-certs Hayek_Wallet_X.Y.Z.apk
 ```
 
 Výstup musí začínat „Verifies“ a obsahovat řádek `Signer #1 certificate SHA-256 digest: 88d92fb9ac3ff8a16eda5d570bf67f8ef88c7a97c2b7b26795c1fe97b9090c5d`. Jiný otisk znamená, že APK nepodepsal autor – neinstalujte ho. Aktualizaci Android stejně nainstaluje jen se stejným podpisem; ověření je důležité hlavně u první instalace.
@@ -180,7 +180,7 @@ GNU General Public License v3.0 nebo novější – viz [`LICENSE`](LICENSE). Li
 
 **Build:** `./gradlew assembleRelease` (unsigned without the author's keystore). Requires JDK 21 and Android SDK platform 36; tests also need glibc 2.38+. Dependencies and the Gradle distribution are verified by SHA-256.
 
-**Verify the APK:** GitHub releases are signed with a certificate whose SHA-256 fingerprint is `88d92fb9ac3ff8a16eda5d570bf67f8ef88c7a97c2b7b26795c1fe97b9090c5d`. Before installing, run `apksigner verify --print-certs Hayek_Wallet_X.Y.Z.apk` (Android SDK build-tools): the output must start with "Verifies" and contain `Signer #1 certificate SHA-256 digest: 88d92fb9ac3ff8a16eda5d570bf67f8ef88c7a97c2b7b26795c1fe97b9090c5d`. A different fingerprint means the APK was not signed by the author – don't install it. Android only installs updates with the same signature, so this matters most for the first install.
+**Verify the APK:** GitHub releases are signed with a certificate whose SHA-256 fingerprint is `88d92fb9ac3ff8a16eda5d570bf67f8ef88c7a97c2b7b26795c1fe97b9090c5d`. Before installing, run `apksigner verify -v --print-certs Hayek_Wallet_X.Y.Z.apk` (Android SDK build-tools): the output must start with "Verifies" and contain `Signer #1 certificate SHA-256 digest: 88d92fb9ac3ff8a16eda5d570bf67f8ef88c7a97c2b7b26795c1fe97b9090c5d`. A different fingerprint means the APK was not signed by the author – don't install it. Android only installs updates with the same signature, so this matters most for the first install.
 
 **Tests:** `./gradlew test` runs all unit tests (500+) and the fuzz tests on stored inputs. Covered: official BIP39 ([trezor/python-mnemonic](https://github.com/trezor/python-mnemonic/blob/master/vectors.json)) and BIP84 vectors, dice rolls to addresses, Bitcoin Core / BIP173 / BIP350 address vectors, BIP21, amounts, fees and balance, and [Jazzer](https://github.com/CodeIntelligenceTesting/jazzer) fuzzing of the QR/BIP21 parser and amount fields (`JAZZER_FUZZ=1 ./gradlew fuzzTest --tests '…Bip21FuzzTest.qrArbitrary'`). An independent check of the seed derivation without BDK or app code, in plain Python: `python3 -I tools/overeni_seedu.py vectors.json [- <rolls>]`.
 
