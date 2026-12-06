@@ -33,7 +33,7 @@ Aplikace nemá žádnou analytiku, reklamy ani telemetrii a komunikuje jen se se
 - **Místní prostředník pro ověření certifikátu** (běží jen v telefonu na 127.0.0.1) neověřuje, která aplikace se k němu připojuje.
 - **Záznamy uložené postaru** (veřejné klíče, sledovací peněženky, přístupový klíč k Lightningu) jsou šifrované klíčem telefonu, ale nejsou svázané s konkrétní peněženkou. Zaměnit je může jen někdo s úplným přístupem k telefonu (root).
 - **Hlídání změny otisků** se na některých telefonech nemusí podařit zapnout. Aplikace to pak hlásí na hlavní obrazovce; kdo zná PIN telefonu, si v takovém případě může přidat vlastní otisk.
-- Vydání není zmenšené ani zamlžené (R8). Automatické testy na GitHubu zatím neběží – testy (aktuálně 247) pouští autor ručně před každým vydáním. Část z nich vznikla tak, že se bezpečnostní kontroly v kódu schválně vypínaly a hledalo se, které vypnutí testy nepoznají.
+- Vydání není zmenšené ani zamlžené (R8). Automatické testy na GitHubu zatím neběží – testy (aktuálně přes 500, viz [Testy](#testy)) pouští autor ručně před každým vydáním. Část z nich vznikla tak, že se bezpečnostní kontroly v kódu schválně vypínaly a hledalo se, které vypnutí testy nepoznají.
 - Experimentální software bez profesionálního auditu. Jaké kontroly kód prošel, je v oddílu [Kontroly kódu](#kontroly-kódu).
 
 ## Kontroly kódu
@@ -51,6 +51,24 @@ Peněženka **neprošla profesionálním lidským auditem**. Všechny kontroly n
 | průběžně | Kontroly a opravy při vývoji (Claude Fable 5.2, Claude Opus 5.5) | – |
 
 Co zůstává otevřené, je popsané výše v oddílu Známá omezení. Bezpečnostní chybu prosím hlaste soukromě (viz `SECURITY.md`).
+
+## Testy
+
+Testy se spouštějí příkazem `./gradlew test`. Běží všechny jednotkové testy (debug i release) a krátce i fuzz testy na uložených vstupech.
+
+- **Seed a adresy:** oficiální vektory BIP39 ([trezor/python-mnemonic](https://github.com/trezor/python-mnemonic/blob/master/vectors.json), všech 24) a BIP84 ([bitcoin/bips](https://github.com/bitcoin/bips/blob/master/bip-0084.mediawiki)), hody kostkou až po adresy. U každého vektoru je v komentáři zdroj.
+- **Adresy:** vektory Bitcoin Core (`key_io_valid.json`, `key_io_invalid.json`), BIP173 a BIP350 – platné, jiné sítě, neplatné, nepodporované segwit verze; QR, vložení i adresář musí rozhodnout stejně jako příprava platby.
+- **BIP21, částky, poplatek a zůstatek:** příklady ze specifikace, převody BTC ↔ sat, poplatek = sazba × velikost, „poslat vše“ přesně do posledního satoshi.
+- **Fuzzing** ([Jazzer](https://github.com/CodeIntelligenceTesting/jazzer)) parseru QR/BIP21 a polí s částkou. Delší fuzzování jednoho cíle:
+  `JAZZER_FUZZ=1 ./gradlew fuzzTest --tests 'io.github.milahajek.hayek.Bip21FuzzTest.qrArbitrary'`
+
+Nezávislá kontrola seedu bez BDK i bez kódu aplikace, jen standardní knihovnou Pythonu (nejdřív se ověří proti oficiálním vektorům, pak spočítá hodnoty použité v testech):
+
+```bash
+curl -sSfLo /tmp/vectors.json https://raw.githubusercontent.com/trezor/python-mnemonic/master/vectors.json
+python3 -I tools/overeni_seedu.py /tmp/vectors.json
+python3 -I tools/overeni_seedu.py /tmp/vectors.json - 3521661452...   # vlastní hody
+```
 
 ## Testy proti zlému serveru
 
@@ -144,6 +162,8 @@ GNU General Public License v3.0 nebo novější – viz [`LICENSE`](LICENSE). Li
 - No analytics, ads or telemetry; talks only to the server you configure.
 
 **Build:** `./gradlew assembleRelease` (unsigned without the author's keystore). Requires JDK 21 and Android SDK platform 36; tests also need glibc 2.38+. Dependencies and the Gradle distribution are verified by SHA-256.
+
+**Tests:** `./gradlew test` runs all unit tests (500+) and the fuzz tests on stored inputs. Covered: official BIP39 ([trezor/python-mnemonic](https://github.com/trezor/python-mnemonic/blob/master/vectors.json)) and BIP84 vectors, dice rolls to addresses, Bitcoin Core / BIP173 / BIP350 address vectors, BIP21, amounts, fees and balance, and [Jazzer](https://github.com/CodeIntelligenceTesting/jazzer) fuzzing of the QR/BIP21 parser and amount fields (`JAZZER_FUZZ=1 ./gradlew fuzzTest --tests '…Bip21FuzzTest.qrArbitrary'`). An independent check of the seed derivation without BDK or app code, in plain Python: `python3 -I tools/overeni_seedu.py vectors.json [- <rolls>]`.
 
 **Known limitations:** since 1.22.0 the recovery words are sealed with a key in the phone's chip and decrypted only for the moment of signing or showing them (offered after unlock; until accepted they stay in memory while unlocked, as before). The chip key accepts fingerprint or phone PIN; "fingerprint only" is still enforced by the app. Since 1.23.0 the wallet verifies confirmations itself (header chain linked to built-in checkpoints, proof-of-work and difficulty retargeting), so a server can't show a confirmed payment in a block that doesn't exist; it still trusts the server for unconfirmed payments, fee estimates and background notifications – use your own node over `ssl://` for anything that matters.
 
