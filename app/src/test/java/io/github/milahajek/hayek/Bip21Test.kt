@@ -99,14 +99,44 @@ class Bip21Test {
     }
 
     /**
-     * ZNÁMÉ CHOVÁNÍ – nález fuzz testu (D, slabina 5): untrusted() zkracuje na 80 znaků přes take(), což může
-     * rozpůlit emoji (dvojici UTF-16 surrogate). Popis pak končí rozbitým znakem.
+     * Oprava 5 (nález fuzz testu D): popis se zkracuje na 80 znaků a dřív mohl rozpůlit emoji (dvojici UTF-16
+     * surrogate) – popis pak končil rozbitým znakem. Teď se celé emoji vynechá a popis končí „…“.
      */
-    @Test fun labelTruncationCanSplitEmoji_characterization() {
+    @Test fun labelTruncationNeverSplitsEmoji() {
         val label = parsePaymentQr("bitcoin:$segwit?label=" + "x".repeat(79) + "%F0%9F%98%80%F0%9F%98%80")!!.label!!
-        assertEquals(81, label.length)
-        assertTrue(label[79].isHighSurrogate())
-        assertEquals('\u2026', label[80])
+        assertEquals("x".repeat(79) + "\u2026", label)
+        // Emoji, které se vejde celé (80. a 81. jednotka by byla jen u dalšího), zůstane.
+        val fits = parsePaymentQr("bitcoin:$segwit?label=" + "x".repeat(78) + "%F0%9F%98%80%F0%9F%98%80")!!.label!!
+        assertEquals("x".repeat(78) + "\uD83D\uDE00\u2026", fits)
+        // Celý popis z emoji: na každé hranici zkrácení zůstanou jen celé dvojice.
+        for (pad in 0..3) {
+            val l = parsePaymentQr("bitcoin:$segwit?label=" + "x".repeat(pad) + "%F0%9F%98%80".repeat(60))!!.label!!
+            assertTrue(l, l.endsWith("\u2026") && l.length <= 81)
+            assertFalse(l, l.dropLast(1).last().isHighSurrogate())
+            assertEquals(l.dropLast(1), String(l.dropLast(1).codePoints().toArray(), 0, l.dropLast(1).codePointCount(0, l.length - 1)))
+        }
+    }
+
+    /**
+     * Oprava 5: untrusted() (popis z QR, hláška serveru, memo Lightning, jméno těžaře) pro každý limit délky:
+     * nikdy nenechá půlku dvojice surrogate, nikdy nepřekročí limit + „…“ a text bez emoji zkrátí přesně jako dřív.
+     */
+    @Test fun untrustedNeverSplitsSurrogatePairsForAnyLimit() {
+        val texts = listOf("\uD83D\uDE00".repeat(50), "a\uD83D\uDE00".repeat(40), "ab\uD83D\uDCB0č".repeat(30),
+                           "\uD800\uDF48x".repeat(40), "plain ascii text ".repeat(20), "žluťoučký kůň ".repeat(20))
+        fun broken(t: String) = t.indices.any { i ->
+            (t[i].isHighSurrogate() && (i + 1 >= t.length || !t[i + 1].isLowSurrogate())) ||
+            (t[i].isLowSurrogate() && (i == 0 || !t[i - 1].isHighSurrogate()))
+        }
+        for (t in texts) for (max in 1..170) {
+            val r = untrusted(t, max)
+            assertFalse("max $max: $r", broken(r))
+            val body = r.removeSuffix("\u2026")
+            assertTrue("max $max: ${body.length}", body.length <= max)
+            assertTrue("max $max: není začátek původního textu", t.trim().replace(Regex("\\s+"), " ").startsWith(body))
+            if (r != body) assertTrue("max $max: zkráceno víc než o jednu jednotku", body.length >= max - 1)
+            if (t.none { it.isSurrogate() } && t.trim().length > max) assertEquals(t.trim().take(max) + "\u2026", r)
+        }
     }
 
     // ------------------------------------------------------------------ částka („Transfer amount“)

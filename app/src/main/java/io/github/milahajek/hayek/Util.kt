@@ -190,7 +190,11 @@ fun untrusted(text: String?, max: Int = 160): String {
     val noLinks = oneLine
         .replace(Regex("""\S+://\S+"""), "[…]")
         .replace(Regex("""(?i)\b(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:[a-z]{2,10})(?:/\S*)?"""), "[…]")
-    return noLinks.replace(Regex("\\s+"), " ").trim().let { if (it.length > max) it.take(max) + "…" else it }
+    return noLinks.replace(Regex("\\s+"), " ").trim().let {
+        if (it.length <= max) it
+        // Nezkracovat uprostřed znaku složeného ze dvou UTF-16 jednotek (emoji): z půlky by byl rozbitý znak.
+        else it.take(if (max > 0 && it[max - 1].isHighSurrogate() && it[max].isLowSurrogate()) max - 1 else max) + "…"
+    }
 }
 
 /** Hláška serveru uvozená varováním, aby ji nešlo splést s textem aplikace. */
