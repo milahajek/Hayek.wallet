@@ -521,8 +521,8 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
                 if (pasted && looksLikePaymentRequest(typed)) {
                     val req = parsePaymentQr(typed)
                     if (req == null) vm.message = L(
-                        "Vložená platební žádost se nedá bezpečně přečíst (nejasná částka nebo neznámý povinný údaj). Nic se nevložilo. Požádejte příjemce o novou žádost nebo o samotnou adresu.",
-                        "The pasted payment request can't be read safely (unclear amount or an unknown required field). Nothing was pasted. Ask the recipient for a new request or just the address."
+                        "Vložená platební žádost se nedá bezpečně přečíst (neplatná adresa, nejasná částka nebo neznámý povinný údaj). Nic se nevložilo. Požádejte příjemce o novou žádost nebo o samotnou adresu.",
+                        "The pasted payment request can't be read safely (invalid address, unclear amount or an unknown required field). Nothing was pasted. Ask the recipient for a new request or just the address."
                     ) else {
                         to = req.address
                         req.amountSat?.let { amount = it.toString(); all = false }
@@ -555,8 +555,8 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
                             val bare = if (req == null) bareAddressFromPaste(raw) else null
                             if (req == null && bare == null) {
                                 vm.message = L(
-                                    "Ve schránce je platební žádost, kterou peněženka neumí bezpečně přečíst (nejasná částka nebo neznámý povinný údaj). Nic se nevložilo. Požádejte příjemce o novou žádost nebo o samotnou adresu.",
-                                    "The clipboard holds a payment request the wallet can't read safely (unclear amount or an unknown required field). Nothing was pasted. Ask the recipient for a new request or just the address."
+                                    "Ve schránce je platební žádost, kterou peněženka neumí bezpečně přečíst (neplatná adresa, nejasná částka nebo neznámý povinný údaj). Nic se nevložilo. Požádejte příjemce o novou žádost nebo o samotnou adresu.",
+                                    "The clipboard holds a payment request the wallet can't read safely (invalid address, unclear amount or an unknown required field). Nothing was pasted. Ask the recipient for a new request or just the address."
                                 )
                                 return@let
                             }

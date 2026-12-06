@@ -7,6 +7,13 @@ import org.json.JSONObject
 data class Contact(val name: String, val address: String, val added: Long = 0) {
     /** Kontakt přidaný v posledních 7 dnech – v potvrzení platby se na to upozorní. */
     fun isNew(now: Long = System.currentTimeMillis()) = added > 0 && now - added < 7 * 24 * 3600_000L
+
+    /**
+     * Adresa projde dnešní kontrolou (Contacts.normalize). Kontakt uložený starší verzí s adresou, kterou kontrola
+     * odmítne (překlep, testnet, ne-ASCII znak), se při načtení neztratí: zůstane v adresáři označený „Neplatná
+     * adresa“, platit na něj nejde a uživatel ho může opravit nebo smazat. Neukládá se, počítá se při načtení.
+     */
+    val valid: Boolean by lazy { Contacts.normalize(address) == address }
 }
 
 object Contacts {
@@ -25,7 +32,9 @@ object Contacts {
         val a = JSONArray(text ?: "[]")
         (0 until a.length()).mapNotNull { i ->
             val o = a.getJSONObject(i)
-            val addr = normalize(o.optString("address")) ?: return@mapNotNull null
+            val raw = o.optString("address").trim().takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            // Adresu, kterou dnešní kontrola odmítne, nezahazovat – kontakt zůstane, jen označený (Contact.valid).
+            val addr = normalize(raw) ?: raw
             o.optString("name").trim().takeIf { it.isNotEmpty() }
                 ?.let { Contact(it.take(60), addr, o.optLong("added", 0)) }
         }

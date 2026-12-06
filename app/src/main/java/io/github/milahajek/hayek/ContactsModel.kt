@@ -24,21 +24,26 @@ class ContactsModel(
     private fun saveContacts(list: List<Contact>) {
         contacts = list; settings.setContactsJson(Contacts.toJson(list)); labelChanged()
     }
+    /** Kontakt s touto adresou – jen s platnou adresou (na neplatný kontakt se platit nesmí). */
     fun contactFor(address: String): Contact? =
-        Contacts.normalize(address)?.let { a -> contacts.find { it.address == a } }
-    /** Vrací chybovou hlášku, nebo null při úspěchu. */
-    fun saveContact(name: String, address: String): String? {
+        Contacts.normalize(address)?.let { a -> contacts.find { it.address == a && it.valid } }
+    /**
+     * Vrací chybovou hlášku, nebo null při úspěchu. Adresa musí projít kontrolou – kontakt s neplatnou adresou
+     * se nově neuloží. [replacing] = opravovaný kontakt s neplatnou adresou: po uložení se nahradí novým.
+     */
+    fun saveContact(name: String, address: String, replacing: Contact? = null): String? {
         val a = Contacts.normalize(address) ?: return L("Neplatná bitcoinová adresa.", "Invalid bitcoin address.")
         val n = name.trim().takeIf { it.isNotEmpty() } ?: return L("Zadejte jméno.", "Enter a name.")
         if (stateAddress() == a || coins().any { it.address == a }) return L(
             "Tohle je adresa vaší vlastní peněženky.", "This is an address of your own wallet."
         )
-        if (Contacts.nameTaken(contacts, n, a)) return L(
+        val others = if (replacing != null) contacts - replacing else contacts
+        if (Contacts.nameTaken(others, n, a)) return L(
             "Kontakt „$n“ už máte s jinou adresou. Zvolte jiné jméno.",
             "You already have a contact „$n“ with a different address. Choose another name."
         )
-        val existing = contacts.find { it.address == a }
-        saveContacts(Contacts.upsert(contacts, Contact(n.take(60), a, existing?.added ?: System.currentTimeMillis())))
+        val existing = others.find { it.address == a }
+        saveContacts(Contacts.upsert(others, Contact(n.take(60), a, existing?.added ?: System.currentTimeMillis())))
         return null
     }
     fun removeContact(c: Contact) = saveContacts(contacts - c)

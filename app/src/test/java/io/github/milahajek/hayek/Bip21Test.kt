@@ -69,27 +69,33 @@ class Bip21Test {
         }
     }
 
-    /** Doslovné příklady z BIP21 (s úmyslně neplatnou adresou). */
-    @Test fun literalBip21Examples_characterization() {
-        // Dnes: parser adresu nekontroluje (slabina 1), příklady projdou s neplatnou adresou.
-        assertEquals(PaymentRequest(bip21Example), parsePaymentQr("bitcoin:$bip21Example"))
-        assertEquals(PaymentRequest(bip21Example, 2_030_000_000L, "Luke-Jr"),
-                     parsePaymentQr("bitcoin:$bip21Example?amount=20.3&label=Luke-Jr"))
-        assertNull(parsePaymentQr("bitcoin:$bip21Example?req-somethingyoudontunderstand=50&req-somethingelseyoudontget=999"))
+    /**
+     * Doslovné příklady z BIP21 mají úmyslně neplatnou adresu („intentionally invalid to prevent accidental
+     * transactions“) – oprava 1: peněženka je odmítne celé.
+     */
+    @Test fun literalBip21ExamplesWithInvalidAddressAreRejected() {
+        for (q in listOf("", "?label=Luke-Jr", "?amount=20.3&label=Luke-Jr",
+                         "?amount=50&label=Luke-Jr&message=Donation%20for%20project%20xyz",
+                         "?req-somethingyoudontunderstand=50&req-somethingelseyoudontget=999",
+                         "?somethingyoudontunderstand=50&somethingelseyoudontget=999")) {
+            assertNull(q, parsePaymentQr("bitcoin:$bip21Example$q"))
+        }
     }
 
     /**
-     * ZNÁMÉ CHOVÁNÍ – nález fuzz testu (A, C), součást slabiny 1: adresa s ne-ASCII písmenem (řecké θ, ϒ, cyrilice)
-     * projde předtříděním, protože looksLikeAddress používá isLetterOrDigit(). Cyrilské „а“ vypadá jako latinské „a“.
+     * Oprava 1 (nálezy fuzz testu A, C): adresa s ne-ASCII písmenem (řecké θ, ϒ, cyrilské „а“, které vypadá jako
+     * latinské „a“, plnošířková písmena) se odmítne – i když by jinak vypadala jako platná.
      */
-    @Test fun nonAsciiLettersInAddress_characterization() {
-        assertEquals("175tWpb8K1S7NmH4\u03b86rewF9WQrcZv245W", parsePaymentQr("bitcoin:175tWpb8K1S7NmH4\u03b86rewF9WQrcZv245W")?.address)
-        val cyrillicA = segwit.replace("a", "\u0430")
-        assertEquals(cyrillicA, parsePaymentQr("bitcoin:$cyrillicA")?.address)
-        // ϒ (U+03D2) nemá malé písmeno: po převodu na malá písmena vznikne „smíšená“ adresa, která se znovu nepřečte.
-        val upsilon = "BC1QCR8TE4\u03d2WURZA0J4XV80JY8Z306FY2"
-        val r = parsePaymentQr("BITCOIN:$upsilon")!!
-        assertNull(parsePaymentQr("bitcoin:" + r.address))
+    @Test fun nonAsciiLettersInAddressAreRejected() {
+        assertNull(parsePaymentQr("bitcoin:175tWpb8K1S7NmH4\u03b86rewF9WQrcZv245W"))
+        assertNull(parsePaymentQr("BITCOIN:BC1QCR8TE4\u03d2WURZA0J4XV80JY8Z306FY2"))
+        for (fake in listOf(segwit.replace("a", "\u0430"), segwit.replace("e", "\u0435"), segwit.replace("q", "\uff51"),
+                            legacy.replace("S", "\u0405"), legacy.replace("1", "\uff11"))) {
+            assertNotEquals(fake, if (fake.startsWith("bc1")) segwit else legacy)
+            assertNull(fake, parsePaymentQr(fake))
+            assertNull(fake, parsePaymentQr("bitcoin:$fake?amount=0.001"))
+            assertNull(fake, Contacts.normalize(fake))
+        }
     }
 
     /**

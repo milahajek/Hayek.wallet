@@ -361,7 +361,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         private set(v) { contactsModel.contacts = v }
     fun contactFor(address: String): Contact? = contactsModel.contactFor(address)
     /** Vrací chybovou hlášku, nebo null při úspěchu. */
-    fun saveContact(name: String, address: String): String? = contactsModel.saveContact(name, address)
+    fun saveContact(name: String, address: String, replacing: Contact? = null): String? =
+        contactsModel.saveContact(name, address, replacing)
     fun removeContact(c: Contact): Unit = contactsModel.removeContact(c)
 
     /** Popis z žádosti o platbu se po příchodu peněz sám zapíše jako poznámka k transakci. */

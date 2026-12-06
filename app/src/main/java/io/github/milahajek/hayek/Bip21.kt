@@ -1,5 +1,6 @@
 package io.github.milahajek.hayek
 
+import org.bitcoindevkit.Address
 import java.math.BigDecimal
 
 /** Výsledek načtení platebního QR kódu / odkazu bitcoin:… (BIP21). */
@@ -9,7 +10,9 @@ data class PaymentRequest(val address: String, val amountSat: Long? = null, val 
  * Rozebere obsah QR kódu na adresu a případnou částku.
  * Podporuje holou adresu i odkaz `bitcoin:ADRESA?amount=0.001&label=…` (BIP21),
  * velká písmena (QR kódy často používají `BITCOIN:BC1Q…`) a mezery.
- * Vrací null, pokud to adresa být nemůže (třeba odkaz na web).
+ * Vrací null, pokud to není platná adresa pro bitcoinový mainnet: odkaz na web, překlep (špatný kontrolní součet),
+ * adresa testnetu / signetu / regtestu nebo adresa s jinými než ASCII znaky (cyrilské „а“ vypadá jako latinské „a“).
+ * Totéž platí pro kontakty (Contacts.normalize) a vkládání platební žádosti ze schránky.
  */
 fun parsePaymentQr(raw: String): PaymentRequest? {
     val text = raw.trim()
@@ -25,6 +28,8 @@ fun parsePaymentQr(raw: String): PaymentRequest? {
     // Bech32 adresy jsou v QR často velkými písmeny, peněženky je chtějí malými.
     val addr = if (address.startsWith("BC1", ignoreCase = true) || address.startsWith("TB1", ignoreCase = true))
         address.lowercase() else address
+    // Úplná kontrola adresy (kontrolní součet, síť) – stejná jako při přípravě platby v WalletCore.prepare.
+    if (runCatching { Address(addr, NETWORK).close() }.isFailure) return null
     // Parametry se čtou i bez předpony „bitcoin:“ – jinak by se částka nebo povinný údaj potichu zahodily.
     if (!body.contains("?")) return PaymentRequest(addr)
 
@@ -67,15 +72,12 @@ fun btcToSat(btc: String): Long? = try {
     else v.movePointRight(8).longValueExact().takeIf { it <= 21_000_000L * 100_000_000L }
 } catch (e: Exception) { null }
 
+/** Rychlé předtřídění podle tvaru. Jen ASCII písmena a číslice – isLetterOrDigit() by pustil i θ nebo cyrilici. */
 private fun looksLikeAddress(a: String): Boolean {
     if (a.length !in 26..90) return false
+    if (!a.all { it in '0'..'9' || it in 'a'..'z' || it in 'A'..'Z' }) return false
     val lower = a.lowercase()
-    return when {
-        lower.startsWith("bc1") || lower.startsWith("tb1") || lower.startsWith("bcrt1") ->
-            lower.all { it.isLetterOrDigit() }
-        a[0] in "13mn2" -> a.all { it.isLetterOrDigit() }
-        else -> false
-    }
+    return lower.startsWith("bc1") || lower.startsWith("tb1") || lower.startsWith("bcrt1") || a[0] in "13mn2"
 }
 
 /** „150000“ sat → „0.0015“ BTC (bez zbytečných nul) – pro odkaz BIP21. */

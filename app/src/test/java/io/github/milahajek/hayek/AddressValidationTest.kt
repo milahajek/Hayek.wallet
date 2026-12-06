@@ -412,19 +412,41 @@ class AddressValidationTest {
     }
 
     /**
-     * ZNÁMÉ CHOVÁNÍ (popsáno v závěru etapy 2, neopravuje se bez souhlasu): QR/vkládání/kontakty adresu jen
-     * předtřídí podle tvaru – nekontrolují kontrolní součet ani síť. Taková adresa se odmítne až v prepare,
-     * peníze tedy neodejdou; jen se dá uložit do kontaktů nebo vyplnit do pole „Komu“.
+     * Oprava 1: QR kód, vložená platební žádost i kontakty kontrolují adresu stejně jako příprava platby
+     * (kontrolní součet, síť). Adresa s překlepem nebo z testnetu se nepřečte ani neuloží do kontaktů.
      */
-    @Test fun qrParserDoesNotCheckChecksumOrNetwork_characterization() {
+    @Test fun qrParserRejectsTyposAndOtherNetworks() {
         val typo = good.dropLast(1) + "v"
         assertFalse(accepted(typo))
-        assertEquals(typo, parsePaymentQr(typo)?.address)
-        assertEquals(typo, Contacts.normalize(typo))
-        val testnet = AddressVectors.coreOtherNetworks.first { it.first.startsWith("tb1q") }.first
-        assertFalse(accepted(testnet))
-        assertEquals(testnet, parsePaymentQr("bitcoin:$testnet")?.address)
-        assertEquals(testnet, Contacts.normalize(testnet))
+        for (t in listOf(typo, "bitcoin:$typo", "bitcoin:$typo?amount=0.001")) assertNull(t, parsePaymentQr(t))
+        assertNull(Contacts.normalize(typo))
+        assertNull(bareAddressFromPaste("bitcoin:$typo"))
+        for ((a, net) in AddressVectors.coreOtherNetworks) {
+            assertNull("$net: $a", parsePaymentQr(a))
+            assertNull("$net: $a", parsePaymentQr("bitcoin:$a?amount=0.001"))
+            assertNull("$net: $a", Contacts.normalize(a))
+        }
+    }
+
+    /** Oprava 1: žádný řetězec, který příprava platby odmítne jako neplatnou adresu, QR parser nepustí. */
+    @Test fun qrParserAgreesWithPrepareOnOfficialVectors() {
+        val all = AddressVectors.coreMainnet.map { it.first } + AddressVectors.coreOtherNetworks.map { it.first } +
+            AddressVectors.coreInvalid + AddressVectors.corePrivateKeys +
+            AddressVectors.bip350Valid.map { it.first } + AddressVectors.bip350Invalid.map { it.first }
+        for (a in all) {
+            val r = parsePaymentQr(a) ?: continue
+            assertNotEquals("QR přečetl '$a', prepare ho odmítá jako neplatný", Verdict.INVALID, verdict(r.address))
+        }
+    }
+
+    /** Oprava 1: každý překlep (záměna jednoho znaku) v adrese z QR se odmítne už při čtení. */
+    @Test fun qrParserRejectsEverySingleCharTypo() {
+        val charset = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+        for (i in 4 until good.length) for (c in charset) {
+            if (c == good[i]) continue
+            val typo = good.substring(0, i) + c + good.substring(i + 1)
+            assertNull(typo, parsePaymentQr("bitcoin:$typo"))
+        }
     }
 
     // ------------------------------------------------------------------ oprava 4: segwit verze 2–16

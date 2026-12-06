@@ -36,6 +36,7 @@ class Bip21FuzzTest {
         require(a.isNotEmpty() && a.none { it.isWhitespace() }, input) { "adresa s mezerou: '$a'" }
         require(a.length in 26..90, input) { "délka adresy ${a.length}" }
         require(a.all { it in '0'..'9' || it in 'a'..'z' || it in 'A'..'Z' }, input) { "adresa s jiným než ASCII znakem: '$a'" }
+        require(runCatching { org.bitcoindevkit.Address(a, NETWORK).close() }.isSuccess, input) { "neplatná mainnetová adresa '$a'" }
         if (a.lowercase().startsWith("bc1") || a.lowercase().startsWith("tb1")) {
             require(a == a.lowercase(), input) { "bech32 adresa není malými písmeny: '$a'" }
         }

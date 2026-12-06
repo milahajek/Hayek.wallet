@@ -52,10 +52,17 @@ fun ContactsDialog(
                         colors = ListItemDefaults.colors(
                             containerColor = androidx.compose.ui.graphics.Color.Transparent
                         ),
-                        modifier = Modifier.clickable { if (onPick != null) onPick(c) else edit = c },
+                        // Na kontakt s neplatnou adresou se platit nesmí: klepnutí ho otevře k opravě, nevybere ho.
+                        modifier = Modifier.clickable { if (onPick != null && c.valid) onPick(c) else edit = c },
                         headlineContent = { Text(c.name, fontWeight = FontWeight.SemiBold) },
                         supportingContent = {
-                            Text(short(c.address), fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                            Column {
+                                if (!c.valid) Text(
+                                    L("Neplatná adresa", "Invalid address"), fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.error
+                                )
+                                Text(short(c.address), fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                            }
                         },
                         trailingContent = if (onPick == null) {
                             {
@@ -71,7 +78,9 @@ fun ContactsDialog(
         confirmButton = { TextButton(onClick = onDismiss) { Text(L("Zavřít", "Close")) } },
         dismissButton = { TextButton(onClick = { adding = true }) { Text(L("Přidat kontakt", "Add contact")) } },
     )
-    if (adding || edit != null) SaveContactDialog(vm, edit?.address ?: "", edit?.name ?: "", editing = edit != null) {
+    if (adding || edit != null) SaveContactDialog(
+        vm, edit?.address ?: "", edit?.name ?: "", editing = edit != null, replacing = edit?.takeIf { !it.valid }
+    ) {
         adding = false
         edit = null
     }
@@ -93,11 +102,16 @@ fun ContactsDialog(
     }
 }
 
-/** Uložení / přejmenování kontaktu. */
+/**
+ * Uložení / přejmenování kontaktu. [replacing] = kontakt s neplatnou adresou: adresu jde opravit
+ * a po uložení (jen s platnou adresou) nahradí původní kontakt.
+ */
 @Composable
 fun SaveContactDialog(
-    vm: WalletViewModel, address: String, name: String = "", editing: Boolean = false, onDone: () -> Unit
+    vm: WalletViewModel, address: String, name: String = "", editing: Boolean = false, replacing: Contact? = null,
+    onDone: () -> Unit
 ) {
+    val addressEditable = !editing || replacing != null
     val ctx = LocalContext.current
     var n by remember { mutableStateOf(name) }
     var a by remember { mutableStateOf(address) }
@@ -126,10 +140,10 @@ fun SaveContactDialog(
                         a = it.trim()
                         err = null
                     },
-                    label = { Text(L("Bitcoinová adresa", "Bitcoin address")) }, enabled = !editing,
+                    label = { Text(L("Bitcoinová adresa", "Bitcoin address")) }, enabled = addressEditable,
                     textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
                     modifier = Modifier.fillMaxWidth(),
-                    trailingIcon = if (!editing) {
+                    trailingIcon = if (addressEditable) {
                         {
                             IconButton(onClick = {
                                 paste(ctx)?.let { p -> a = parsePaymentQr(p)?.address ?: p.trim() }
@@ -138,6 +152,13 @@ fun SaveContactDialog(
                             }
                         }
                     } else null
+                )
+                if (replacing != null && err == null) Text(
+                    L(
+                        "Adresa tohoto kontaktu je neplatná (překlep, jiná síť nebo nepovolený znak). Opravte ji podle příjemce, nebo kontakt smažte.",
+                        "This contact's address is invalid (typo, another network or a disallowed character). Correct it with the recipient, or delete the contact."
+                    ),
+                    color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)
                 )
                 err?.let {
                     Text(
@@ -164,7 +185,7 @@ fun SaveContactDialog(
                     vm, if (editing) L("Upravit kontakt", "Edit contact") else L("Uložit kontakt", "Save contact"),
                     strong = true
                 ) {
-                    err = vm.saveContact(n, a)
+                    err = vm.saveContact(n, a, replacing)
                     if (err == null) onDone()
                 }
             }) { Text(L("Uložit", "Save")) }

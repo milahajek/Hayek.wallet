@@ -10,7 +10,8 @@ class ContactsTest {
     @Test fun jsonRoundTripAndValidation() {
         val l = listOf(Contact("Brácha", a1), Contact("Petr \"P\"", a2))
         assertEquals(l, Contacts.fromJson(Contacts.toJson(l)))
-        assertEquals(emptyList<Contact>(), Contacts.fromJson("""[{"name":"X","address":"nesmysl"},{"name":"","address":"$a1"}]"""))
+        // Bez jména nebo bez adresy se kontakt nenačte. Neplatná adresa ho nezahodí – viz InvalidContactsTest.
+        assertEquals(emptyList<Contact>(), Contacts.fromJson("""[{"name":"","address":"$a1"},{"name":"X","address":"  "},{"name":"Y"}]"""))
         assertEquals(emptyList<Contact>(), Contacts.fromJson("rozbité"))
     }
 
