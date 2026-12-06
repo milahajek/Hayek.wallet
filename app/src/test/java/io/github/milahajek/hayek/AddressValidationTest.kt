@@ -216,6 +216,7 @@ class AddressValidationTest {
 
     private val invalidMsg get() = L("Neplatná bitcoinová adresa", "Invalid bitcoin address")
     private val feeMsg get() = L("Poplatek musí být 1–500 sat/vB", "The fee must be 1–500 sat/vB")
+    private val unsupportedMsg get() = L("Nepodporovaný typ adresy", "Unsupported address type")
 
     private val empty by lazy { WalletCore(tmp.newFile(), words, "", noPins) }
 
@@ -234,15 +235,24 @@ class AddressValidationTest {
      * Projde adresa kontrolou v prepare? Poplatek 0 se kontroluje hned po adrese, takže platná adresa skončí
      * na chybě poplatku a neplatná na chybě adresy – bez výběru mincí a bez sítě.
      */
-    private fun accepted(to: String): Boolean = try {
-        empty.prepare(to, 10_000, 0, false); fail("poplatek 0 měl být odmítnut"); false
+    private enum class Verdict { OK, INVALID, UNSUPPORTED }
+
+    /**
+     * Jak dopadne adresa v prepare? Poplatek 0 se kontroluje hned po adrese, takže použitelná adresa skončí
+     * na chybě poplatku, neplatná na chybě adresy a segwit verze 2–16 na „nepodporovaném typu“ – bez sítě.
+     */
+    private fun verdict(to: String): Verdict = try {
+        empty.prepare(to, 10_000, 0, false); fail("poplatek 0 měl být odmítnut"); Verdict.OK
     } catch (e: IllegalArgumentException) {
         when (e.message) {
-            feeMsg -> true
-            invalidMsg -> false
+            feeMsg -> Verdict.OK
+            invalidMsg -> Verdict.INVALID
+            unsupportedMsg -> Verdict.UNSUPPORTED
             else -> throw AssertionError("'$to': nečekaná chyba ${e.message}", e)
         }
     }
+
+    private fun accepted(to: String) = verdict(to) == Verdict.OK
 
     private fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
 
@@ -262,14 +272,39 @@ class AddressValidationTest {
         assertTrue(kinds.toString(), kinds.containsAll(listOf("76", "a9", "00", "51", "52", "60")))
     }
 
+    /** Verze segwit podle prvního bajtu skriptu: 0x00 = v0, 0x51 = v1, 0x52–0x60 = v2–v16 (base58 adresy nejsou segwit). */
+    private fun witnessVersion(spk: String): Int? = when (val op = spk.take(2).toInt(16)) {
+        0x00 -> 0
+        in 0x51..0x60 -> op - 0x50
+        else -> null
+    }
+    /** Platit jde na base58, segwit v0 a taproot (v1 s 32bajtovým programem: skript 0x51 0x20 + 32 B = 68 hex znaků). */
+    private fun payableScript(spk: String) = when (witnessVersion(spk)) {
+        null, 0 -> true
+        1 -> spk.length == 68
+        else -> false
+    }
+    private val payable = mainnetValid.filter { payableScript(it.second) }
+    private val future = mainnetValid.filter { !payableScript(it.second) }
+
     @Test fun officialMainnetAddressesAreAccepted() {
-        for ((a, _) in mainnetValid) assertTrue(a, accepted(a))
+        assertEquals(14, payable.size)
+        for ((a, _) in payable) assertEquals(a, Verdict.OK, verdict(a))
+    }
+
+    /**
+     * Oprava 4: oficiální adresy segwit verze 2–16 a verze 1 se 40bajtovým programem (BIP350, Bitcoin Core) jsou
+     * platné, ale platba na ně se zablokuje.
+     */
+    @Test fun officialUnprotectedWitnessAddressesAreBlocked() {
+        assertEquals(setOf(1, 2, 16), future.map { witnessVersion(it.second) }.toSet())
+        for ((a, _) in future) assertEquals(a, Verdict.UNSUPPORTED, verdict(a))
     }
 
     /** Platba jde přesně na skript z vektoru (ne jen „adresa prošla“). */
     @Test fun paymentGoesToExactScriptOfOfficialAddress() {
         val w = funded()
-        for ((a, spk) in mainnetValid) {
+        for ((a, spk) in payable) {
             val p = try { w.prepare(a, 10_000, 2, false) } catch (e: Exception) {
                 throw AssertionError("$a ($spk): ${e.javaClass.simpleName}: ${e.message}", e)
             }
@@ -366,7 +401,7 @@ class AddressValidationTest {
     // ------------------------------------------------------------------ předtřídění v QR / kontaktech
 
     @Test fun qrParserKeepsOfficialMainnetAddresses() {
-        for ((a, _) in mainnetValid.filter { it.first.length >= 26 }) {
+        for ((a, _) in payable.filter { it.first.length >= 26 }) {
             val r = parsePaymentQr(a)
             assertNotNull(a, r)
             val expected = if (a.lowercase().startsWith("bc1")) a.lowercase() else a
@@ -392,10 +427,83 @@ class AddressValidationTest {
         assertEquals(testnet, Contacts.normalize(testnet))
     }
 
-    /** Krátké platné adresy budoucích verzí segwit (BIP350) QR parser nepřijme kvůli minimální délce 26 znaků. */
-    @Test fun shortFutureWitnessAddressesAreNotReadFromQr_characterization() {
-        val short = mainnetValid.map { it.first }.filter { it.length < 26 }
-        assertTrue(short.isNotEmpty())
-        for (a in short) { assertTrue(a, accepted(a)); assertNull(a, parsePaymentQr(a)) }
+    // ------------------------------------------------------------------ oprava 4: segwit verze 2–16
+
+    /** Kodér bech32 / bech32m (BIP173, BIP350) jen pro testy – ověřený proti oficiálním vektorům níže. */
+    private fun segwitAddress(version: Int, program: ByteArray, hrp: String = "bc"): String {
+        val charset = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+        val gen = intArrayOf(0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3)
+        fun polymod(v: List<Int>): Int {
+            var c = 1
+            for (x in v) { val b = c ushr 25; c = ((c and 0x1ffffff) shl 5) xor x; for (i in 0..4) if ((b shr i) and 1 == 1) c = c xor gen[i] }
+            return c
+        }
+        val data = mutableListOf(version); var acc = 0; var bits = 0
+        for (b in program) {
+            acc = ((acc shl 8) or (b.toInt() and 0xff)) and 0xffff; bits += 8
+            while (bits >= 5) { bits -= 5; data += (acc shr bits) and 31 }
+        }
+        if (bits > 0) data += (acc shl (5 - bits)) and 31
+        val hrpExpanded = hrp.map { it.code shr 5 } + 0 + hrp.map { it.code and 31 }
+        val pm = polymod(hrpExpanded + data + List(6) { 0 }) xor (if (version == 0) 1 else 0x2bc830a3)
+        return hrp + "1" + (data + List(6) { i -> (pm shr (5 * (5 - i))) and 31 }).joinToString("") { charset[it].toString() }
+    }
+
+    private fun unhex(h: String) = ByteArray(h.length / 2) { h.substring(2 * it, 2 * it + 2).toInt(16).toByte() }
+
+    /** Testovací kodér musí dát přesně oficiální adresy z BIP350 (scriptPubKey = verze, délka, program). */
+    @Test fun testEncoderMatchesOfficialVectors() {
+        for ((a, spk) in AddressVectors.bip350Valid.filter { it.first.lowercase().startsWith("bc1") }) {
+            val version = witnessVersion(spk)!!
+            assertEquals(a.lowercase(), segwitAddress(version, unhex(spk.substring(4))))
+        }
+    }
+
+    /** Oprava 4: každá verze 2–16 se zablokuje – pro krátký, běžný (32 B) i nejdelší (40 B) program, i při „poslat vše“. */
+    @Test fun everyWitnessVersionFrom2To16IsBlocked() {
+        val w = funded()
+        for (v in 2..16) for (len in listOf(2, 20, 32, 40)) {
+            val a = segwitAddress(v, ByteArray(len) { (it * 7 + v).toByte() })
+            assertEquals("v$v/$len B: $a", Verdict.UNSUPPORTED, verdict(a))
+            assertEquals("v$v velkými písmeny", Verdict.UNSUPPORTED, verdict(a.uppercase()))
+            val e1 = assertThrows(IllegalArgumentException::class.java) { w.prepare(a, 10_000, 2, false) }
+            assertEquals(unsupportedMsg, e1.message)
+            val e2 = assertThrows(IllegalArgumentException::class.java) { w.prepare(a, 0, 2, true) }
+            assertEquals(unsupportedMsg, e2.message)
+        }
+    }
+
+    /** Oprava 4: verze 1 s programem jiné délky než 32 B není taproot – zablokuje se (i při „poslat vše“). */
+    @Test fun witnessVersion1WithOtherThan32BytesIsBlocked() {
+        val w = funded()
+        for (len in listOf(2, 20, 31, 33, 40)) {
+            val a = segwitAddress(1, ByteArray(len) { (it + 3).toByte() })
+            assertEquals("v1/$len B: $a", Verdict.UNSUPPORTED, verdict(a))
+            assertEquals(unsupportedMsg, assertThrows(IllegalArgumentException::class.java) { w.prepare(a, 10_000, 2, false) }.message)
+            assertEquals(unsupportedMsg, assertThrows(IllegalArgumentException::class.java) { w.prepare(a, 0, 2, true) }.message)
+        }
+        assertEquals(Verdict.OK, verdict(segwitAddress(1, ByteArray(32) { (it + 3).toByte() })))
+    }
+
+    /** Verze 0 (P2WPKH 20 B, P2WSH 32 B) a 1 (taproot 32 B) zůstávají povolené. */
+    @Test fun witnessVersions0And1StayPayable() {
+        val w = funded()
+        for ((v, len) in listOf(0 to 20, 0 to 32, 1 to 32)) {
+            val program = ByteArray(len) { (it + 1).toByte() }
+            val a = segwitAddress(v, program)
+            assertEquals(a, Verdict.OK, verdict(a))
+            val spk = (if (v == 0) "00" else "51") + "%02x".format(len) + hex(program)
+            val outs = w.prepare(a, 10_000, 2, false).psbt.extractTxUncheckedFeeRate().output().map { hex(it.scriptPubkey.toBytes()) }
+            assertTrue(a, outs.contains(spk))
+        }
+    }
+
+    /** QR parser adresy verzí 2–16 dál předtřídí jako adresu; blokace platí až při přípravě platby (jasná hláška). */
+    @Test fun futureWitnessAddressFromQrIsBlockedAtPrepare() {
+        val a = segwitAddress(2, ByteArray(32) { it.toByte() })
+        assertEquals(a, parsePaymentQr("bitcoin:$a?amount=0.001")?.address)
+        assertEquals(Verdict.UNSUPPORTED, verdict(a))
+        // Krátké oficiální adresy (BC1SW50QGDZ25J, bc1z2rksukkjr8) QR parser nepřečte vůbec (méně než 26 znaků).
+        for (short in future.map { it.first }.filter { it.length < 26 }) assertNull(short, parsePaymentQr(short))
     }
 }

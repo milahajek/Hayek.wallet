@@ -1,6 +1,7 @@
 package io.github.milahajek.hayek
 
 import org.bitcoindevkit.Address
+import org.bitcoindevkit.AddressData
 import org.bitcoindevkit.Amount
 import org.bitcoindevkit.ChainPosition
 import org.bitcoindevkit.Descriptor
@@ -173,6 +174,14 @@ val CHILD_BUMP get() = L(
 val UNCONFIRMED_WAIT get() = L(
     "Část zůstatku je zatím nepotvrzená příchozí platba. Tu peněženka sama neutratí – odesílatel ji ještě může zrušit. Počkejte na potvrzení, nebo ji vyberte ručně v Mincích.",
     "Part of the balance is a still unconfirmed incoming payment. The wallet won't spend it automatically – the sender can still cancel it. Wait for confirmation, or pick it manually in Coins.")
+
+/**
+ * Adresa segwit verze 2–16 (bc1z…, bc1r…, BC1S… apod.) nebo verze 1 s programem jiné délky než 32 bajtů. Pro ně zatím
+ * síť nemá žádná pravidla (taproot platí jen pro verzi 1 s 32 bajty): výstup na ně by mohl utratit kdokoli (hlavně
+ * těžař), dokud je nezavede budoucí soft fork. BIP350 je sice uvádí jako platné adresy, ale peněženka na ně platit
+ * nebude. Verze 0 (bc1q) a taproot (verze 1, 32 bajtů, bc1p…) zůstávají.
+ */
+val UNSUPPORTED_ADDRESS get() = L("Nepodporovaný typ adresy", "Unsupported address type")
 
 val FOREIGN_BUMP get() = L(
     "Tuto platbu neodeslal tento telefon (nebo peněženka), proto ji z bezpečnostních důvodů nelze urychlit.",
@@ -766,6 +775,10 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
             Address(to.filterNot { it.isWhitespace() }, NETWORK)
         } catch (e: Exception) {
             throw IllegalArgumentException(L("Neplatná bitcoinová adresa", "Invalid bitcoin address"))
+        }
+        val witness = (address.toAddressData() as? AddressData.Segwit)?.witnessProgram
+        require(witness == null || witness.version.toInt() == 0 || (witness.version.toInt() == 1 && witness.program.size == 32)) {
+            UNSUPPORTED_ADDRESS
         }
         require(feeRateSatVb in 1..500) { L("Poplatek musí být 1–500 sat/vB", "The fee must be 1–500 sat/vB") }
         var builder = TxBuilder().feeRate(FeeRate.fromSatPerVb(feeRateSatVb.toULong()))
