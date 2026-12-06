@@ -117,12 +117,14 @@ fun isSingleKeystroke(old: String, new: String): Boolean {
 }
 
 /**
- * Vstup do pole pro celé číslo (satoshi, sat/vB). Vrací číslice, nebo null, když text obsahuje desetinný oddělovač
- * či znaménko – ty se nesmí potichu zahodit („1 234,00“ by se změnilo na 123 400). Mezery jako oddělovač tisíců vadí ne.
+ * Vstup do pole pro celé číslo (satoshi, sat/vB). Vrací číslice, nebo null, když text obsahuje cokoli jiného než
+ * číslice 0–9 a mezery. Desetinný oddělovač (v jakémkoli písmu: „,“ „.“ „，“ „٫“ …), znaménko, písmena ani číslice
+ * jiných písem (١٢٣, １２３) se nesmí potichu zahodit ani převést („1 234,00“ by se změnilo na 123 400, „1，5“ na 15).
+ * Mezery jako oddělovač tisíců nevadí.
  */
 fun wholeNumberInput(raw: String, maxLen: Int = 16): String? {
-    if (raw.any { it == '.' || it == ',' || it == '-' || it == '+' || it == '−' }) return null
-    return raw.filter(Char::isDigit).take(maxLen)
+    if (raw.any { it !in '0'..'9' && !it.isWhitespace() }) return null
+    return raw.filter { it in '0'..'9' }.take(maxLen)
 }
 
 val WHOLE_NUMBER_HINT get() = L(

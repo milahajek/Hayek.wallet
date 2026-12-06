@@ -119,10 +119,12 @@ class Bip21FuzzTest {
         val maxLen = data.consumeInt(1, 16)
         val s = data.consumeRemainingAsString()
         val r = wholeNumberInput(s, maxLen)
+        val allowed = s.all { it in '0'..'9' || it.isWhitespace() }
         if (r == null) {
-            require(s.any { it in ".,-+−" }, s) { "odmítnuto bez oddělovače nebo znaménka" }
+            require(!allowed, s) { "odmítnuty jen číslice a mezery" }
         } else {
-            require(r.length <= maxLen && r.all { it.isDigit() }, s) { "výstup '$r'" }
+            require(allowed, s) { "přijat jiný znak než číslice 0–9 a mezera" }
+            require(r.length <= maxLen && r.all { it in '0'..'9' }, s) { "výstup '$r'" }
             if (r.isNotEmpty()) require((r.trim().toLongOrNull() ?: -1) >= 0, s) { "'$r' nejde přečíst jako číslo" }
         }
         urlDecode(s)

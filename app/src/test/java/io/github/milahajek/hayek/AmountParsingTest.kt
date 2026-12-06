@@ -78,7 +78,7 @@ class AmountParsingTest {
 
     @Test fun wholeNumberInputAcceptsDigitsAndThousandSeparators() {
         val ok = mapOf("" to "", "0" to "0", "123" to "123", "1 234" to "1234", "1 234 567" to "1234567",
-                       "  42 " to "42", "007" to "007", "1'000" to "1000", "1_000" to "1000")
+                       "  42 " to "42", "007" to "007", "1 000" to "1000", "1\t000\n" to "1000")
         for ((raw, v) in ok) assertEquals("'$raw'", v, wholeNumberInput(raw))
         assertEquals("1234567890123456", wholeNumberInput("12345678901234567890"))    // max. 16 číslic
         assertEquals("123", wholeNumberInput("12345", maxLen = 3))
@@ -91,16 +91,22 @@ class AmountParsingTest {
         }
     }
 
-    /**
-     * ZNÁMÉ CHOVÁNÍ (závěr etapy 2): jen ASCII „.“ a „,“ se berou jako desetinný oddělovač. Jiné oddělovače
-     * (plnošířková čárka z čínské/japonské klávesnice, arabský desetinný oddělovač, ideografická tečka)
-     * se potichu zahodí a částka se zvětší.
-     */
-    @Test fun nonAsciiDecimalSeparatorsAreDropped_characterization() {
-        assertEquals("15", wholeNumberInput("1，5"))   // ，
-        assertEquals("15", wholeNumberInput("1٫5"))   // ٫
-        assertEquals("15", wholeNumberInput("1。5"))   // 。
-        assertEquals("15", wholeNumberInput("1．5"))   // ．
+    /** Oprava 2: desetinné oddělovače jiných písem se odmítnou, nezahodí („1，5“ dřív dalo 15). */
+    @Test fun nonAsciiDecimalSeparatorsAreRejected() {
+        for (sep in listOf('，', '٫', '。', '．', '·', '․', '⎖')) {
+            assertNull("U+%04X".format(sep.code), wholeNumberInput("1${sep}5"))
+        }
+    }
+
+    /** Oprava 2: povolené jsou jen ASCII číslice 0–9 a mezery – cokoli jiného (i číslice jiných písem) se odmítne. */
+    @Test fun onlyAsciiDigitsAndSpacesAreAccepted() {
+        for (raw in listOf("abc", "1000 sat", "1'000", "1_000", "1k", "0x10", "1e3",
+                           "١٢٣",          // arabsko-indické číslice
+                           "１２３",          // plnošířkové číslice
+                           "१२",                // dévanágarí
+                           "12​3", "12­3")) {   // neviditelné znaky
+            assertNull("'$raw'", wholeNumberInput(raw))
+        }
     }
 
     /** Výstup pole se v ViewModelu čte přes toLongOrNull: nikdy nepřeteče a nikdy není záporný. */
