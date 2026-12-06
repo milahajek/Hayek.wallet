@@ -423,7 +423,7 @@ fun App(vm: WalletViewModel, act: FragmentActivity) {
             )
         }
     ) { pad ->
-        Box(Modifier.padding(pad).fillMaxSize()) {
+        ScreenArea(pad) {
             ScreenTransition(screen) { s ->
             when (s) {
                 Screen.Locked -> LockedScreen(vm, act)
@@ -531,4 +531,15 @@ private fun GuardedClipboard(ctx: android.content.Context, content: @Composable 
         androidx.compose.ui.platform.LocalClipboardManager provides old,
         androidx.compose.ui.platform.LocalClipboard provides new,
     ) { content() }
+}
+
+/**
+ * Plocha obrazovek pod horní lištou. Kvůli enableEdgeToEdge() Android okno při otevření klávesnice nezmenší
+ * (adjustResize v manifestu se pak neuplatní), takže klávesnice by překryla spodek obrazovky – třeba pole
+ * „Vlastní poplatek“ nebo částku. imePadding() plochu o klávesnici zmenší a rolovací obrazovky pak zaměřené
+ * pole samy posunou nad ni. consumeWindowInsets(pad): spodní systémová lišta se neodečte dvakrát.
+ */
+@Composable
+fun ScreenArea(pad: PaddingValues, content: @Composable BoxScope.() -> Unit) {
+    Box(Modifier.padding(pad).consumeWindowInsets(pad).imePadding().fillMaxSize(), content = content)
 }

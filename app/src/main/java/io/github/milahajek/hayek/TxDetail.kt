@@ -57,287 +57,303 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
         }
     }
 
-    Dialog(onDismissRequest = { close() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Card(Modifier.fillMaxWidth(0.94f).padding(vertical = 24.dp)) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
-                Text(
-                    if (incoming) L("Přijatá platba", "Received payment") else L("Odeslaná platba", "Sent payment"),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(vm.amount(tx.deltaSat, sign = true), fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                val date = tx.time?.let { fmtDate(it * 1000, time = true) }
-                Text(
-                    // U odmítnutého bloku nadpis netvrdí „Potvrzeno“ (kontrola 18, N-3) – varování je hned pod ním.
-                    if (tx.confirmed && vm.blockRejected(tx.txid))
-                        L("Server tvrdí: v bloku ${tx.height}", "The server claims: in block ${tx.height}") + (date?.let { " · $it" } ?: "")
-                    else if (tx.confirmed) L("Potvrzeno v bloku ${tx.height}", "Confirmed in block ${tx.height}") +
-                        (date?.let { " · $it" } ?: "")
-                    else L("Čeká na potvrzení", "Waiting for confirmation") +
-                        (date?.let { L(" · odesláno $it", " · sent $it") } ?: ""),
-                    fontSize = 14.sp, color = if (tx.confirmed) MaterialTheme.colorScheme.onSurface else HayekOrange
-                )
-                // Peněženka se synchronizuje přes Electrum a stav bloků neověřuje sama – věří serveru.
-                // U vlastního uzlu je to v pořádku, u cizího serveru to musí uživatel vědět dřív, než vydá zboží.
-                val proof = vm.chainProof[tx.txid]
-                if (tx.confirmed && proof == false) Text(
-                    L(
-                        "⚠ Blok s touto platbou NEODPOVÍDÁ skutečnému řetězu bitcoinových bloků. Server možná ukazuje platbu, která neexistuje. Nevěřte jí, dokud ji neověříte jinde (vlastní uzel, jiný server).",
-                        "⚠ The block with this payment does NOT match the real chain of Bitcoin blocks. The server may be showing a payment that doesn't exist. Don't trust it until you verify it elsewhere (your own node, another server)."
-                    ),
-                    fontSize = 13.sp, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold
-                )
-                else if (tx.confirmed && proof == true) Text(
-                    L(
-                        "✓ Blok ověřila peněženka sama (návaznost a proof-of-work).",
-                        "✓ The wallet verified the block itself (chain link and proof-of-work)."
-                    ),
-                    fontSize = 12.sp, color = androidx.compose.ui.graphics.Color(0xFF2E9E4F)
-                )
-                else if (tx.confirmed && vm.proofDone) Text(
-                    // Ověření neproběhlo (server neposlal hlavičky bloků, síť…). Zlý server to umí zařídit schválně,
-                    // proto to není jen „chybějící zelená fajfka“, ale výslovné upozornění.
-                    L(
-                        "⚠ Potvrzení se NEPODAŘILO ověřit proti řetězu bloků – tvrdí ho jen server. Dokud se neověří, berte platbu jako nepotvrzenou. Zkuste obnovit (stáhnout dolů), případně jiný server.",
-                        "⚠ The confirmation could NOT be verified against the block chain – only the server claims it. Until it is verified, treat the payment as unconfirmed. Try refreshing (pull down) or another server."
-                    ),
-                    fontSize = 13.sp, color = HayekOrange, fontWeight = FontWeight.SemiBold
-                )
-                else if (tx.confirmed) Text(
-                    L("Ověřuji blok…", "Verifying the block…"), fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                else if (incoming && (isPublicServer(vm.serverUrl) || vm.serverUrl.startsWith("tcp://"))) Text(
-                    L(
-                        "Stav platby hlásí server, ke kterému jste připojeni – peněženka ho sama neověřuje. U velké částky si platbu ověřte na svém uzlu nebo v průzkumníku bloků.",
-                        "The payment status is reported by the server you're connected to – the wallet doesn't verify it itself. For a large amount, check it on your own node or in a block explorer."
-                    ),
-                    fontSize = 12.sp, color = HayekOrange
-                )
-                if (tx.feeSat != null && !incoming) Text(
-                    L("Poplatek: ${formatSat(tx.feeSat)}", "Fee: ${formatSat(tx.feeSat)}") +
-                        (tx.feeRate?.let { " ($it sat/vB)" } ?: ""),
-                    fontSize = 14.sp
-                )
-                // Ať lidé neurychlují zbytečně: poplatek proti doporučení sítě pro rychlé potvrzení.
-                // Bez odhadu (nebo bez známé sazby) zůstane jen řádek s poplatkem. Tlačítko Urychlit se tím neskrývá.
-                txFeeAdvice(tx, vm.feeEstimates)?.let { a ->
-                    Text(a.recommendation(), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        a.text(), fontSize = 13.sp,
-                        color = if (a.enough) androidx.compose.ui.graphics.Color(0xFF2E9E4F) else HayekOrange
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                SelectionContainer { Text(tx.txid, fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
-                Spacer(Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = note, onValueChange = { note = it.take(200) },
-                    label = { Text(L("Poznámka (jen v tomto telefonu)", "Note (only on this phone)")) },
-                    placeholder = { Text(L("např. nájem, od bráchy…", "e.g. rent, from my brother…")) },
-                    modifier = Modifier.fillMaxWidth(), maxLines = 3
-                )
+    KeyboardSafeDialog(onDismiss = { close() }) {
+        Text(
+            if (incoming) L("Přijatá platba", "Received payment") else L("Odeslaná platba", "Sent payment"),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(vm.amount(tx.deltaSat, sign = true), fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        val date = tx.time?.let { fmtDate(it * 1000, time = true) }
+        Text(
+            // U odmítnutého bloku nadpis netvrdí „Potvrzeno“ (kontrola 18, N-3) – varování je hned pod ním.
+            if (tx.confirmed && vm.blockRejected(tx.txid))
+                L("Server tvrdí: v bloku ${tx.height}", "The server claims: in block ${tx.height}") + (date?.let { " · $it" } ?: "")
+            else if (tx.confirmed) L("Potvrzeno v bloku ${tx.height}", "Confirmed in block ${tx.height}") +
+                (date?.let { " · $it" } ?: "")
+            else L("Čeká na potvrzení", "Waiting for confirmation") +
+                (date?.let { L(" · odesláno $it", " · sent $it") } ?: ""),
+            fontSize = 14.sp, color = if (tx.confirmed) MaterialTheme.colorScheme.onSurface else HayekOrange
+        )
+        // Peněženka se synchronizuje přes Electrum a stav bloků neověřuje sama – věří serveru.
+        // U vlastního uzlu je to v pořádku, u cizího serveru to musí uživatel vědět dřív, než vydá zboží.
+        val proof = vm.chainProof[tx.txid]
+        if (tx.confirmed && proof == false) Text(
+            L(
+                "⚠ Blok s touto platbou NEODPOVÍDÁ skutečnému řetězu bitcoinových bloků. Server možná ukazuje platbu, která neexistuje. Nevěřte jí, dokud ji neověříte jinde (vlastní uzel, jiný server).",
+                "⚠ The block with this payment does NOT match the real chain of Bitcoin blocks. The server may be showing a payment that doesn't exist. Don't trust it until you verify it elsewhere (your own node, another server)."
+            ),
+            fontSize = 13.sp, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold
+        )
+        else if (tx.confirmed && proof == true) Text(
+            L(
+                "✓ Blok ověřila peněženka sama (návaznost a proof-of-work).",
+                "✓ The wallet verified the block itself (chain link and proof-of-work)."
+            ),
+            fontSize = 12.sp, color = androidx.compose.ui.graphics.Color(0xFF2E9E4F)
+        )
+        else if (tx.confirmed && vm.proofDone) Text(
+            // Ověření neproběhlo (server neposlal hlavičky bloků, síť…). Zlý server to umí zařídit schválně,
+            // proto to není jen „chybějící zelená fajfka“, ale výslovné upozornění.
+            L(
+                "⚠ Potvrzení se NEPODAŘILO ověřit proti řetězu bloků – tvrdí ho jen server. Dokud se neověří, berte platbu jako nepotvrzenou. Zkuste obnovit (stáhnout dolů), případně jiný server.",
+                "⚠ The confirmation could NOT be verified against the block chain – only the server claims it. Until it is verified, treat the payment as unconfirmed. Try refreshing (pull down) or another server."
+            ),
+            fontSize = 13.sp, color = HayekOrange, fontWeight = FontWeight.SemiBold
+        )
+        else if (tx.confirmed) Text(
+            L("Ověřuji blok…", "Verifying the block…"), fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        else if (incoming && (isPublicServer(vm.serverUrl) || vm.serverUrl.startsWith("tcp://"))) Text(
+            L(
+                "Stav platby hlásí server, ke kterému jste připojeni – peněženka ho sama neověřuje. U velké částky si platbu ověřte na svém uzlu nebo v průzkumníku bloků.",
+                "The payment status is reported by the server you're connected to – the wallet doesn't verify it itself. For a large amount, check it on your own node or in a block explorer."
+            ),
+            fontSize = 12.sp, color = HayekOrange
+        )
+        if (tx.feeSat != null && !incoming) Text(
+            L("Poplatek: ${formatSat(tx.feeSat)}", "Fee: ${formatSat(tx.feeSat)}") +
+                (tx.feeRate?.let { " ($it sat/vB)" } ?: ""),
+            fontSize = 14.sp
+        )
+        // Ať lidé neurychlují zbytečně: poplatek proti doporučení sítě pro rychlé potvrzení.
+        // Bez odhadu (nebo bez známé sazby) zůstane jen řádek s poplatkem. Tlačítko Urychlit se tím neskrývá.
+        txFeeAdvice(tx, vm.feeEstimates)?.let { a ->
+            Text(a.recommendation(), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                a.text(), fontSize = 13.sp,
+                color = if (a.enough) androidx.compose.ui.graphics.Color(0xFF2E9E4F) else HayekOrange
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        SelectionContainer { Text(tx.txid, fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = note, onValueChange = { note = it.take(200) },
+            label = { Text(L("Poznámka (jen v tomto telefonu)", "Note (only on this phone)")) },
+            placeholder = { Text(L("např. nájem, od bráchy…", "e.g. rent, from my brother…")) },
+            modifier = Modifier.fillMaxWidth(), maxLines = 3
+        )
 
-                if (tx.hasChild) {
-                    Spacer(Modifier.height(12.dp))
-                    GlassCard(Modifier.fillMaxWidth()) { Text(CHILD_BUMP, Modifier.padding(14.dp), fontSize = 13.sp) }
-                }
-                if (tx.canBump && !bumping && b == null) {
-                    Spacer(Modifier.height(12.dp))
-                    GlassCard(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(14.dp)) {
-                            Text(
-                                L("Visí transakce dlouho?", "Transaction stuck for long?"),
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                L(
-                                    "Můžete ji urychlit vyšším poplatkem. Příjemce i adresa zůstanou stejné, původní transakce se nahradí novou.",
-                                    "You can speed it up with a higher fee. The recipient and address stay the same, the original transaction is replaced by a new one."
-                                ),
-                                fontSize = 13.sp
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            HayekButton(onClick = { bumping = true }, Modifier.fillMaxWidth()) {
-                                Icon(Icons.Default.Speed, null)
-                                Spacer(Modifier.width(6.dp))
-                                Text(L("Urychlit (zvýšit poplatek)", "Speed up (raise fee)"))
-                            }
-                        }
-                    }
-                }
-                if (tx.bumpForeign) {
-                    Spacer(Modifier.height(12.dp))
+        if (tx.hasChild) {
+            Spacer(Modifier.height(12.dp))
+            GlassCard(Modifier.fillMaxWidth()) { Text(CHILD_BUMP, Modifier.padding(14.dp), fontSize = 13.sp) }
+        }
+        if (tx.canBump && !bumping && b == null) {
+            Spacer(Modifier.height(12.dp))
+            GlassCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp)) {
                     Text(
-                        FOREIGN_BUMP + L(
-                            " Pokud ji opravdu znáte, počkejte na potvrzení.",
-                            " If you really recognise it, wait for confirmation."
-                        ),
-                        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                        L("Visí transakce dlouho?", "Transaction stuck for long?"),
+                        fontWeight = FontWeight.SemiBold
                     )
-                }
-                if (bumping && b == null) {
-                    Spacer(Modifier.height(12.dp))
                     Text(
                         L(
-                            "Teď zaplaceno: ${tx.feeRate ?: "?"} sat/vB. Nový poplatek musí být vyšší.",
-                            "Paid now: ${tx.feeRate ?: "?"} sat/vB. The new fee must be higher."
+                            "Můžete ji urychlit vyšším poplatkem. Příjemce i adresa zůstanou stejné, původní transakce se nahradí novou.",
+                            "You can speed it up with a higher fee. The recipient and address stay the same, the original transaction is replaced by a new one."
                         ),
                         fontSize = 13.sp
                     )
                     Spacer(Modifier.height(8.dp))
-                    val minRate = (tx.feeRate ?: 1) + 1
-                    FeePicker(
-                        estimates = vm.feeEstimates, choice = bumpChoice, rate = rate, minRate = minRate,
-                        onChoice = { c ->
-                            bumpChoice = c
-                            vm.feeEstimates?.rate(c)?.let { rate = it.toString() }
-                        },
-                        onCustomRate = { rate = it },
-                        onRejected = { vm.message = FEE_RATE_HINT },
-                        loading = vm.bumpSuggested == null
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    HayekButton(
-                        onClick = { vm.prepareBump(rate) }, enabled = rate.isNotBlank() && !vm.busy,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(L("Spočítat", "Calculate")) }
-                }
-                if (b != null) {
-                    Spacer(Modifier.height(12.dp))
-                    GlassCard(
-                        Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
-                    ) {
-                        Column(Modifier.padding(14.dp)) {
-                            Text(L("Zkontrolujte urychlení", "Review the speed-up"), fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                L("Nahrazuje transakci:", "Replaces transaction:"), fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            SelectionContainer { Text(b.oldTxid, fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
-                            Spacer(Modifier.height(4.dp))
-                            b.recipients.forEach { (addr, sat) ->
-                                Text(
-                                    L("Příjemce: ${formatSat(sat)}", "Recipient: ${formatSat(sat)}"),
-                                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                SelectionContainer {
-                                    Text(
-                                        addr, fontFamily = FontFamily.Monospace, fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                L(
-                                    "Příjemce dostane: ${formatSat(b.recipientSat)}",
-                                    "Recipient gets: ${formatSat(b.recipientSat)}"
-                                )
-                            )
-                            if (b.recipientSat < b.oldRecipientSat) Text(
-                                L(
-                                    "⚠ Posílali jste všechno, takže poplatek navíc se strhne z částky pro příjemce (dříve ${formatSat(b.oldRecipientSat)}).",
-                                    "⚠ You sent everything, so the extra fee comes out of the recipient's amount (before ${formatSat(b.oldRecipientSat)})."
-                                ),
-                                color = MaterialTheme.colorScheme.error, fontSize = 13.sp
-                            )
-                            Text(
-                                L(
-                                    "Poplatek: ${formatSat(b.oldFeeSat)} → ${formatSat(b.newFeeSat)} (${b.feeRate} sat/vB)",
-                                    "Fee: ${formatSat(b.oldFeeSat)} → ${formatSat(b.newFeeSat)} (${b.feeRate} sat/vB)"
-                                )
-                            )
-                            Text(
-                                L(
-                                    "Zaplatíte navíc: ${formatSat(b.newFeeSat - b.oldFeeSat)}",
-                                    "You pay extra: ${formatSat(b.newFeeSat - b.oldFeeSat)}"
-                                ),
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            if (b.highFee) Text(
-                                L(
-                                    "⚠ Poplatek je nezvykle vysoký vzhledem k platbě. Zkontrolujte ho.",
-                                    "⚠ The fee is unusually high compared to the payment. Please check it."
-                                ),
-                                color = MaterialTheme.colorScheme.error, fontSize = 13.sp
-                            )
-                            if (b.mixedInputIds.isNotEmpty()) {
-                                Spacer(Modifier.height(6.dp))
-                                Text(
-                                    L(
-                                        "⚠ Na vyšší poplatek nestačí drobné z této platby ani mince stejné skupiny. Přibere se ${b.mixedInputIds.size}× mince z JINÉ skupiny (KYC / bez KYC) – tím se obě skupiny na blockchainu propojí. Když to nechcete, zvolte nižší poplatek nebo urychlení zrušte.",
-                                        "⚠ The change from this payment and coins of the same group aren't enough for the higher fee. ${b.mixedInputIds.size} coin(s) from a DIFFERENT group (KYC / no KYC) will be added – this links both groups on the blockchain. If you don't want that, choose a lower fee or cancel the speed-up."
-                                    ),
-                                    color = MaterialTheme.colorScheme.error, fontSize = 13.sp
-                                )
-                            }
-                        }
-                    }
-                    // Stejně jako u platby: nezvyklý poplatek nebo propojení skupin je potřeba výslovně odkliknout.
-                    var bumpAck by remember(b) { mutableStateOf(false) }
-                    val needAck = b.highFee || b.mixedInputIds.isNotEmpty()
-                    if (needAck) Row(
-                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                        modifier = Modifier.clickable { bumpAck = !bumpAck }
-                    ) {
-                        Checkbox(bumpAck, { bumpAck = it })
-                        Text(
-                            L(
-                                "Rozumím varování výše a chci pokračovat",
-                                "I understand the warning above and want to continue"
-                            ),
-                            fontSize = 14.sp
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    HayekButton(
-                        onClick = {
-                            vm.setNote(tx.txid, note)
-                            act.withSeed(vm, L("Urychlit transakci", "Speed up transaction")) {
-                                vm.broadcastBump(it)
-                            }
-                        },
-                        enabled = !vm.busy && (!needAck || bumpAck), modifier = Modifier.fillMaxWidth().height(52.dp)
-                    ) {
-                        Icon(Icons.Default.Fingerprint, null)
+                    HayekButton(onClick = { bumping = true }, Modifier.fillMaxWidth()) {
+                        Icon(Icons.Default.Speed, null)
                         Spacer(Modifier.width(6.dp))
-                        Text(L("Podepsat a odeslat", "Sign and send"))
+                        Text(L("Urychlit (zvýšit poplatek)", "Speed up (raise fee)"))
                     }
-                    Text(
-                        L(
-                            "Zatím se nic nezměnilo. Poplatek se zvýší až po podpisu.",
-                            "Nothing has changed yet. The fee is raised only after you sign."
-                        ),
-                        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
-                    )
-                    TextButton(onClick = { vm.bumpPrepared = null }, Modifier.fillMaxWidth()) {
-                        Text(L("Změnit poplatek", "Change fee"))
-                    }
-                }
-
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GlassButton(onClick = { openTx(ctx, vm, vm.txLink(tx.txid)) }, Modifier.weight(1f)) {
-                        Icon(Icons.AutoMirrored.Filled.OpenInNew, null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Mempool")
-                    }
-                    // Rozdělané urychlení: oranžové „Hotovo“ vypadalo jako potvrzení,
-                    // ale jen zavíralo okno a nic neodeslalo.
-                    if (bumping || b != null) GlassButton(onClick = {
-                        close()
-                        vm.message = L(
-                            "Urychlení zrušeno – poplatek se nezměnil.",
-                            "Speed-up cancelled – the fee was not changed."
-                        )
-                    }, Modifier.weight(1f)) { Text(L("Zrušit urychlení", "Cancel speed-up")) }
-                    else HayekButton(onClick = { close() }, Modifier.weight(1f)) { Text(L("Hotovo", "Done")) }
                 }
             }
+        }
+        if (tx.bumpForeign) {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                FOREIGN_BUMP + L(
+                    " Pokud ji opravdu znáte, počkejte na potvrzení.",
+                    " If you really recognise it, wait for confirmation."
+                ),
+                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (bumping && b == null) {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                L(
+                    "Teď zaplaceno: ${tx.feeRate ?: "?"} sat/vB. Nový poplatek musí být vyšší.",
+                    "Paid now: ${tx.feeRate ?: "?"} sat/vB. The new fee must be higher."
+                ),
+                fontSize = 13.sp
+            )
+            Spacer(Modifier.height(8.dp))
+            val minRate = (tx.feeRate ?: 1) + 1
+            FeePicker(
+                estimates = vm.feeEstimates, choice = bumpChoice, rate = rate, minRate = minRate,
+                onChoice = { c ->
+                    bumpChoice = c
+                    vm.feeEstimates?.rate(c)?.let { rate = it.toString() }
+                },
+                onCustomRate = { rate = it },
+                onRejected = { vm.message = FEE_RATE_HINT },
+                loading = vm.bumpSuggested == null
+            )
+            Spacer(Modifier.height(8.dp))
+            HayekButton(
+                onClick = { vm.prepareBump(rate) }, enabled = rate.isNotBlank() && !vm.busy,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(L("Spočítat", "Calculate")) }
+        }
+        if (b != null) {
+            Spacer(Modifier.height(12.dp))
+            GlassCard(
+                Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+            ) {
+                Column(Modifier.padding(14.dp)) {
+                    Text(L("Zkontrolujte urychlení", "Review the speed-up"), fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        L("Nahrazuje transakci:", "Replaces transaction:"), fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    SelectionContainer { Text(b.oldTxid, fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
+                    Spacer(Modifier.height(4.dp))
+                    b.recipients.forEach { (addr, sat) ->
+                        Text(
+                            L("Příjemce: ${formatSat(sat)}", "Recipient: ${formatSat(sat)}"),
+                            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        SelectionContainer {
+                            Text(
+                                addr, fontFamily = FontFamily.Monospace, fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        L(
+                            "Příjemce dostane: ${formatSat(b.recipientSat)}",
+                            "Recipient gets: ${formatSat(b.recipientSat)}"
+                        )
+                    )
+                    if (b.recipientSat < b.oldRecipientSat) Text(
+                        L(
+                            "⚠ Posílali jste všechno, takže poplatek navíc se strhne z částky pro příjemce (dříve ${formatSat(b.oldRecipientSat)}).",
+                            "⚠ You sent everything, so the extra fee comes out of the recipient's amount (before ${formatSat(b.oldRecipientSat)})."
+                        ),
+                        color = MaterialTheme.colorScheme.error, fontSize = 13.sp
+                    )
+                    Text(
+                        L(
+                            "Poplatek: ${formatSat(b.oldFeeSat)} → ${formatSat(b.newFeeSat)} (${b.feeRate} sat/vB)",
+                            "Fee: ${formatSat(b.oldFeeSat)} → ${formatSat(b.newFeeSat)} (${b.feeRate} sat/vB)"
+                        )
+                    )
+                    Text(
+                        L(
+                            "Zaplatíte navíc: ${formatSat(b.newFeeSat - b.oldFeeSat)}",
+                            "You pay extra: ${formatSat(b.newFeeSat - b.oldFeeSat)}"
+                        ),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    if (b.highFee) Text(
+                        L(
+                            "⚠ Poplatek je nezvykle vysoký vzhledem k platbě. Zkontrolujte ho.",
+                            "⚠ The fee is unusually high compared to the payment. Please check it."
+                        ),
+                        color = MaterialTheme.colorScheme.error, fontSize = 13.sp
+                    )
+                    if (b.mixedInputIds.isNotEmpty()) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            L(
+                                "⚠ Na vyšší poplatek nestačí drobné z této platby ani mince stejné skupiny. Přibere se ${b.mixedInputIds.size}× mince z JINÉ skupiny (KYC / bez KYC) – tím se obě skupiny na blockchainu propojí. Když to nechcete, zvolte nižší poplatek nebo urychlení zrušte.",
+                                "⚠ The change from this payment and coins of the same group aren't enough for the higher fee. ${b.mixedInputIds.size} coin(s) from a DIFFERENT group (KYC / no KYC) will be added – this links both groups on the blockchain. If you don't want that, choose a lower fee or cancel the speed-up."
+                            ),
+                            color = MaterialTheme.colorScheme.error, fontSize = 13.sp
+                        )
+                    }
+                }
+            }
+            // Stejně jako u platby: nezvyklý poplatek nebo propojení skupin je potřeba výslovně odkliknout.
+            var bumpAck by remember(b) { mutableStateOf(false) }
+            val needAck = b.highFee || b.mixedInputIds.isNotEmpty()
+            if (needAck) Row(
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                modifier = Modifier.clickable { bumpAck = !bumpAck }
+            ) {
+                Checkbox(bumpAck, { bumpAck = it })
+                Text(
+                    L(
+                        "Rozumím varování výše a chci pokračovat",
+                        "I understand the warning above and want to continue"
+                    ),
+                    fontSize = 14.sp
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            HayekButton(
+                onClick = {
+                    vm.setNote(tx.txid, note)
+                    act.withSeed(vm, L("Urychlit transakci", "Speed up transaction")) {
+                        vm.broadcastBump(it)
+                    }
+                },
+                enabled = !vm.busy && (!needAck || bumpAck), modifier = Modifier.fillMaxWidth().height(52.dp)
+            ) {
+                Icon(Icons.Default.Fingerprint, null)
+                Spacer(Modifier.width(6.dp))
+                Text(L("Podepsat a odeslat", "Sign and send"))
+            }
+            Text(
+                L(
+                    "Zatím se nic nezměnilo. Poplatek se zvýší až po podpisu.",
+                    "Nothing has changed yet. The fee is raised only after you sign."
+                ),
+                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+            )
+            TextButton(onClick = { vm.bumpPrepared = null }, Modifier.fillMaxWidth()) {
+                Text(L("Změnit poplatek", "Change fee"))
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GlassButton(onClick = { openTx(ctx, vm, vm.txLink(tx.txid)) }, Modifier.weight(1f)) {
+                Icon(Icons.AutoMirrored.Filled.OpenInNew, null)
+                Spacer(Modifier.width(6.dp))
+                Text("Mempool")
+            }
+            // Rozdělané urychlení: oranžové „Hotovo“ vypadalo jako potvrzení,
+            // ale jen zavíralo okno a nic neodeslalo.
+            if (bumping || b != null) GlassButton(onClick = {
+                close()
+                vm.message = L(
+                    "Urychlení zrušeno – poplatek se nezměnil.",
+                    "Speed-up cancelled – the fee was not changed."
+                )
+            }, Modifier.weight(1f)) { Text(L("Zrušit urychlení", "Cancel speed-up")) }
+            else HayekButton(onClick = { close() }, Modifier.weight(1f)) { Text(L("Hotovo", "Done")) }
+        }
+    }
+}
+
+/**
+ * Okno přes celou šířku s rolovacím obsahem, které se při otevřené klávesnici zmenší o její výšku. Dialog kreslí
+ * pod systémové lišty sám (decorFitsSystemWindows = false), takže chování nezávisí na verzi Androidu ani na tom,
+ * jestli systém okno dialogu s klávesnicí zmenší: o lišty i klávesnici (safeDrawing obsahuje ime) odsadí obsah
+ * peněženka. Zaměřené pole – třeba „Vlastní poplatek“ při urychlení platby – i s nápovědou pod ním pak jde
+ * odrolovat nad klávesnici.
+ */
+@Composable
+fun KeyboardSafeDialog(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        // Odsazení je přímo na kartě (ne na ploše přes celé okno), aby klepnutí vedle karty okno dál zavíralo.
+        Card(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).fillMaxWidth(0.94f).padding(vertical = 24.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), content = content)
         }
     }
 }
