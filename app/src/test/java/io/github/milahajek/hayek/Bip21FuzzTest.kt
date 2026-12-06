@@ -110,7 +110,7 @@ class Bip21FuzzTest {
             require(btcToSat(satToBtcString(r)) == r, s) { "satToBtcString nejde přečíst zpět" }
         } else if (plain) {
             val v = BigDecimal(t)
-            require(v.signum() == 0 || v.scale() > 8 || v.multiply(sats) > BigDecimal(maxSat), s) { "platná částka odmítnuta" }
+            require(v.signum() == 0 || v.stripTrailingZeros().scale() > 8 || v.multiply(sats) > BigDecimal(maxSat), s) { "platná částka odmítnuta" }
         }
     }
 

@@ -31,7 +31,7 @@ class AmountParsingTest {
         val bad = listOf(
             "", " ", ".", "0", "0.0", "0.00000000", "-0", "-1", "-0.001", "+1", "−1",       // nula, záporné, znaménko
             "0,001", "1,5", "1 000", "1,000.5", "1.000,5", "1_000",                         // čárka a oddělovače
-            "1.123456789", "0.000000001", "0.000000015",                                    // víc než 8 desetinných míst
+            "1.123456789", "0.000000001", "0.000000015",                                    // zlomek satoshi
             "21000000.00000001", "21000001", "99999999999999999999", "1" + "0".repeat(400), // přes 21 mil. BTC
             "1e3", "1E-8", "0x10", "NaN", "Infinity", "1.2.3", "..1", "abc", "1btc", "1 BTC",
             "١", "１", "1​",                                                           // cizí číslice, neviditelné
@@ -40,13 +40,21 @@ class AmountParsingTest {
     }
 
     /**
-     * ZNÁMÉ CHOVÁNÍ (závěr etapy 2): nuly navíc za 8. desetinným místem se odmítnou, i když hodnota je přesná.
-     * „0.000000010“ = 1 sat, ale scale() je 9. Celá žádost BIP21 s takovou částkou se pak odmítne (bezpečné, jen přísné).
+     * Oprava 3: nuly navíc za 8. desetinným místem hodnotu nemění, částka se přijme přesně. Odmítne se jen
+     * skutečný zlomek satoshi (nenulová číslice za 8. místem).
      */
-    @Test fun trailingZerosBeyondEightDecimals_characterization() {
-        assertNull(btcToSat("0.000000010"))
-        assertNull(btcToSat("1.000000000"))
-        assertNull(parsePaymentQr("bitcoin:bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu?amount=1.000000000"))
+    @Test fun trailingZerosBeyondEightDecimalsAreAccepted() {
+        val ok = mapOf("0.000000010" to 1L, "1.000000000" to 100_000_000L, "0.0015000000000" to 150_000L,
+                       "21000000.000000000000" to maxSat, "20999999.999999990" to maxSat - 1,
+                       "1." + "0".repeat(500) to 100_000_000L, "0.12345678" + "0".repeat(30) to 12_345_678L)
+        for ((s, sat) in ok) assertEquals("'$s'", sat, btcToSat(s))
+        for (s in listOf("0.000000001", "0.0000000010", "0.000000015", "1.000000000" + "0".repeat(40) + "1",
+                         "0.000000000", "0." + "0".repeat(300), "21000000.000000010", "21000000.0000000100"))
+            assertNull("'$s'", btcToSat(s))
+        val a = "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu"
+        assertEquals(PaymentRequest(a, 100_000_000L), parsePaymentQr("bitcoin:$a?amount=1.000000000"))
+        assertEquals(PaymentRequest(a, 1L), parsePaymentQr("bitcoin:$a?amount=0.0000000100"))
+        assertNull(parsePaymentQr("bitcoin:$a?amount=0.0000000101"))
     }
 
     @Test fun satToBtcStringExactAndRoundTrips() {

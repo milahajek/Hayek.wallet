@@ -68,7 +68,8 @@ fun btcToSat(btc: String): Long? = try {
     val t = btc.trim()
     if (!Regex("[0-9]*\\.?[0-9]*").matches(t) || t.none { it in '0'..'9' }) throw NumberFormatException()
     val v = BigDecimal(t)
-    if (v.signum() <= 0 || v.scale() > 8) null
+    // Nuly na konci nemění hodnotu („0.000000010“ = 1 sat): o zlomek satoshi jde až po jejich odříznutí.
+    if (v.signum() <= 0 || v.stripTrailingZeros().scale() > 8) null
     else v.movePointRight(8).longValueExact().takeIf { it <= 21_000_000L * 100_000_000L }
 } catch (e: Exception) { null }
 
