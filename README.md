@@ -5,6 +5,8 @@
 **Bitcoinová peněženka pro Android, která se připojuje jen k vašemu vlastnímu uzlu a klíče vytváří z hodů kostkou.**
 *A Bitcoin wallet for Android that talks only to your own node and creates keys from dice rolls.* ([English below](#english))
 
+🌐 **Oficiální web / Official website:** [hayekwallet.org](https://hayekwallet.org)
+
 > ⚠️ **Experimentální software bez auditu.** Používejte jen na malé částky. Software je poskytován „tak, jak je“, bez jakékoli záruky (viz `LICENSE`).
 
 ## Co umí
@@ -38,7 +40,7 @@ Aplikace nemá žádnou analytiku, reklamy ani telemetrii a komunikuje jen se se
 
 ## Kontroly kódu
 
-Peněženka **neprošla profesionálním lidským auditem**. Všechny kontroly níže proběhly pomocí AI a žádná z nich není certifikát ani záruka bezpečnosti. Uvádím je, aby bylo vidět, co se zkoumalo a co se opravilo.
+Peněženka **neprošla profesionálním lidským auditem**. Všechny kontroly níže proběhly pomocí AI nebo automatických nástrojů a žádná z nich není certifikát ani záruka bezpečnosti. Uvádím je, aby bylo vidět, co se zkoumalo a co se opravilo.
 
 | Kdy | Kontrola | Výsledek |
 |---|---|---|
@@ -49,6 +51,7 @@ Peněženka **neprošla profesionálním lidským auditem**. Všechny kontroly n
 | prosinec 2026 | Nezávislá kontrola modelem jiného výrobce: **OpenAI Codex (GPT-6.2 Astra)** – seed, platby, data ze serveru, zámek | jeden vysoký, dva střední a tři nízké nálezy; opraveno ve verzi 1.30.1 (opravy ještě jednou prověřil Claude Code), k opravám 8 testů |
 | prosinec 2026 | Kontrola s důkazy v **Claude Code**: ke každému podezření test, který chybu předvede, nebo ukáže, že kód drží; poprvé s modelem úložiště klíčů (čip + disk), nad kterým běží skutečný kód ukládání slov včetně pádů a poruch | jeden střední a několik nízkých nálezů; opraveno ve verzích 1.30.6–1.30.11 (opravy prošly třemi ověřovacími kontrolami), 67 nových testů |
 | prosinec 2026 | Testy v **Claude Code** podle oficiálních vektorů (BIP39, BIP84, BIP21, Bitcoin Core `key_io`, BIP173/BIP350), fuzzing parseru QR/BIP21 a polí s částkou (Jazzer) a ruční mutační testování oprav | šest nálezů (neúplná kontrola adresy z QR a adresáře, platba na nepodporované segwit adresy, potichu zkrácené nebo přefiltrované číslo v poli, přísná částka v BIP21, rozpůlené emoji); opraveno ve verzi 1.30.13, přes 100 nových testů |
+| prosinec 2026 | Statický rozbor vydaného APK 1.30.13 nástrojem **MobSF 4.6.9** (manifest, oprávnění, kód, nativní knihovny, trackery) | žádný závažný nález, 0 trackerů ze 432, skóre 64/100; varování se týkala součástí knihoven AndroidX chráněných systémovými oprávněními; tři body (exportovaný přijímač widgetu, logování, konstanty a IP adresy v kódu) ověřeny ve zdrojovém kódu bez nálezu |
 | průběžně | Kontroly a opravy při vývoji (Claude Fable 5.2, Claude Opus 5.5) | – |
 
 Co zůstává otevřené, je popsané výše v oddílu Známá omezení. Bezpečnostní chybu prosím hlaste soukromě (viz `SECURITY.md`).
@@ -165,7 +168,7 @@ GNU General Public License v3.0 nebo novější – viz [`LICENSE`](LICENSE). Li
 
 > ⚠️ **Experimental, unaudited software.** Use with small amounts only. Provided "as is", without any warranty (see `LICENSE`). The app is available in English and Czech.
 
-**Code reviews.** No professional human audit. The code went through AI-assisted reviews only: community reports (e.g. an RBF bug, fixed in 1.20.1), an independent analysis by a community member, according to him made with **Claude Mythos 5.2** (no critical findings; fixed in 1.21.0–1.23.0), and a three-part audit in **Claude Code** with **Trail of Bits** skills and **OWASP MASVS** (no critical or high findings; fixed in 1.26.1–1.27.2, 49 new tests). None of this is a certification.
+**Code reviews.** No professional human audit. The code went through AI-assisted reviews and automated tools only: community reports (e.g. an RBF bug, fixed in 1.20.1), an independent analysis by a community member, according to him made with **Claude Mythos 5.2** (no critical findings; fixed in 1.21.0–1.23.0), a three-part audit in **Claude Code** with **Trail of Bits** skills and **OWASP MASVS** (no critical or high findings; fixed in 1.26.1–1.27.2, 49 new tests), and in December 2026 a static analysis of the released APK 1.30.13 with **MobSF 4.6.9** (manifest, permissions, code, native libraries, trackers): no serious findings, 0 of 432 trackers, score 64/100; the warnings concerned AndroidX library components protected by system permissions, and three points (the exported widget receiver, logging, constants and IP addresses in the code) were checked in the source code with no findings. None of this is a certification.
 
 **Features**
 
