@@ -1,0 +1,1 @@
+Alles senden: Das Betragsfeld zeigt jetzt, wie viel die Wallet verlässt, statt leer zu bleiben, mit dem Hinweis, dass die Gebühr davon abgezogen wird. Ein zuvor eingegebener Betrag wird beim Ankreuzen von „Alles senden“ gelöscht.

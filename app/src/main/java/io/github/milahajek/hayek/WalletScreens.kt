@@ -599,8 +599,10 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
             vm.prepared = null
         }
         Spacer(Modifier.height(8.dp))
+        // "Send all": the field shows what will leave the wallet instead of staying blank (or keeping an old number).
+        val allTotal = if (all) vm.sendAllTotal() else null
         OutlinedTextField(
-            value = amount,
+            value = if (all) allTotal?.toString().orEmpty() else amount,
             onValueChange = {
                 vm.prepared = null
                 // Desetinný oddělovač nebo znaménko se nesmí potichu zahodit („0.0015“ → 15, „1 234,00“ → 123 400).
@@ -611,7 +613,12 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             supportingText = {
                 Text(
-                    if (amount.isNotEmpty()) formatBtc(amount.toLongOrNull() ?: 0)
+                    if (all) L(
+                        "Odejde vše. Poplatek se odečte z této částky – přesnou částku pro příjemce uvidíte v dalším kroku.",
+                        "Everything will be sent. The fee is taken from this amount – you will see the exact amount for the recipient in the next step.",
+                        "Alles wird gesendet. Die Gebühr wird von diesem Betrag abgezogen – den genauen Betrag für den Empfänger siehst du im nächsten Schritt."
+                    )
+                    else if (amount.isNotEmpty()) formatBtc(amount.toLongOrNull() ?: 0)
                     else L("1 BTC = 100 000 000 sat", "1 BTC = 100,000,000 sat", "1 BTC = 100.000.000 sat")
                 )
             }
@@ -619,6 +626,7 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
         Row(
             Modifier.clickable {
                 all = !all
+                if (all) amount = ""
                 vm.prepared = null
             },
             verticalAlignment = Alignment.CenterVertically
@@ -627,6 +635,7 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
                 checked = all,
                 onCheckedChange = {
                     all = it
+                    if (it) amount = ""
                     vm.prepared = null
                 }
             )

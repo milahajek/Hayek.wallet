@@ -1276,6 +1276,29 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         return shrunk
     }
 
+    /**
+     * Coins of the other tag groups, which an automatic payment must not touch. Empty with a manual selection
+     * or a single group; null when there are several groups and none is chosen yet.
+     */
+    private fun otherGroupCoins(): Set<String>? {
+        val groups = spendableGroups()
+        if (selected.isNotEmpty() || groups.size <= 1) return emptySet()
+        val from = payFrom?.takeIf { it in groups } ?: return null
+        return coins.filter { !it.frozen && coinTagKey(it) != from }.map { it.id }.toSet()
+    }
+
+    /**
+     * What "send all" will spend, before the fee is taken off – shown in the amount field so it is not left blank.
+     * Null when it cannot be told yet (no coin group chosen, or manual coin choice is required and nothing is picked).
+     */
+    fun sendAllTotal(): Long? {
+        val c = core ?: return null
+        if (requireCoinControl && selected.isEmpty()) return null
+        val avoid = otherGroupCoins() ?: return null
+        return c.sendAllCoins(coins, selected, avoid, chainProof.filterValues { !it }.keys.toSet(), unverifiedTxids())
+            .sumOf { it.valueSat }
+    }
+
     fun prepare(to: String, amount: String, sendAll: Boolean) = run {
         // Volba „Vždy vybírat mince ručně“: bez výběru platba nevznikne (ani „poslat vše“).
         if (requireCoinControl && selected.isEmpty()) throw IllegalArgumentException(COIN_CONTROL_REQUIRED)
@@ -1296,18 +1319,13 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             )
         val rate = feeRate.trim().toLongOrNull()
             ?: throw IllegalArgumentException(L("Zadejte poplatek v sat/vB.", "Enter the fee in sat/vB.", "Gib die Gebühr in sat/vB ein."))
-        val groups = spendableGroups()
-        val avoid = if (selected.isEmpty() && groups.size > 1) {
-            val from = payFrom?.takeIf { it in groups }
-                ?: throw IllegalArgumentException(
-                    L(
-                        "V peněžence máte mince s různými značkami. Vyberte nahoře, ze kterých chcete platit (např. jen Bez KYC).",
-                        "Your wallet has coins with different tags. Choose above which ones to pay from (e.g. only No KYC).",
-                        "Deine Wallet hat Coins mit unterschiedlichen Markierungen. Wähle oben, mit welchen du bezahlen willst (z. B. nur No-KYC)."
-                    )
-                )
-            coins.filter { !it.frozen && coinTagKey(it) != from }.map { it.id }.toSet()
-        } else emptySet()
+        val avoid = otherGroupCoins() ?: throw IllegalArgumentException(
+            L(
+                "V peněžence máte mince s různými značkami. Vyberte nahoře, ze kterých chcete platit (např. jen Bez KYC).",
+                "Your wallet has coins with different tags. Choose above which ones to pay from (e.g. only No KYC).",
+                "Deine Wallet hat Coins mit unterschiedlichen Markierungen. Wähle oben, mit welchen du bezahlen willst (z. B. nur No-KYC)."
+            )
+        )
         prepared = lock.withLock {
             withContext(Dispatchers.IO) {
                 c.prepare(

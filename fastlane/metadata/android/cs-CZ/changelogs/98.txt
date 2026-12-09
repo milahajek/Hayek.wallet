@@ -1,0 +1,1 @@
+Poslat vše: pole s částkou nově ukazuje, kolik z peněženky odejde, místo aby zůstalo prázdné, s poznámkou, že se z ní odečte poplatek. Dříve napsaná částka se po zaškrtnutí „Poslat vše“ smaže.

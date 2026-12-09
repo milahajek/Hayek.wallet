@@ -146,5 +146,6 @@ class PromoTest {
     }
     @Test fun p18_server_setup() = shoot("p18_server_setup") { it.screen = Screen.ServerSetup }
     @Test fun p25_settings() = shoot("p25_settings") { base(it); it.screen = Screen.Settings }
+    @Test fun p26_send_all() = shoot("p26_send_all") { base(it); it.feeEstimates = FeeEstimates(14, 6, 2); it.chooseFee(FeeChoice.NORMAL); it.sendDraft = SendDraft("bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu", "5000", true, null); it.screen = Screen.Send }
     @Test fun p4_send() = shoot("p4_send") { base(it); it.feeEstimates = FeeEstimates(14, 6, 2); it.chooseFee(FeeChoice.NORMAL); it.screen = Screen.Send }
 }

@@ -785,6 +785,23 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
      * @param selected vybrané mince (txid:vout). Prázdné = automatický výběr (bez zmrazených mincí).
      * @param avoid mince, které automatický výběr nesmí použít (jiná skupina KYC / bez KYC).
      */
+    /**
+     * Coins that "send all" spends: the manual selection, or every coin the automatic choice may use
+     * (not frozen, not from another tag group, not an unconfirmed incoming payment, not from an unverified block).
+     * [prepare] takes its inputs from here and the Send screen shows the sum, so the two cannot disagree.
+     */
+    fun sendAllCoins(
+        all: List<CoinItem>, selected: Set<String> = emptySet(), avoid: Set<String> = emptySet(),
+        distrusted: Set<String> = emptySet(), unverified: Set<String> = emptySet()
+    ): List<CoinItem> {
+        val untrusted = all.filter { !it.confirmed && it.txid !in sent }.map { it.id }
+        val fake = all.filter { it.txid in distrusted }.map { it.id }
+        val pending = all.filter { it.txid in unverified }.map { it.id }
+        val autoAvoid = avoid + untrusted + fake + pending
+        val available = all.filter { !it.frozen && (selected.isNotEmpty() || it.id !in autoAvoid) }
+        return if (selected.isNotEmpty()) available.filter { it.id in selected } else available
+    }
+
     fun prepare(
         to: String, amountSat: Long, feeRateSatVb: Long, sendAll: Boolean, selected: Set<String> = emptySet(),
         avoid: Set<String> = emptySet(), distrusted: Set<String> = emptySet(), unverified: Set<String> = emptySet()
@@ -851,7 +868,7 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
             )
         }
         builder = if (sendAll) {
-            val spend = chosen.ifEmpty { available }
+            val spend = sendAllCoins(all, selected, avoid, distrusted, unverified)
             require(spend.isNotEmpty()) {
                 if (pending.isNotEmpty()) UNVERIFIED_WAIT
                 else if (untrusted.isNotEmpty()) UNCONFIRMED_WAIT

@@ -1,0 +1,1 @@
+Send all: the amount field now shows how much will leave the wallet instead of staying empty, with a note that the fee is taken from it. An amount typed earlier is cleared when you tick "Send all".
