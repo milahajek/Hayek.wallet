@@ -36,5 +36,5 @@
 <li>Automatické zamčení, zákaz snímků obrazovky</li>
 <li>Záloha štítků (BIP-329) a Lightning kanálů</li>
 </ul>
-<p>Aplikace je zdarma, v češtině a angličtině. Zdrojový kód: https://github.com/milahajek/Hayek.wallet</p>
+<p>Aplikace je zdarma, v češtině, angličtině a němčině. Zdrojový kód: https://github.com/milahajek/Hayek.wallet</p>
 <p>Vyžaduje Android 11 nebo novější a zámek obrazovky. Lightning vyžaduje vlastní uzel LND.</p>

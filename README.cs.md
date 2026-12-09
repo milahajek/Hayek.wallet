@@ -18,7 +18,7 @@
 - **Zabezpečení** – fráze zašifrovaná klíčem v Android Keystore, odemykání otiskem/PINem, **odeslání platby, zobrazení slov a smazání jen otiskem prstu**, automatické zamčení na pozadí i po 5 minutách nečinnosti, zákaz snímků obrazovky, vlastní klávesnice aplikace pro slova (klávesnice telefonu je neuvidí), kontrola zálohy.
 - **Bez vlastního uzlu?** V Nastavení lze vědomě zvolit veřejný Electrum server (seznam převzatý z peněženky Sparrow). Aplikace předem upozorní, že provozovatel uvidí adresy, zůstatek a IP adresu. U veřejných serverů se certifikát ověřuje certifikační autoritou.
 - Odkazy na transakce vedou do **vašeho vlastního Mempoolu** (lze vypnout).
-- Tmavý / světlý vzhled.
+- Tmavý / světlý vzhled. Jazyky: čeština, angličtina a němčina (nová od 1.31.0, zatím bez kontroly rodilým mluvčím).
 
 Aplikace nemá žádnou analytiku, reklamy ani telemetrii a komunikuje jen se serverem, který si sami zadáte.
 

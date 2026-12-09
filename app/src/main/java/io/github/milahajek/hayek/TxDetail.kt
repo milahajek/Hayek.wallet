@@ -59,7 +59,7 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
 
     KeyboardSafeDialog(onDismiss = { close() }) {
         Text(
-            if (incoming) L("Přijatá platba", "Received payment") else L("Odeslaná platba", "Sent payment"),
+            if (incoming) L("Přijatá platba", "Received payment", "Empfangene Zahlung") else L("Odeslaná platba", "Sent payment", "Gesendete Zahlung"),
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(vm.amount(tx.deltaSat, sign = true), fontSize = 26.sp, fontWeight = FontWeight.Bold)
@@ -67,11 +67,11 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
         Text(
             // U odmítnutého bloku nadpis netvrdí „Potvrzeno“ (kontrola 18, N-3) – varování je hned pod ním.
             if (tx.confirmed && vm.blockRejected(tx.txid))
-                L("Server tvrdí: v bloku ${tx.height}", "The server claims: in block ${tx.height}") + (date?.let { " · $it" } ?: "")
-            else if (tx.confirmed) L("Potvrzeno v bloku ${tx.height}", "Confirmed in block ${tx.height}") +
+                L("Server tvrdí: v bloku ${tx.height}", "The server claims: in block ${tx.height}", "Der Server behauptet: in Block ${tx.height}") + (date?.let { " · $it" } ?: "")
+            else if (tx.confirmed) L("Potvrzeno v bloku ${tx.height}", "Confirmed in block ${tx.height}", "Bestätigt in Block ${tx.height}") +
                 (date?.let { " · $it" } ?: "")
-            else L("Čeká na potvrzení", "Waiting for confirmation") +
-                (date?.let { L(" · odesláno $it", " · sent $it") } ?: ""),
+            else L("Čeká na potvrzení", "Waiting for confirmation", "Wartet auf Bestätigung") +
+                (date?.let { L(" · odesláno $it", " · sent $it", " · gesendet $it") } ?: ""),
             fontSize = 14.sp, color = if (tx.confirmed) MaterialTheme.colorScheme.onSurface else HayekOrange
         )
         // Peněženka se synchronizuje přes Electrum a stav bloků neověřuje sama – věří serveru.
@@ -80,14 +80,16 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
         if (tx.confirmed && proof == false) Text(
             L(
                 "⚠ Blok s touto platbou NEODPOVÍDÁ skutečnému řetězu bitcoinových bloků. Server možná ukazuje platbu, která neexistuje. Nevěřte jí, dokud ji neověříte jinde (vlastní uzel, jiný server).",
-                "⚠ The block with this payment does NOT match the real chain of Bitcoin blocks. The server may be showing a payment that doesn't exist. Don't trust it until you verify it elsewhere (your own node, another server)."
+                "⚠ The block with this payment does NOT match the real chain of Bitcoin blocks. The server may be showing a payment that doesn't exist. Don't trust it until you verify it elsewhere (your own node, another server).",
+                "⚠ Der Block mit dieser Zahlung passt NICHT zur echten Kette der Bitcoin-Blöcke. Der Server zeigt möglicherweise eine Zahlung, die es nicht gibt. Vertraue ihr nicht, bis du sie anderswo geprüft hast (eigene Node, anderer Server)."
             ),
             fontSize = 13.sp, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold
         )
         else if (tx.confirmed && proof == true) Text(
             L(
                 "✓ Blok ověřila peněženka sama (návaznost a proof-of-work).",
-                "✓ The wallet verified the block itself (chain link and proof-of-work)."
+                "✓ The wallet verified the block itself (chain link and proof-of-work).",
+                "✓ Die Wallet hat den Block selbst geprüft (Verkettung und Proof-of-Work)."
             ),
             fontSize = 12.sp, color = androidx.compose.ui.graphics.Color(0xFF2E9E4F)
         )
@@ -96,23 +98,25 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
             // proto to není jen „chybějící zelená fajfka“, ale výslovné upozornění.
             L(
                 "⚠ Potvrzení se NEPODAŘILO ověřit proti řetězu bloků – tvrdí ho jen server. Dokud se neověří, berte platbu jako nepotvrzenou. Zkuste obnovit (stáhnout dolů), případně jiný server.",
-                "⚠ The confirmation could NOT be verified against the block chain – only the server claims it. Until it is verified, treat the payment as unconfirmed. Try refreshing (pull down) or another server."
+                "⚠ The confirmation could NOT be verified against the block chain – only the server claims it. Until it is verified, treat the payment as unconfirmed. Try refreshing (pull down) or another server.",
+                "⚠ Die Bestätigung ließ sich NICHT gegen die Blockkette prüfen – nur der Server behauptet sie. Behandle die Zahlung bis zur Prüfung als unbestätigt. Versuche zu aktualisieren (nach unten ziehen) oder einen anderen Server."
             ),
             fontSize = 13.sp, color = HayekOrange, fontWeight = FontWeight.SemiBold
         )
         else if (tx.confirmed) Text(
-            L("Ověřuji blok…", "Verifying the block…"), fontSize = 12.sp,
+            L("Ověřuji blok…", "Verifying the block…", "Prüfe den Block…"), fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         else if (incoming && (isPublicServer(vm.serverUrl) || vm.serverUrl.startsWith("tcp://"))) Text(
             L(
                 "Stav platby hlásí server, ke kterému jste připojeni – peněženka ho sama neověřuje. U velké částky si platbu ověřte na svém uzlu nebo v průzkumníku bloků.",
-                "The payment status is reported by the server you're connected to – the wallet doesn't verify it itself. For a large amount, check it on your own node or in a block explorer."
+                "The payment status is reported by the server you're connected to – the wallet doesn't verify it itself. For a large amount, check it on your own node or in a block explorer.",
+                "Den Status der Zahlung meldet der Server, mit dem du verbunden bist – die Wallet prüft ihn nicht selbst. Kontrolliere größere Beträge auf deiner eigenen Node oder in einem Block-Explorer."
             ),
             fontSize = 12.sp, color = HayekOrange
         )
         if (tx.feeSat != null && !incoming) Text(
-            L("Poplatek: ${formatSat(tx.feeSat)}", "Fee: ${formatSat(tx.feeSat)}") +
+            L("Poplatek: ${formatSat(tx.feeSat)}", "Fee: ${formatSat(tx.feeSat)}", "Gebühr: ${formatSat(tx.feeSat)}") +
                 (tx.feeRate?.let { " ($it sat/vB)" } ?: ""),
             fontSize = 14.sp
         )
@@ -130,8 +134,8 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = note, onValueChange = { note = it.take(200) },
-            label = { Text(L("Poznámka (jen v tomto telefonu)", "Note (only on this phone)")) },
-            placeholder = { Text(L("např. nájem, od bráchy…", "e.g. rent, from my brother…")) },
+            label = { Text(L("Poznámka (jen v tomto telefonu)", "Note (only on this phone)", "Notiz (nur auf diesem Telefon)")) },
+            placeholder = { Text(L("např. nájem, od bráchy…", "e.g. rent, from my brother…", "z. B. Miete, vom Bruder…")) },
             modifier = Modifier.fillMaxWidth(), maxLines = 3
         )
 
@@ -144,13 +148,14 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
             GlassCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp)) {
                     Text(
-                        L("Visí transakce dlouho?", "Transaction stuck for long?"),
+                        L("Visí transakce dlouho?", "Transaction stuck for long?", "Transaktion hängt schon lange?"),
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
                         L(
                             "Můžete ji urychlit vyšším poplatkem. Příjemce i adresa zůstanou stejné, původní transakce se nahradí novou.",
-                            "You can speed it up with a higher fee. The recipient and address stay the same, the original transaction is replaced by a new one."
+                            "You can speed it up with a higher fee. The recipient and address stay the same, the original transaction is replaced by a new one.",
+                            "Du kannst sie mit einer höheren Gebühr beschleunigen. Empfänger und Adresse bleiben gleich, die ursprüngliche Transaktion wird durch eine neue ersetzt."
                         ),
                         fontSize = 13.sp
                     )
@@ -158,7 +163,7 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
                     HayekButton(onClick = { bumping = true }, Modifier.fillMaxWidth()) {
                         Icon(Icons.Default.Speed, null)
                         Spacer(Modifier.width(6.dp))
-                        Text(L("Urychlit (zvýšit poplatek)", "Speed up (raise fee)"))
+                        Text(L("Urychlit (zvýšit poplatek)", "Speed up (raise fee)", "Beschleunigen (Gebühr erhöhen)"))
                     }
                 }
             }
@@ -168,7 +173,8 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
             Text(
                 FOREIGN_BUMP + L(
                     " Pokud ji opravdu znáte, počkejte na potvrzení.",
-                    " If you really recognise it, wait for confirmation."
+                    " If you really recognise it, wait for confirmation.",
+                    " Wenn du sie wirklich kennst, warte auf die Bestätigung."
                 ),
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -178,7 +184,8 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
             Text(
                 L(
                     "Teď zaplaceno: ${tx.feeRate ?: "?"} sat/vB. Nový poplatek musí být vyšší.",
-                    "Paid now: ${tx.feeRate ?: "?"} sat/vB. The new fee must be higher."
+                    "Paid now: ${tx.feeRate ?: "?"} sat/vB. The new fee must be higher.",
+                    "Jetzt bezahlt: ${tx.feeRate ?: "?"} sat/vB. Die neue Gebühr muss höher sein."
                 ),
                 fontSize = 13.sp
             )
@@ -198,7 +205,7 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
             HayekButton(
                 onClick = { vm.prepareBump(rate) }, enabled = rate.isNotBlank() && !vm.busy,
                 modifier = Modifier.fillMaxWidth()
-            ) { Text(L("Spočítat", "Calculate")) }
+            ) { Text(L("Spočítat", "Calculate", "Berechnen")) }
         }
         if (b != null) {
             Spacer(Modifier.height(12.dp))
@@ -207,17 +214,17 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
             ) {
                 Column(Modifier.padding(14.dp)) {
-                    Text(L("Zkontrolujte urychlení", "Review the speed-up"), fontWeight = FontWeight.Bold)
+                    Text(L("Zkontrolujte urychlení", "Review the speed-up", "Beschleunigung prüfen"), fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        L("Nahrazuje transakci:", "Replaces transaction:"), fontSize = 12.sp,
+                        L("Nahrazuje transakci:", "Replaces transaction:", "Ersetzt Transaktion:"), fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     SelectionContainer { Text(b.oldTxid, fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
                     Spacer(Modifier.height(4.dp))
                     b.recipients.forEach { (addr, sat) ->
                         Text(
-                            L("Příjemce: ${formatSat(sat)}", "Recipient: ${formatSat(sat)}"),
+                            L("Příjemce: ${formatSat(sat)}", "Recipient: ${formatSat(sat)}", "Empfänger: ${formatSat(sat)}"),
                             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         SelectionContainer {
@@ -231,33 +238,38 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
                     Text(
                         L(
                             "Příjemce dostane: ${formatSat(b.recipientSat)}",
-                            "Recipient gets: ${formatSat(b.recipientSat)}"
+                            "Recipient gets: ${formatSat(b.recipientSat)}",
+                            "Empfänger erhält: ${formatSat(b.recipientSat)}"
                         )
                     )
                     if (b.recipientSat < b.oldRecipientSat) Text(
                         L(
                             "⚠ Posílali jste všechno, takže poplatek navíc se strhne z částky pro příjemce (dříve ${formatSat(b.oldRecipientSat)}).",
-                            "⚠ You sent everything, so the extra fee comes out of the recipient's amount (before ${formatSat(b.oldRecipientSat)})."
+                            "⚠ You sent everything, so the extra fee comes out of the recipient's amount (before ${formatSat(b.oldRecipientSat)}).",
+                            "⚠ Du hast alles gesendet, die zusätzliche Gebühr geht also vom Betrag des Empfängers ab (vorher ${formatSat(b.oldRecipientSat)})."
                         ),
                         color = MaterialTheme.colorScheme.error, fontSize = 13.sp
                     )
                     Text(
                         L(
                             "Poplatek: ${formatSat(b.oldFeeSat)} → ${formatSat(b.newFeeSat)} (${b.feeRate} sat/vB)",
-                            "Fee: ${formatSat(b.oldFeeSat)} → ${formatSat(b.newFeeSat)} (${b.feeRate} sat/vB)"
+                            "Fee: ${formatSat(b.oldFeeSat)} → ${formatSat(b.newFeeSat)} (${b.feeRate} sat/vB)",
+                            "Gebühr: ${formatSat(b.oldFeeSat)} → ${formatSat(b.newFeeSat)} (${b.feeRate} sat/vB)"
                         )
                     )
                     Text(
                         L(
                             "Zaplatíte navíc: ${formatSat(b.newFeeSat - b.oldFeeSat)}",
-                            "You pay extra: ${formatSat(b.newFeeSat - b.oldFeeSat)}"
+                            "You pay extra: ${formatSat(b.newFeeSat - b.oldFeeSat)}",
+                            "Du zahlst zusätzlich: ${formatSat(b.newFeeSat - b.oldFeeSat)}"
                         ),
                         fontWeight = FontWeight.SemiBold
                     )
                     if (b.highFee) Text(
                         L(
                             "⚠ Poplatek je nezvykle vysoký vzhledem k platbě. Zkontrolujte ho.",
-                            "⚠ The fee is unusually high compared to the payment. Please check it."
+                            "⚠ The fee is unusually high compared to the payment. Please check it.",
+                            "⚠ Die Gebühr ist im Verhältnis zur Zahlung ungewöhnlich hoch. Bitte prüfe sie."
                         ),
                         color = MaterialTheme.colorScheme.error, fontSize = 13.sp
                     )
@@ -266,7 +278,8 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
                         Text(
                             L(
                                 "⚠ Na vyšší poplatek nestačí drobné z této platby ani mince stejné skupiny. Přibere se ${b.mixedInputIds.size}× mince z JINÉ skupiny (KYC / bez KYC) – tím se obě skupiny na blockchainu propojí. Když to nechcete, zvolte nižší poplatek nebo urychlení zrušte.",
-                                "⚠ The change from this payment and coins of the same group aren't enough for the higher fee. ${b.mixedInputIds.size} coin(s) from a DIFFERENT group (KYC / no KYC) will be added – this links both groups on the blockchain. If you don't want that, choose a lower fee or cancel the speed-up."
+                                "⚠ The change from this payment and coins of the same group aren't enough for the higher fee. ${b.mixedInputIds.size} coin(s) from a DIFFERENT group (KYC / no KYC) will be added – this links both groups on the blockchain. If you don't want that, choose a lower fee or cancel the speed-up.",
+                                "⚠ Das Wechselgeld dieser Zahlung und die Coins derselben Gruppe reichen nicht für die höhere Gebühr. ${b.mixedInputIds.size} Coin(s) aus einer ANDEREN Gruppe (KYC / No-KYC) kommen hinzu – das verknüpft beide Gruppen auf der Blockchain. Wenn du das nicht willst, wähle eine niedrigere Gebühr oder brich die Beschleunigung ab."
                             ),
                             color = MaterialTheme.colorScheme.error, fontSize = 13.sp
                         )
@@ -284,7 +297,8 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
                 Text(
                     L(
                         "Rozumím varování výše a chci pokračovat",
-                        "I understand the warning above and want to continue"
+                        "I understand the warning above and want to continue",
+                        "Ich verstehe die Warnung oben und will fortfahren"
                     ),
                     fontSize = 14.sp
                 )
@@ -293,7 +307,7 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
             HayekButton(
                 onClick = {
                     vm.setNote(tx.txid, note)
-                    act.withSeed(vm, L("Urychlit transakci", "Speed up transaction")) {
+                    act.withSeed(vm, L("Urychlit transakci", "Speed up transaction", "Transaktion beschleunigen")) {
                         vm.broadcastBump(it)
                     }
                 },
@@ -301,19 +315,20 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
             ) {
                 Icon(Icons.Default.Fingerprint, null)
                 Spacer(Modifier.width(6.dp))
-                Text(L("Podepsat a odeslat", "Sign and send"))
+                Text(L("Podepsat a odeslat", "Sign and send", "Signieren und senden"))
             }
             Text(
                 L(
                     "Zatím se nic nezměnilo. Poplatek se zvýší až po podpisu.",
-                    "Nothing has changed yet. The fee is raised only after you sign."
+                    "Nothing has changed yet. The fee is raised only after you sign.",
+                    "Noch hat sich nichts geändert. Die Gebühr wird erst erhöht, wenn du signierst."
                 ),
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
             )
             TextButton(onClick = { vm.bumpPrepared = null }, Modifier.fillMaxWidth()) {
-                Text(L("Změnit poplatek", "Change fee"))
+                Text(L("Změnit poplatek", "Change fee", "Gebühr ändern"))
             }
         }
 
@@ -330,10 +345,11 @@ fun TxDetailDialog(tx: TxItem, vm: WalletViewModel, act: FragmentActivity) {
                 close()
                 vm.message = L(
                     "Urychlení zrušeno – poplatek se nezměnil.",
-                    "Speed-up cancelled – the fee was not changed."
+                    "Speed-up cancelled – the fee was not changed.",
+                    "Beschleunigung abgebrochen – die Gebühr wurde nicht geändert."
                 )
-            }, Modifier.weight(1f)) { Text(L("Zrušit urychlení", "Cancel speed-up")) }
-            else HayekButton(onClick = { close() }, Modifier.weight(1f)) { Text(L("Hotovo", "Done")) }
+            }, Modifier.weight(1f)) { Text(L("Zrušit urychlení", "Cancel speed-up", "Beschleunigung abbrechen")) }
+            else HayekButton(onClick = { close() }, Modifier.weight(1f)) { Text(L("Hotovo", "Done", "Fertig")) }
         }
     }
 }

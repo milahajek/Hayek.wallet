@@ -6,7 +6,7 @@
 
 🌐 **Official website:** [hayekwallet.org](https://hayekwallet.org) · 🇨🇿 [Česky](README.cs.md)
 
-> ⚠️ **Experimental, unaudited software.** Use with small amounts only. Provided "as is", without any warranty (see `LICENSE`). The app is available in English and Czech.
+> ⚠️ **Experimental, unaudited software.** Use with small amounts only. Provided "as is", without any warranty (see `LICENSE`). The app is available in English, German and Czech.
 
 ## Features
 
@@ -19,7 +19,7 @@
 - **Security** – seed encrypted with a key in the Android Keystore, fingerprint/PIN unlock, **sending, showing the words and deleting the wallet require a fingerprint**, auto-lock in the background and after 5 minutes of inactivity, screenshots blocked, the app's own keyboard for the words (the phone's keyboard never sees them), backup check.
 - **No node of your own?** In Settings you can deliberately choose a public Electrum server (list taken from Sparrow). The app warns first that the operator will see your addresses, balance and IP address. Public servers are validated against certificate authorities.
 - Transaction links open in **your own Mempool** (can be turned off).
-- Dark / light theme.
+- Dark / light theme. Languages: English, German (new in 1.31.0, not yet reviewed by a native speaker) and Czech.
 
 No analytics, ads or telemetry. The app talks only to the server you configure.
 

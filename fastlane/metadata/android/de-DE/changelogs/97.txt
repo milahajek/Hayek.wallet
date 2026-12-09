@@ -1,0 +1,1 @@
+Die App gibt es jetzt auch auf Deutsch. Die Sprache folgt dem Telefon und lässt sich unter Einstellungen → Erscheinungsbild umstellen. Die deutsche Übersetzung ist neu – Fehler bitte auf GitHub melden.

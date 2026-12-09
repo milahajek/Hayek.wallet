@@ -35,11 +35,13 @@ class NotifyModel(
             setMessage(
                 L(
                     "Upozornění zapnuta ✔\nTelefon se zhruba každých 15 minut podívá na váš uzel. ",
-                    "Alerts on ✔\nAbout every 15 minutes the phone will check your node. "
+                    "Alerts on ✔\nAbout every 15 minutes the phone will check your node. ",
+                    "Benachrichtigungen an ✔\nEtwa alle 15 Minuten fragt das Telefon deine Node ab. "
                 ) +
                     L(
                         "Mimo domácí síť to funguje jen se zapnutou VPN (Teleport).",
-                        "Away from your home network it only works with VPN (Teleport) on."
+                        "Away from your home network it only works with VPN (Teleport) on.",
+                        "Außerhalb deines Heimnetzes funktioniert das nur mit eingeschaltetem VPN (Teleport)."
                     )
             )
         } else {

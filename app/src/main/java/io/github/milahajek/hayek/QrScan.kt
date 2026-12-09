@@ -99,9 +99,10 @@ fun QrScanDialog(title: String, onResult: (String) -> Unit, onDismiss: () -> Uni
             else Text(
                 if (denied) L(
                     "Bez povolení fotoaparátu nelze QR kód načíst. Povolte ho v Nastavení telefonu → Aplikace → Hayek Wallet → Oprávnění.",
-                    "Without camera permission the QR code can't be scanned. Allow it in phone Settings → Apps → Hayek Wallet → Permissions."
+                    "Without camera permission the QR code can't be scanned. Allow it in phone Settings → Apps → Hayek Wallet → Permissions.",
+                    "Ohne Kameraberechtigung lässt sich der QR-Code nicht scannen. Erlaube sie in den Telefoneinstellungen → Apps → Hayek Wallet → Berechtigungen."
                 )
-                else L("Čekám na povolení fotoaparátu…", "Waiting for camera permission…"),
+                else L("Čekám na povolení fotoaparátu…", "Waiting for camera permission…", "Warte auf Kameraberechtigung…"),
                 color = Color.White, textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.Center).padding(32.dp)
             )
@@ -117,14 +118,14 @@ fun QrScanDialog(title: String, onResult: (String) -> Unit, onDismiss: () -> Uni
             ) {
                 Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    L("Namiřte fotoaparát na QR kód", "Point the camera at a QR code"), color = Color(0xCCFFFFFF),
+                    L("Namiřte fotoaparát na QR kód", "Point the camera at a QR code", "Richte die Kamera auf einen QR-Code"), color = Color(0xCCFFFFFF),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
             FilledTonalIconButton(
                 onClick = onDismiss,
                 modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(32.dp).size(64.dp)
-            ) { Icon(Icons.Default.Close, L("Zavřít", "Close")) }
+            ) { Icon(Icons.Default.Close, L("Zavřít", "Close", "Schließen")) }
         }
     }
 }

@@ -38,11 +38,11 @@ fun FeePicker(
 ) {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(L("Poplatek", "Fee"), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(L("Poplatek", "Fee", "Gebühr"), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Text(
-                if (estimates != null) L("odhad serveru", "server estimate")
-                else if (loading) L("zjišťuji…", "asking…")
-                else L("odhad není k dispozici", "estimate not available"),
+                if (estimates != null) L("odhad serveru", "server estimate", "Schätzung des Servers")
+                else if (loading) L("zjišťuji…", "asking…", "frage an…")
+                else L("odhad není k dispozici", "estimate not available", "Schätzung nicht verfügbar"),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -64,7 +64,7 @@ fun FeePicker(
             verticalAlignment = Alignment.CenterVertically
         ) {
             RadioButton(selected = choice == FeeChoice.CUSTOM, onClick = { onChoice(FeeChoice.CUSTOM) })
-            Text(L("Vlastní poplatek", "Custom fee"), fontSize = 14.sp)
+            Text(L("Vlastní poplatek", "Custom fee", "Eigene Gebühr"), fontSize = 14.sp)
         }
         if (choice == FeeChoice.CUSTOM) {
             OutlinedTextField(
@@ -75,18 +75,19 @@ fun FeePicker(
                     val v = rate.toLongOrNull()
                     Text(
                         when {
-                            v == null -> L("Zadejte celé číslo (1–500).", "Enter a whole number (1–500).")
-                            v < minRate -> L("Musí být aspoň $minRate sat/vB.", "Must be at least $minRate sat/vB.")
+                            v == null -> L("Zadejte celé číslo (1–500).", "Enter a whole number (1–500).", "Gib eine ganze Zahl ein (1–500).")
+                            v < minRate -> L("Musí být aspoň $minRate sat/vB.", "Must be at least $minRate sat/vB.", "Muss mindestens $minRate sat/vB sein.")
                             else -> L(
                                 "Běžná platba ≈ ${formatSat(v * TYPICAL_TX_VBYTES)}",
-                                "Typical payment ≈ ${formatSat(v * TYPICAL_TX_VBYTES)}"
+                                "Typical payment ≈ ${formatSat(v * TYPICAL_TX_VBYTES)}",
+                                "Typische Zahlung ≈ ${formatSat(v * TYPICAL_TX_VBYTES)}"
                             ) +
                                 (estimates?.let { e ->
                                     " · " + when {
-                                        v >= e.fast -> L("rychlé potvrzení", "fast confirmation")
-                                        v >= e.normal -> L("asi do hodiny", "within about an hour")
-                                        v >= e.slow -> L("do dne", "within a day")
-                                        else -> L("může trvat i dny", "may take days")
+                                        v >= e.fast -> L("rychlé potvrzení", "fast confirmation", "schnelle Bestätigung")
+                                        v >= e.normal -> L("asi do hodiny", "within about an hour", "in etwa einer Stunde")
+                                        v >= e.slow -> L("do dne", "within a day", "innerhalb eines Tages")
+                                        else -> L("může trvat i dny", "may take days", "kann Tage dauern")
                                     }
                                 } ?: "")
                         }
@@ -97,7 +98,8 @@ fun FeePicker(
             Text(
                 L(
                     "sat/vB = satoshi za virtuální bajt velikosti transakce. Běžná platba má asi $TYPICAL_TX_VBYTES vB; přesný poplatek uvidíte v souhrnu před odesláním.",
-                    "sat/vB = satoshi per virtual byte of transaction size. A typical payment is about $TYPICAL_TX_VBYTES vB; you'll see the exact fee in the summary before sending."
+                    "sat/vB = satoshi per virtual byte of transaction size. A typical payment is about $TYPICAL_TX_VBYTES vB; you'll see the exact fee in the summary before sending.",
+                    "sat/vB = Satoshi pro virtuellem Byte der Transaktionsgröße. Eine typische Zahlung hat etwa $TYPICAL_TX_VBYTES vB; die genaue Gebühr siehst du in der Zusammenfassung vor dem Senden."
                 ),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )

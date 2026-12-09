@@ -1,0 +1,1 @@
+Bitcoin-Wallet: Seed aus Würfelwürfen, eigene Node, Schlüssel nur bei dir

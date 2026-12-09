@@ -36,13 +36,14 @@ fun ContactsDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Default.Person, null) },
         title = {
-            Text(if (onPick != null) L("Vybrat příjemce", "Choose recipient") else L("Adresář", "Address book"))
+            Text(if (onPick != null) L("Vybrat příjemce", "Choose recipient", "Empfänger wählen") else L("Adresář", "Address book", "Adressbuch"))
         },
         text = {
             if (vm.contacts.isEmpty()) Text(
                 L(
                     "Adresář je prázdný. Adresu uložíte při odesílání tlačítkem „Uložit do adresáře“, nebo ji přidejte tady.",
-                    "The address book is empty. Save an address when sending with „Save to address book“, or add it here."
+                    "The address book is empty. Save an address when sending with „Save to address book“, or add it here.",
+                    "Das Adressbuch ist leer. Speichere eine Adresse beim Senden mit „Im Adressbuch speichern“ oder füge sie hier hinzu."
                 ),
                 fontSize = 14.sp
             )
@@ -58,7 +59,7 @@ fun ContactsDialog(
                         supportingContent = {
                             Column {
                                 if (!c.valid) Text(
-                                    L("Neplatná adresa", "Invalid address"), fontSize = 12.sp,
+                                    L("Neplatná adresa", "Invalid address", "Ungültige Adresse"), fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.error
                                 )
                                 Text(short(c.address), fontFamily = FontFamily.Monospace, fontSize = 12.sp)
@@ -67,7 +68,7 @@ fun ContactsDialog(
                         trailingContent = if (onPick == null) {
                             {
                                 IconButton(onClick = { confirmDelete = c }) {
-                                    Icon(Icons.Default.Delete, L("Smazat", "Delete"))
+                                    Icon(Icons.Default.Delete, L("Smazat", "Delete", "Löschen"))
                                 }
                             }
                         } else null,
@@ -75,8 +76,8 @@ fun ContactsDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(L("Zavřít", "Close")) } },
-        dismissButton = { TextButton(onClick = { adding = true }) { Text(L("Přidat kontakt", "Add contact")) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(L("Zavřít", "Close", "Schließen")) } },
+        dismissButton = { TextButton(onClick = { adding = true }) { Text(L("Přidat kontakt", "Add contact", "Kontakt hinzufügen")) } },
     )
     if (adding || edit != null) SaveContactDialog(
         vm, edit?.address ?: "", edit?.name ?: "", editing = edit != null, replacing = edit?.takeIf { !it.valid }
@@ -87,17 +88,17 @@ fun ContactsDialog(
     confirmDelete?.let { c ->
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
-            title = { Text(L("Smazat kontakt?", "Delete contact?")) },
+            title = { Text(L("Smazat kontakt?", "Delete contact?", "Kontakt löschen?")) },
             text = { Text("${c.name}\n${short(c.address)}") },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = null
-                    (ctx as? FragmentActivity)?.auth(vm, L("Smazat kontakt", "Delete contact"), strong = true) {
+                    (ctx as? FragmentActivity)?.auth(vm, L("Smazat kontakt", "Delete contact", "Kontakt löschen"), strong = true) {
                         vm.removeContact(c)
                     }
-                }) { Text(L("Smazat", "Delete")) }
+                }) { Text(L("Smazat", "Delete", "Löschen")) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(L("Zrušit", "Cancel")) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(L("Zrušit", "Cancel", "Abbrechen")) } },
         )
     }
 }
@@ -119,7 +120,7 @@ fun SaveContactDialog(
     AlertDialog(
         onDismissRequest = onDone,
         title = {
-            Text(if (editing) L("Upravit kontakt", "Edit contact") else L("Uložit do adresáře", "Save to address book"))
+            Text(if (editing) L("Upravit kontakt", "Edit contact", "Kontakt bearbeiten") else L("Uložit do adresáře", "Save to address book", "Im Adressbuch speichern"))
         },
         text = {
             Column {
@@ -129,7 +130,7 @@ fun SaveContactDialog(
                         n = it.take(60)
                         err = null
                     },
-                    label = { Text(L("Jméno", "Name")) }, singleLine = true,
+                    label = { Text(L("Jméno", "Name", "Name")) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -140,7 +141,7 @@ fun SaveContactDialog(
                         a = it.trim()
                         err = null
                     },
-                    label = { Text(L("Bitcoinová adresa", "Bitcoin address")) }, enabled = addressEditable,
+                    label = { Text(L("Bitcoinová adresa", "Bitcoin address", "Bitcoin-Adresse")) }, enabled = addressEditable,
                     textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
                     modifier = Modifier.fillMaxWidth(),
                     trailingIcon = if (addressEditable) {
@@ -148,7 +149,7 @@ fun SaveContactDialog(
                             IconButton(onClick = {
                                 paste(ctx)?.let { p -> a = parsePaymentQr(p)?.address ?: p.trim() }
                             }) {
-                                Icon(Icons.Default.ContentPaste, L("Vložit", "Paste"))
+                                Icon(Icons.Default.ContentPaste, L("Vložit", "Paste", "Einfügen"))
                             }
                         }
                     } else null
@@ -156,7 +157,8 @@ fun SaveContactDialog(
                 if (replacing != null && err == null) Text(
                     L(
                         "Adresa tohoto kontaktu je neplatná (překlep, jiná síť nebo nepovolený znak). Opravte ji podle příjemce, nebo kontakt smažte.",
-                        "This contact's address is invalid (typo, another network or a disallowed character). Correct it with the recipient, or delete the contact."
+                        "This contact's address is invalid (typo, another network or a disallowed character). Correct it with the recipient, or delete the contact.",
+                        "Die Adresse dieses Kontakts ist ungültig (Tippfehler, anderes Netzwerk oder unzulässiges Zeichen). Korrigiere sie mit dem Empfänger oder lösche den Kontakt."
                     ),
                     color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)
                 )
@@ -169,7 +171,8 @@ fun SaveContactDialog(
                 if (!editing) Text(
                     L(
                         "Adresu si před uložením ověřte s příjemcem – adresář ji pak bude nabízet při každé platbě.",
-                        "Verify the address with the recipient before saving – the address book will offer it for every payment."
+                        "Verify the address with the recipient before saving – the address book will offer it for every payment.",
+                        "Prüfe die Adresse vor dem Speichern mit dem Empfänger – das Adressbuch bietet sie bei jeder Zahlung an."
                     ),
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp)
@@ -180,17 +183,17 @@ fun SaveContactDialog(
             TextButton(onClick = {
                 // Adresář určuje, kam půjdou peníze – změna jen s otiskem (stejně jako platba).
                 val act = ctx as? FragmentActivity
-                if (act == null) err = L("Nelze ověřit.", "Can't verify.")
+                if (act == null) err = L("Nelze ověřit.", "Can't verify.", "Prüfung nicht möglich.")
                 else act.auth(
-                    vm, if (editing) L("Upravit kontakt", "Edit contact") else L("Uložit kontakt", "Save contact"),
+                    vm, if (editing) L("Upravit kontakt", "Edit contact", "Kontakt bearbeiten") else L("Uložit kontakt", "Save contact", "Kontakt speichern"),
                     strong = true
                 ) {
                     err = vm.saveContact(n, a, replacing)
                     if (err == null) onDone()
                 }
-            }) { Text(L("Uložit", "Save")) }
+            }) { Text(L("Uložit", "Save", "Speichern")) }
         },
-        dismissButton = { TextButton(onClick = onDone) { Text(L("Zrušit", "Cancel")) } },
+        dismissButton = { TextButton(onClick = onDone) { Text(L("Zrušit", "Cancel", "Abbrechen")) } },
     )
 }
 
@@ -205,9 +208,9 @@ fun ContactHint(vm: WalletViewModel, address: String) {
         Spacer(Modifier.width(6.dp))
         Text(c.name, fontWeight = FontWeight.SemiBold)
         Text(
-            L("  · z adresáře", "  · from address book"), fontSize = 13.sp,
+            L("  · z adresáře", "  · from address book", "  · aus dem Adressbuch"), fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-    } else TextButton(onClick = { save = true }) { Text(L("+ Uložit do adresáře", "+ Save to address book")) }
+    } else TextButton(onClick = { save = true }) { Text(L("+ Uložit do adresáře", "+ Save to address book", "+ Im Adressbuch speichern")) }
     if (save) SaveContactDialog(vm, address) { save = false }
 }

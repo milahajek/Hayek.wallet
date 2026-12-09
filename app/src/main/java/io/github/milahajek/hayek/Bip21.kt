@@ -134,11 +134,13 @@ fun wholeNumberInput(raw: String, maxLen: Int = 16): String? {
 /** Nápověda k polím s částkou v satoshi (wholeNumberInput s výchozí délkou 16 číslic). */
 val WHOLE_NUMBER_HINT get() = L(
     "Zadává se celé číslo (nejvýš 16 číslic) bez desetinné tečky, čárky, znaménka a jiných znaků.\n\n1 BTC = 100 000 000 sat, tedy například 0,001 BTC = 100 000 sat.",
-    "Enter a whole number (at most 16 digits) without a decimal point, comma, sign or other characters.\n\n1 BTC = 100,000,000 sat, so for example 0.001 BTC = 100,000 sat."
+    "Enter a whole number (at most 16 digits) without a decimal point, comma, sign or other characters.\n\n1 BTC = 100,000,000 sat, so for example 0.001 BTC = 100,000 sat.",
+    "Gib eine ganze Zahl ein (höchstens 16 Ziffern), ohne Punkt, Komma, Vorzeichen oder andere Zeichen.\n\n1 BTC = 100.000.000 sat, also zum Beispiel 0,001 BTC = 100.000 sat."
 )
 
 /** Nápověda k poli „Vlastní poplatek“ (wholeNumberInput s délkou 3 číslice). */
 val FEE_RATE_HINT get() = L(
     "Poplatek se zadává jako celé číslo 1–500 sat/vB, bez desetinné tečky, čárky a jiných znaků.",
-    "Enter the fee as a whole number 1–500 sat/vB, without a decimal point, comma or other characters."
+    "Enter the fee as a whole number 1–500 sat/vB, without a decimal point, comma or other characters.",
+    "Gib die Gebühr als ganze Zahl von 1–500 sat/vB ein, ohne Punkt, Komma oder andere Zeichen."
 )

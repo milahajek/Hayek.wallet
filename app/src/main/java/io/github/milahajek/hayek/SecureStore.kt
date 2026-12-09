@@ -42,7 +42,8 @@ fun commitOrRollback(prefs: android.content.SharedPreferences, values: Map<Strin
 class StorageWriteException : java.io.IOException(
     L(
         "Uložení do telefonu selhalo (plné nebo poškozené úložiště). Peněženka NEBYLA uložena – nepřijímejte na ni platby. Uvolněte místo a zkuste to znovu.",
-        "Saving to the phone failed (storage full or damaged). The wallet was NOT saved – don't receive payments to it. Free up space and try again."
+        "Saving to the phone failed (storage full or damaged). The wallet was NOT saved – don't receive payments to it. Free up space and try again.",
+        "Das Speichern auf dem Telefon ist fehlgeschlagen (Speicher voll oder beschädigt). Die Wallet wurde NICHT gespeichert – empfange keine Zahlungen darauf. Schaffe Platz und versuche es erneut."
     )
 )
 
@@ -580,11 +581,11 @@ fun authenticate(
     val fingerprintOnly = strong && hasStrongBiometric(activity)
     val b = BiometricPrompt.PromptInfo.Builder().setTitle(title)
     if (fingerprintOnly) {
-        b.setSubtitle(L("Potvrďte otiskem prstu", "Confirm with your fingerprint"))
+        b.setSubtitle(L("Potvrďte otiskem prstu", "Confirm with your fingerprint", "Mit deinem Fingerabdruck bestätigen"))
             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-            .setNegativeButtonText(L("Zrušit", "Cancel"))
+            .setNegativeButtonText(L("Zrušit", "Cancel", "Abbrechen"))
     } else {
-        b.setSubtitle(L("Ověřte se otiskem prstu nebo PINem", "Verify with fingerprint or PIN"))
+        b.setSubtitle(L("Ověřte se otiskem prstu nebo PINem", "Verify with fingerprint or PIN", "Mit Fingerabdruck oder PIN bestätigen"))
             .setAllowedAuthenticators(AUTHENTICATORS)
     }
     prompt.authenticate(b.build())
@@ -602,7 +603,7 @@ fun authenticateCrypto(
         object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                 val c = result.cryptoObject?.cipher
-                if (c == null) onFail(L("telefon nevrátil ověřenou šifru", "the phone returned no verified cipher"))
+                if (c == null) onFail(L("telefon nevrátil ověřenou šifru", "the phone returned no verified cipher", "das Telefon hat keine geprüfte Chiffre zurückgegeben"))
                 else onOk(c)
             }
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
@@ -614,11 +615,11 @@ fun authenticateCrypto(
     val fingerprintOnly = strong && hasStrongBiometric(activity)
     val b = BiometricPrompt.PromptInfo.Builder().setTitle(title)
     if (fingerprintOnly) {
-        b.setSubtitle(L("Potvrďte otiskem prstu", "Confirm with your fingerprint"))
+        b.setSubtitle(L("Potvrďte otiskem prstu", "Confirm with your fingerprint", "Mit deinem Fingerabdruck bestätigen"))
             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-            .setNegativeButtonText(L("Zrušit", "Cancel"))
+            .setNegativeButtonText(L("Zrušit", "Cancel", "Abbrechen"))
     } else {
-        b.setSubtitle(L("Ověřte se otiskem prstu nebo PINem", "Verify with fingerprint or PIN"))
+        b.setSubtitle(L("Ověřte se otiskem prstu nebo PINem", "Verify with fingerprint or PIN", "Mit Fingerabdruck oder PIN bestätigen"))
             .setAllowedAuthenticators(AUTHENTICATORS)
     }
     try { prompt.authenticate(b.build(), BiometricPrompt.CryptoObject(cipher)) } catch (e: Exception) {

@@ -46,7 +46,8 @@ class NetworkModel(
                 }
             } catch (e: Exception) {
                 netError = if (isNewCert(e) != null) L(
-                    "Nejdřív potvrďte certifikát uzlu.", "First confirm the node certificate."
+                    "Nejdřív potvrďte certifikát uzlu.", "First confirm the node certificate.",
+                    "Bestätige zuerst das Zertifikat der Node."
                 )
                 else friendly(e)
             } finally { netLoading = false }

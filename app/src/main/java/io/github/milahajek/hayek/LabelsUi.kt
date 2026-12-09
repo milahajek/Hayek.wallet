@@ -36,22 +36,25 @@ fun LabelsSection(vm: WalletViewModel, act: androidx.fragment.app.FragmentActivi
         if (uri != null) vm.importLabels(uri)
     }
 
-    Text(L("Štítky a poznámky", "Labels and notes"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    Text(L("Štítky a poznámky", "Labels and notes", "Labels und Notizen"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
     Text(
         L(
             "Poznámky k transakcím, značky Bez KYC / KYC a zmrazené mince jsou jen v tomto telefonu – obnovovací slova je neobsahují. ",
-            "Transaction notes, No-KYC / KYC tags and frozen coins exist only on this phone – the recovery words don't contain them. "
+            "Transaction notes, No-KYC / KYC tags and frozen coins exist only on this phone – the recovery words don't contain them. ",
+            "Notizen zu Transaktionen, No-KYC-/KYC-Markierungen und eingefrorene Coins existieren nur auf diesem Telefon – die Wiederherstellungswörter enthalten sie nicht. "
         ) +
             L(
                 "Zálohujte je do souboru (standard BIP-329, umí ho i Sparrow Wallet).",
-                "Back them up to a file (BIP-329 standard, Sparrow Wallet supports it too)."
+                "Back them up to a file (BIP-329 standard, Sparrow Wallet supports it too).",
+                "Sichere sie in einer Datei (Standard BIP-329, den auch Sparrow Wallet unterstützt)."
             ),
         fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     if (vm.wallets.size > 1) Text(
         L(
             "Platí pro zobrazenou peněženku „${vm.walletName(vm.activeId)}“ – každá peněženka se zálohuje zvlášť.",
-            "Applies to the shown wallet „${vm.walletName(vm.activeId)}“ – each wallet is backed up separately."
+            "Applies to the shown wallet „${vm.walletName(vm.activeId)}“ – each wallet is backed up separately.",
+            "Gilt für die angezeigte Wallet „${vm.walletName(vm.activeId)}“ – jede Wallet wird getrennt gesichert."
         ),
         fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp)
     )
@@ -59,9 +62,10 @@ fun LabelsSection(vm: WalletViewModel, act: androidx.fragment.app.FragmentActivi
     val status = when {
         vm.labelChanges > 0 -> L(
             "● Od poslední zálohy: ${vm.labelChanges} ${changesWord(vm.labelChanges)}",
-            "● Since last backup: ${vm.labelChanges} ${changesWord(vm.labelChanges)}"
-        ) + if (last == 0L) L(" (zatím nezálohováno)", " (not backed up yet)") else ""
-        last > 0 -> L("✔ Zálohováno ", "✔ Backed up ") + fmtDate(last)
+            "● Since last backup: ${vm.labelChanges} ${changesWord(vm.labelChanges)}",
+            "● Seit dem letzten Backup: ${vm.labelChanges} ${changesWord(vm.labelChanges)}"
+        ) + if (last == 0L) L(" (zatím nezálohováno)", " (not backed up yet)", " (noch nicht gesichert)") else ""
+        last > 0 -> L("✔ Zálohováno ", "✔ Backed up ", "✔ Gesichert ") + fmtDate(last)
         else -> null
     }
     status?.let {
@@ -75,16 +79,16 @@ fun LabelsSection(vm: WalletViewModel, act: androidx.fragment.app.FragmentActivi
         // Štítky prozrazují historii, kontakty a poznámky – ven jen po silném ověření,
         // ne po pouhém odemčení PINem.
         GlassButton(
-            onClick = { act.auth(vm, L("Zálohovat štítky", "Back up labels"), strong = true) { askExport = true } },
+            onClick = { act.auth(vm, L("Zálohovat štítky", "Back up labels", "Labels sichern"), strong = true) { askExport = true } },
             Modifier.weight(1f), enabled = !vm.busy
         ) {
             Icon(Icons.Default.Upload, null)
             Spacer(Modifier.width(6.dp))
-            Text(L("Zálohovat", "Back up"))
+            Text(L("Zálohovat", "Back up", "Sichern"))
         }
         GlassButton(
             onClick = {
-                act.auth(vm, L("Načíst štítky", "Import labels"), strong = true) {
+                act.auth(vm, L("Načíst štítky", "Import labels", "Labels importieren"), strong = true) {
                     vm.pickerOpen = true
                     openLauncher.launch(arrayOf("*/*"))
                 }
@@ -93,7 +97,7 @@ fun LabelsSection(vm: WalletViewModel, act: androidx.fragment.app.FragmentActivi
         ) {
             Icon(Icons.Default.Download, null)
             Spacer(Modifier.width(6.dp))
-            Text(L("Načíst", "Import"))
+            Text(L("Načíst", "Import", "Importieren"))
         }
     }
 
@@ -113,12 +117,13 @@ fun LabelsSection(vm: WalletViewModel, act: androidx.fragment.app.FragmentActivi
     )
     vm.labelsImportNeedsPassword?.let { uri ->
         PasswordDialog(
-            title = L("Zašifrovaná záloha", "Encrypted backup"),
+            title = L("Zašifrovaná záloha", "Encrypted backup", "Verschlüsseltes Backup"),
             text = L(
                 "Zadejte heslo, kterým jste zálohu zašifroval.",
-                "Enter the password you encrypted the backup with."
+                "Enter the password you encrypted the backup with.",
+                "Gib das Passwort ein, mit dem du das Backup verschlüsselt hast."
             ),
-            confirm = L("Načíst", "Import"),
+            confirm = L("Načíst", "Import", "Importieren"),
             onDismiss = { vm.labelsImportNeedsPassword = null },
             onConfirm = { vm.importLabels(uri, it) },
         )
@@ -133,38 +138,39 @@ internal fun ExportLabelsDialog(count: Int, onDismiss: () -> Unit, onConfirm: (S
     val pwOk = !encrypt || (pw.length >= 8 && pw == pw2)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(L("Zálohovat štítky", "Back up labels")) },
+        title = { Text(L("Zálohovat štítky", "Back up labels", "Labels sichern")) },
         text = {
             Column {
                 Text(
                     L(
                         "Položek k uložení: $count. Soubor neobsahuje klíče, ale prozrazuje historii vašich plateb.",
-                        "Items to save: $count. The file contains no keys, but reveals your payment history."
+                        "Items to save: $count. The file contains no keys, but reveals your payment history.",
+                        "Zu speichernde Einträge: $count. Die Datei enthält keine Schlüssel, verrät aber deinen Zahlungsverlauf."
                     ),
                     fontSize = 14.sp
                 )
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.clickable { encrypt = true }, verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(encrypt, { encrypt = true })
-                    Text(L("Zašifrovat heslem (doporučeno)", "Encrypt with a password (recommended)"), fontSize = 14.sp)
+                    Text(L("Zašifrovat heslem (doporučeno)", "Encrypt with a password (recommended)", "Mit Passwort verschlüsseln (empfohlen)"), fontSize = 14.sp)
                 }
                 Row(Modifier.clickable { encrypt = false }, verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(!encrypt, { encrypt = false })
                     Text(
-                        L("Nešifrovaně – pro Sparrow a jiné peněženky", "Unencrypted – for Sparrow and other wallets"),
+                        L("Nešifrovaně – pro Sparrow a jiné peněženky", "Unencrypted – for Sparrow and other wallets", "Unverschlüsselt – für Sparrow und andere Wallets"),
                         fontSize = 14.sp
                     )
                 }
                 if (encrypt) {
                     OutlinedTextField(
-                        pw, { pw = it }, label = { Text(L("Heslo (aspoň 8 znaků)", "Password (at least 8 characters)")) },
+                        pw, { pw = it }, label = { Text(L("Heslo (aspoň 8 znaků)", "Password (at least 8 characters)", "Passwort (mindestens 8 Zeichen)")) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
-                        pw2, { pw2 = it }, label = { Text(L("Heslo znovu", "Password again")) }, singleLine = true,
+                        pw2, { pw2 = it }, label = { Text(L("Heslo znovu", "Password again", "Passwort wiederholen")) }, singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         isError = pw2.isNotEmpty() && pw != pw2, modifier = Modifier.fillMaxWidth()
@@ -172,7 +178,8 @@ internal fun ExportLabelsDialog(count: Int, onDismiss: () -> Unit, onConfirm: (S
                     Text(
                         L(
                             "Heslo si zapamatujte – bez něj zálohu nikdo neotevře, ani vy.",
-                            "Remember the password – without it nobody can open the backup, not even you."
+                            "Remember the password – without it nobody can open the backup, not even you.",
+                            "Merke dir das Passwort – ohne es kann niemand das Backup öffnen, auch du nicht."
                         ),
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -182,10 +189,10 @@ internal fun ExportLabelsDialog(count: Int, onDismiss: () -> Unit, onConfirm: (S
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(if (encrypt) pw else "") }, enabled = pwOk && count > 0) {
-                Text(L("Vybrat místo uložení", "Choose where to save"))
+                Text(L("Vybrat místo uložení", "Choose where to save", "Speicherort wählen"))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Zrušit", "Cancel")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Zrušit", "Cancel", "Abbrechen")) } },
     )
 }
 
@@ -202,7 +209,7 @@ private fun PasswordDialog(
                 Text(text, fontSize = 14.sp)
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
-                    pw, { pw = it }, label = { Text(L("Heslo", "Password")) }, singleLine = true,
+                    pw, { pw = it }, label = { Text(L("Heslo", "Password", "Passwort")) }, singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     modifier = Modifier.fillMaxWidth()
@@ -210,14 +217,14 @@ private fun PasswordDialog(
             }
         },
         confirmButton = { TextButton(onClick = { onConfirm(pw) }, enabled = pw.isNotEmpty()) { Text(confirm) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Zrušit", "Cancel")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Zrušit", "Cancel", "Abbrechen")) } },
     )
 }
 
 fun changesWord(n: Int) = when {
-    n == 1 -> L("změna", "change")
-    n in 2..4 -> L("změny", "changes")
-    else -> L("změn", "changes")
+    n == 1 -> L("změna", "change", "Änderung")
+    n in 2..4 -> L("změny", "changes", "Änderungen")
+    else -> L("změn", "changes", "Änderungen")
 }
 
 /** Po obnově ze slov: nabídka načíst zálohu štítků. */
@@ -229,16 +236,18 @@ fun OfferLabelsImportDialog(vm: WalletViewModel) {
     if (vm.labelsImportNeedsPassword == null) AlertDialog(
         onDismissRequest = { vm.offerLabelsImport = false },
         icon = { Icon(Icons.Default.Download, null) },
-        title = { Text(L("Peněženka obnovena ✔", "Wallet restored ✔")) },
+        title = { Text(L("Peněženka obnovena ✔", "Wallet restored ✔", "Wallet wiederhergestellt ✔")) },
         text = {
             Text(
                 L(
                     "Máte zálohu štítků (poznámky, značky Bez KYC / KYC, zmrazené mince)? Načtěte ji teď. ",
-                    "Do you have a label backup (notes, No-KYC / KYC tags, frozen coins)? Import it now. "
+                    "Do you have a label backup (notes, No-KYC / KYC tags, frozen coins)? Import it now. ",
+                    "Hast du ein Label-Backup (Notizen, No-KYC-/KYC-Markierungen, eingefrorene Coins)? Importiere es jetzt. "
                 ) +
                     L(
                         "Později to jde i v Nastavení → Štítky a poznámky.",
-                        "You can also do it later in Settings → Labels and notes."
+                        "You can also do it later in Settings → Labels and notes.",
+                        "Das geht auch später unter Einstellungen → Labels und Notizen."
                     ),
                 fontSize = 14.sp
             )
@@ -247,17 +256,17 @@ fun OfferLabelsImportDialog(vm: WalletViewModel) {
             TextButton(onClick = {
                 vm.pickerOpen = true
                 openLauncher.launch(arrayOf("*/*"))
-            }) { Text(L("Načíst zálohu", "Import backup")) }
+            }) { Text(L("Načíst zálohu", "Import backup", "Backup importieren")) }
         },
         dismissButton = {
-            TextButton(onClick = { vm.offerLabelsImport = false }) { Text(L("Nemám / teď ne", "I don't have one / not now")) }
+            TextButton(onClick = { vm.offerLabelsImport = false }) { Text(L("Nemám / teď ne", "I don't have one / not now", "Habe ich nicht / nicht jetzt")) }
         },
     )
     vm.labelsImportNeedsPassword?.let { uri ->
         PasswordDialog(
-            L("Zašifrovaná záloha", "Encrypted backup"),
-            L("Zadejte heslo, kterým jste zálohu zašifroval.", "Enter the password you encrypted the backup with."),
-            L("Načíst", "Import"),
+            L("Zašifrovaná záloha", "Encrypted backup", "Verschlüsseltes Backup"),
+            L("Zadejte heslo, kterým jste zálohu zašifroval.", "Enter the password you encrypted the backup with.", "Gib das Passwort ein, mit dem du das Backup verschlüsselt hast."),
+            L("Načíst", "Import", "Importieren"),
             onDismiss = { vm.labelsImportNeedsPassword = null }, onConfirm = { vm.importLabels(uri, it) }
         )
     }
@@ -271,19 +280,22 @@ fun NotifySection(vm: WalletViewModel) {
         if (granted) vm.setNotify(true)
         else vm.message = L(
             "Bez povolení oznámení nemůže aplikace upozorňovat. Povolíte ho v Nastavení telefonu → Aplikace → Hayek Wallet → Oznámení.",
-            "Without notification permission the app can't alert you. Allow it in phone Settings → Apps → Hayek Wallet → Notifications."
+            "Without notification permission the app can't alert you. Allow it in phone Settings → Apps → Hayek Wallet → Notifications.",
+            "Ohne Benachrichtigungsberechtigung kann dich die App nicht informieren. Erlaube sie in den Telefoneinstellungen → Apps → Hayek Wallet → Benachrichtigungen."
         )
     }
-    Text(L("Upozornění na platby", "Payment alerts"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    Text(L("Upozornění na platby", "Payment alerts", "Zahlungsbenachrichtigungen"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             L(
                 "Dát vědět, když přijdou bitcoiny – i když je aplikace zavřená. Telefon se asi každých 15 minut podívá na váš uzel ",
-                "Let me know when bitcoin arrives – even when the app is closed. About every 15 minutes the phone checks your node "
+                "Let me know when bitcoin arrives – even when the app is closed. About every 15 minutes the phone checks your node ",
+                "Sag mir Bescheid, wenn Bitcoin ankommen – auch bei geschlossener App. Etwa alle 15 Minuten fragt das Telefon deine Node ab "
             ) +
                 L(
                     "(jen veřejná data, bez klíčů). Mimo domov jen se zapnutou VPN.",
-                    "(public data only, no keys). Away from home only with VPN on."
+                    "(public data only, no keys). Away from home only with VPN on.",
+                    "(nur öffentliche Daten, keine Schlüssel). Unterwegs nur mit eingeschaltetem VPN."
                 ),
             fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f)
         )

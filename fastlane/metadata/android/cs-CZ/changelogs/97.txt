@@ -1,0 +1,1 @@
+Aplikace je nově i v němčině. Jazyk se řídí telefonem a dá se změnit v Nastavení → Vzhled. Německý překlad je nový – chyby prosím hlaste na GitHubu.

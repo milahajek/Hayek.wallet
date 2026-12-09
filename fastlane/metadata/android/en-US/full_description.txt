@@ -36,5 +36,5 @@
 <li>Auto-lock, screenshots blocked</li>
 <li>Backup of labels (BIP-329) and Lightning channels</li>
 </ul>
-<p>The app is free and available in English and Czech. Source code: https://github.com/milahajek/Hayek.wallet</p>
+<p>The app is free and available in English, German and Czech. Source code: https://github.com/milahajek/Hayek.wallet</p>
 <p>Requires Android 11 or later and a screen lock. Lightning requires your own LND node.</p>

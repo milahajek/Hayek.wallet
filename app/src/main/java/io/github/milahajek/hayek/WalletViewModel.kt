@@ -91,21 +91,21 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- Soubory vybrané uživatelem (systémový dialog) ----------
     private suspend fun writeUri(uri: android.net.Uri, bytes: ByteArray) = withContext(Dispatchers.IO) {
         val out = getApplication<Application>().contentResolver.openOutputStream(uri, "wt")
-            ?: throw java.io.IOException(L("Soubor se nepodařilo otevřít.", "Couldn't open the file."))
+            ?: throw java.io.IOException(L("Soubor se nepodařilo otevřít.", "Couldn't open the file.", "Die Datei konnte nicht geöffnet werden."))
         out.use { it.write(bytes) }
     }
 
     /** Načte soubor, nejvýš [max] bajtů (větší soubor odmítne dřív, než ho celý načte do paměti). */
     private suspend fun readUri(uri: android.net.Uri, max: Int = 5_000_000): ByteArray = withContext(Dispatchers.IO) {
         val input = getApplication<Application>().contentResolver.openInputStream(uri)
-            ?: throw java.io.IOException(L("Soubor se nepodařilo otevřít.", "Couldn't open the file."))
+            ?: throw java.io.IOException(L("Soubor se nepodařilo otevřít.", "Couldn't open the file.", "Die Datei konnte nicht geöffnet werden."))
         input.use { s ->
             val buf = java.io.ByteArrayOutputStream()
             val chunk = ByteArray(64 * 1024)
             while (true) {
                 val n = s.read(chunk); if (n < 0) break
                 buf.write(chunk, 0, n)
-                require(buf.size() <= max) { L("Soubor je příliš velký.", "The file is too large.") }
+                require(buf.size() <= max) { L("Soubor je příliš velký.", "The file is too large.", "Die Datei ist zu groß.") }
             }
             buf.toByteArray()
         }
@@ -118,7 +118,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
 
     fun walletName(w: WalletInfo): String = w.name.ifBlank {
         val same = wallets.filter { it.kind == w.kind }
-        val base = if (w.isWatch) L("Chlaďák", "Cold storage") else L("Kapesní", "Pocket")
+        val base = if (w.isWatch) L("Chlaďák", "Cold storage", "Cold Storage") else L("Kapesní", "Pocket", "Unterwegs")
         if (same.size > 1 && same.indexOf(w) > 0) "$base ${same.indexOf(w) + 1}" else base
     }
     fun walletName(id: String): String = wallets.find { it.id == id }?.let { walletName(it) } ?: ""
@@ -147,7 +147,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     /** Vrací chybovou hlášku, nebo null. Dvě peněženky se stejným názvem by šly zaměnit (třeba na obrazovce Přijmout). */
     fun renameWallet(id: String, name: String): String? {
         if (wallets.any { it.id != id && walletName(it).trim().equals(name.trim(), ignoreCase = true) })
-            return L("Peněženku s tímto názvem už máte.", "You already have a wallet with this name.")
+            return L("Peněženku s tímto názvem už máte.", "You already have a wallet with this name.", "Du hast bereits eine Wallet mit diesem Namen.")
         runCatching { saveWallets(wallets.map { if (it.id == id) it.copy(name = name.trim().take(30)) else it }) }
             .onFailure { return it.message }
         refreshNotifyList()
@@ -163,7 +163,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         if (busy) {
             message = L(
                 "Chvilku – dokončuji předchozí akci. Pak můžete přepnout.",
-                "One moment – finishing the previous action. Then you can switch."
+                "One moment – finishing the previous action. Then you can switch.",
+                "Einen Moment – die vorherige Aktion wird abgeschlossen. Danach kannst du wechseln."
             )
             return
         }
@@ -392,20 +393,24 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             message = (
                 if (toFreeze.size == 1) L(
                     "Přišla podezřelá drobná platba ${formatSat(toFreeze[0].valueSat)}.",
-                    "A suspicious tiny payment arrived: ${formatSat(toFreeze[0].valueSat)}."
+                    "A suspicious tiny payment arrived: ${formatSat(toFreeze[0].valueSat)}.",
+                    "Eine verdächtige Kleinstzahlung ist eingegangen: ${formatSat(toFreeze[0].valueSat)}."
                 )
                 else L(
                     "Přišlo ${toFreeze.size} podezřelých drobných plateb (celkem ${formatSat(toFreeze.sumOf { it.valueSat })}).",
-                    "${toFreeze.size} suspicious tiny payments arrived (total ${formatSat(toFreeze.sumOf { it.valueSat })})."
+                    "${toFreeze.size} suspicious tiny payments arrived (total ${formatSat(toFreeze.sumOf { it.valueSat })}).",
+                    "${toFreeze.size} verdächtige Kleinstzahlungen sind eingegangen (gesamt ${formatSat(toFreeze.sumOf { it.valueSat })})."
                 )
             ) +
                 L(
                     "\n\nZmrazil jsem ji, aby se při placení nepropojila s vašimi ostatními mincemi (ochrana proti „dust attacku“). ",
-                    "\n\nI froze it so it won't get linked with your other coins when paying (protection against a „dust attack“). "
+                    "\n\nI froze it so it won't get linked with your other coins when paying (protection against a „dust attack“). ",
+                    "\n\nIch habe sie eingefroren, damit sie beim Bezahlen nicht mit deinen anderen Coins verknüpft wird (Schutz vor einem „Dust-Angriff“). "
                 ) +
                 L(
                     "Pokud jde o platbu, kterou čekáte, rozmrazíte ji v Mincích (❄).",
-                    "If it's a payment you're expecting, unfreeze it in Coins (❄)."
+                    "If it's a payment you're expecting, unfreeze it in Coins (❄).",
+                    "Wenn es eine Zahlung ist, die du erwartest, taue sie unter Coins (❄) auf."
                 )
         }
     }
@@ -502,7 +507,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         val tx = txDetail ?: return@run
         refreshCoins(c)
         val r = rate.trim().toLongOrNull() ?: throw IllegalArgumentException(
-            L("Zadejte poplatek v sat/vB.", "Enter the fee in sat/vB.")
+            L("Zadejte poplatek v sat/vB.", "Enter the fee in sat/vB.", "Gib die Gebühr in sat/vB ein.")
         )
         // Na vyšší poplatek se nemají přibírat mince jiné skupiny (KYC / bez KYC), než ze kterých se platilo.
         val group = tagRaw("t:${tx.txid}") ?: CoinTag.keyOf(null)
@@ -530,10 +535,11 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         val newTag = if (b.mixedInputIds.isEmpty()) tags[0] else combineTags(tags)
         newTag?.let { tagPrefs.edit().putString("t:$newId", it.key).apply(); tagsVersion++; labelChanged() }
         bumpPrepared = null; txDetail = null
-        success = Success(L("Poplatek zvýšen", "Fee raised"))
+        success = Success(L("Poplatek zvýšen", "Fee raised", "Gebühr erhöht"))
         message = L(
             "Poplatek zvýšen ✔\nNová transakce nahradila původní.\nTXID: $newId",
-            "Fee raised ✔\nThe new transaction replaced the original.\nTXID: $newId"
+            "Fee raised ✔\nThe new transaction replaced the original.\nTXID: $newId",
+            "Gebühr erhöht ✔\nDie neue Transaktion hat die ursprüngliche ersetzt.\nTXID: $newId"
         )
         syncAfterBroadcast()
     }
@@ -693,7 +699,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             sealPending = false
             message = L(
                 "🔐 Hotovo. Slova jsou teď zamčená klíčem v čipu telefonu a rozšifrují se jen na okamžik podpisu – po odemčení aplikace už nejsou v paměti.",
-                "🔐 Done. The words are now locked with a key in the phone's chip and are decrypted only for the moment of signing – after unlocking the app they are no longer in memory."
+                "🔐 Done. The words are now locked with a key in the phone's chip and are decrypted only for the moment of signing – after unlocking the app they are no longer in memory.",
+                "🔐 Fertig. Die Wörter sind jetzt mit einem Schlüssel im Chip des Telefons eingeschlossen und werden nur für den Moment des Signierens entschlüsselt – nach dem Entsperren der App liegen sie nicht mehr im Speicher."
             )
         } finally { dek.fill(0) }
     }
@@ -704,7 +711,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         store.sealError = detail; sealPending = false
         message = L(
             "Ochranu slov čipem se v tomto telefonu nepodařilo zapnout. Peněženka funguje dál jako dosud, o nic jste nepřišli.\n\nDetail: $detail",
-            "Couldn't turn on chip protection of the words on this phone. The wallet keeps working as before, nothing is lost.\n\nDetail: $detail"
+            "Couldn't turn on chip protection of the words on this phone. The wallet keeps working as before, nothing is lost.\n\nDetail: $detail",
+            "Der Chip-Schutz der Wörter ließ sich auf diesem Telefon nicht einschalten. Die Wallet funktioniert wie bisher, nichts ist verloren.\n\nDetail: $detail"
         )
     }
     /** Otisk zobrazené peněženky (u hesla se podle něj pozná, že je zadané správně). */
@@ -788,17 +796,20 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         if (e is CertMismatchException) {
             return L(
                 "⚠ CERTIFIKÁT UZLU SE ZMĚNIL – spojení odmítnuto.\n\n",
-                "⚠ THE NODE CERTIFICATE CHANGED – connection refused.\n\n"
+                "⚠ THE NODE CERTIFICATE CHANGED – connection refused.\n\n",
+                "⚠ DAS ZERTIFIKAT DER NODE HAT SICH GEÄNDERT – Verbindung verweigert.\n\n"
             ) +
                 L(
                     "Server ${e.hostPort} se prokázal jiným certifikátem než minule. Může to znamenat, že se někdo v síti vydává za váš uzel.\n\n",
-                    "Server ${e.hostPort} presented a different certificate than last time. Someone on the network may be impersonating your node.\n\n"
+                    "Server ${e.hostPort} presented a different certificate than last time. Someone on the network may be impersonating your node.\n\n",
+                    "Der Server ${e.hostPort} hat ein anderes Zertifikat vorgelegt als beim letzten Mal. Jemand im Netz gibt sich möglicherweise als deine Node aus.\n\n"
                 ) +
                 L(
                     "Pokud jste na uzlu certifikát sami změnili (reinstalace, aktualizace Fulcrumu/RaspiBlitzu), můžete v ⚙ Nastavení zvolit „Zapomenout certifikát“. Jinak se nepřipojujte.\n\n",
-                    "If you changed the certificate on the node yourself (reinstall, Fulcrum/RaspiBlitz update), choose „Forget certificate“ in ⚙ Settings. Otherwise don't connect.\n\n"
+                    "If you changed the certificate on the node yourself (reinstall, Fulcrum/RaspiBlitz update), choose „Forget certificate“ in ⚙ Settings. Otherwise don't connect.\n\n",
+                    "Wenn du das Zertifikat auf der Node selbst geändert hast (Neuinstallation, Update von Fulcrum/RaspiBlitz), wähle „Zertifikat vergessen“ unter ⚙ Einstellungen. Andernfalls verbinde dich nicht.\n\n"
                 ) +
-                L("Uložený:\n${e.expected}\n\nNový:\n${e.actual}", "Saved:\n${e.expected}\n\nNew:\n${e.actual}")
+                L("Uložený:\n${e.expected}\n\nNový:\n${e.actual}", "Saved:\n${e.expected}\n\nNew:\n${e.actual}", "Gespeichert:\n${e.expected}\n\nNeu:\n${e.actual}")
         }
         val raw = e.message.orEmpty()
         val cls = e::class.simpleName.orEmpty()
@@ -809,37 +820,44 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         return when {
             tcpOnTls -> L(
                 "Spojení se hned přerušilo. Nejspíš jste zadali tcp:// na šifrovaný port.\n\n",
-                "The connection dropped immediately. You probably entered tcp:// for an encrypted port.\n\n"
+                "The connection dropped immediately. You probably entered tcp:// for an encrypted port.\n\n",
+                "Die Verbindung brach sofort ab. Vermutlich hast du tcp:// für einen verschlüsselten Port eingegeben.\n\n"
             ) +
                 L(
                     "Na RaspiBlitzu: šifrovaně ssl://IP:50022 (Fulcrum) nebo ssl://IP:50002 (ElectRS), ",
-                    "On RaspiBlitz: encrypted ssl://IP:50022 (Fulcrum) or ssl://IP:50002 (ElectRS), "
+                    "On RaspiBlitz: encrypted ssl://IP:50022 (Fulcrum) or ssl://IP:50002 (ElectRS), ",
+                    "Auf dem RaspiBlitz: verschlüsselt ssl://IP:50022 (Fulcrum) oder ssl://IP:50002 (ElectRS), "
                 ) +
                 L(
                     "nešifrovaně tcp://IP:50021 (Fulcrum) nebo tcp://IP:50001 (ElectRS).\n\nDetail: $m",
-                    "unencrypted tcp://IP:50021 (Fulcrum) or tcp://IP:50001 (ElectRS).\n\nDetail: $m"
+                    "unencrypted tcp://IP:50021 (Fulcrum) or tcp://IP:50001 (ElectRS).\n\nDetail: $m",
+                    "unverschlüsselt tcp://IP:50021 (Fulcrum) oder tcp://IP:50001 (ElectRS).\n\nDetail: $m"
                 )
             m == NO_SERVER -> L(
                 "Peněženka ještě neví, kam se připojit.\n\nV ⚙ Nastavení zadejte adresu svého Electrum serveru (Fulcrum nebo ElectRS), např. ssl://192.168.0.10:50002 – nebo tam zvolte veřejný server, pokud vlastní uzel nemáte.",
-                "The wallet doesn't know where to connect yet.\n\nIn ⚙ Settings enter your Electrum server address (Fulcrum or ElectRS), e.g. ssl://192.168.0.10:50002 – or choose a public server there if you don't have your own node."
+                "The wallet doesn't know where to connect yet.\n\nIn ⚙ Settings enter your Electrum server address (Fulcrum or ElectRS), e.g. ssl://192.168.0.10:50002 – or choose a public server there if you don't have your own node.",
+                "Die Wallet weiß noch nicht, wohin sie sich verbinden soll.\n\nGib unter ⚙ Einstellungen die Adresse deines Electrum-Servers (Fulcrum oder ElectRS) ein, z. B. ssl://192.168.0.10:50002 – oder wähle dort einen öffentlichen Server, wenn du keine eigene Node hast."
             )
             m.contains("Insufficient funds", true) ->
-                L("Nedostatek prostředků (včetně poplatku).", "Insufficient funds (including the fee).")
+                L("Nedostatek prostředků (včetně poplatku).", "Insufficient funds (including the fee).", "Nicht genug Guthaben (einschließlich Gebühr).")
             m.contains("dust", true) ->
-                L("Částka je příliš malá (pod limitem sítě).", "The amount is too small (below the network limit).")
+                L("Částka je příliš malá (pod limitem sítě).", "The amount is too small (below the network limit).", "Der Betrag ist zu klein (unter dem Limit des Netzwerks).")
             fromServer || m.contains("connection", true) || m.contains("timed out", true) ||
                 m.contains("refused", true) || m.contains("unreachable", true) || m.isBlank() ->
                 L(
                     "Nepodařilo se spojit s vaším uzlem ($serverUrl).\n\n",
-                    "Couldn't connect to your node ($serverUrl).\n\n"
+                    "Couldn't connect to your node ($serverUrl).\n\n",
+                    "Verbindung zu deiner Node ($serverUrl) fehlgeschlagen.\n\n"
                 ) +
                     L(
                         "• Je telefon ve stejné Wi-Fi síti jako uzel (nebo připojený přes VPN domů)?\n",
-                        "• Is the phone on the same Wi-Fi as the node (or connected home via VPN)?\n"
+                        "• Is the phone on the same Wi-Fi as the node (or connected home via VPN)?\n",
+                        "• Ist das Telefon im selben WLAN wie die Node (oder per VPN nach Hause verbunden)?\n"
                     ) +
                     L(
                         "• Běží na RaspiBlitzu Electrum server (Electrs/Fulcrum)?\n\n",
-                        "• Is the Electrum server (Electrs/Fulcrum) running on RaspiBlitz?\n\n"
+                        "• Is the Electrum server (Electrs/Fulcrum) running on RaspiBlitz?\n\n",
+                        "• Läuft der Electrum-Server (Electrs/Fulcrum) auf dem RaspiBlitz?\n\n"
                     ) +
                     "Detail: ${if (m.isBlank()) cls else m}"
             else -> if (fromServer && raw.isNotBlank()) serverSays(raw) else m.ifBlank { cls }
@@ -895,7 +913,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         keyLevel = withContext(Dispatchers.IO) { store.keyLevel() }
         if (moved) message = L(
             "🔐 Šifrovací klíč peněženky je teď ve StrongBoxu – samostatném bezpečnostním čipu telefonu.",
-            "🔐 The wallet's encryption key is now in StrongBox – the phone's separate security chip."
+            "🔐 The wallet's encryption key is now in StrongBox – the phone's separate security chip.",
+            "🔐 Der Verschlüsselungsschlüssel der Wallet liegt jetzt in StrongBox – dem separaten Sicherheitschip des Telefons."
         )
         lnConfig = withContext(Dispatchers.IO) {
             runCatching { store.loadExtra(LND_KEY)?.let(::decodeLndSecret) }.getOrNull()
@@ -940,7 +959,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
                 sp(WalletRegistry.walletPrefs(w.id)).edit().remove("dust_seen").apply()
                 resetNote = L(
                     "ℹ Místní data peněženky „${walletName(w)}“ byla poškozená, načítám je znovu z uzlu. O peníze ani slova nejde. Pokud jste měli ručně zmrazené mince, zmrazte je prosím znovu (Mince ❄).",
-                    "ℹ The local data of wallet „${walletName(w)}“ was damaged and is being reloaded from the node. Your money and words are safe. If you had manually frozen coins, please freeze them again (Coins ❄)."
+                    "ℹ The local data of wallet „${walletName(w)}“ was damaged and is being reloaded from the node. Your money and words are safe. If you had manually frozen coins, please freeze them again (Coins ❄).",
+                    "ℹ Die lokalen Daten der Wallet „${walletName(w)}“ waren beschädigt und werden neu von der Node geladen. Dein Geld und deine Wörter sind sicher. Falls du Coins manuell eingefroren hattest, friere sie bitte erneut ein (Coins ❄)."
                 )
             }
             if (lockedMeanwhile()) return
@@ -955,14 +975,16 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
                 throw IllegalStateException(
                     L(
                         "Android zneplatnil šifrovací klíč peněženky – obvykle po zrušení zámku obrazovky. Uložená slova už v telefonu nejdou přečíst.\n\nPeníze jsou v pořádku: peněženku smažte z telefonu (tlačítko níže) a obnovte ji ze svých slov.",
-                        "Android invalidated the wallet's encryption key – usually after the screen lock was removed. The stored words can no longer be read on this phone.\n\nYour money is safe: delete the wallet from the phone (button below) and restore it from your words."
+                        "Android invalidated the wallet's encryption key – usually after the screen lock was removed. The stored words can no longer be read on this phone.\n\nYour money is safe: delete the wallet from the phone (button below) and restore it from your words.",
+                        "Android hat den Verschlüsselungsschlüssel der Wallet ungültig gemacht – meist nach dem Entfernen der Bildschirmsperre. Die gespeicherten Wörter lassen sich auf diesem Telefon nicht mehr lesen.\n\nDein Geld ist sicher: Lösche die Wallet vom Telefon (Schaltfläche unten) und stelle sie aus deinen Wörtern wieder her."
                     )
                 )
             }
             throw IllegalStateException(
                 L(
                     "Peněženku se nepodařilo otevřít. Zkuste aplikaci zavřít a odemknout znovu.",
-                    "Couldn't open the wallet. Try closing the app and unlocking again."
+                    "Couldn't open the wallet. Try closing the app and unlocking again.",
+                    "Die Wallet konnte nicht geöffnet werden. Schließe die App und entsperre sie erneut."
                 )
             )
         }
@@ -970,7 +992,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         offerSeal()
         if (cores.size < wallets.size) message = L(
             "⚠ Peněženku „${wallets.filter { it.id !in cores }.joinToString { walletName(it) }}“ se nepodařilo otevřít. Ostatní fungují; nefunkční můžete odebrat v ⚙ Nastavení → Peněženky.",
-            "⚠ Couldn't open wallet „${wallets.filter { it.id !in cores }.joinToString { walletName(it) }}“. The others work; you can remove it in ⚙ Settings → Wallets."
+            "⚠ Couldn't open wallet „${wallets.filter { it.id !in cores }.joinToString { walletName(it) }}“. The others work; you can remove it in ⚙ Settings → Wallets.",
+            "⚠ Die Wallet „${wallets.filter { it.id !in cores }.joinToString { walletName(it) }}“ konnte nicht geöffnet werden. Die anderen funktionieren; du kannst sie unter ⚙ Einstellungen → Wallets entfernen."
         )
         else resetNote?.let { message = it }
         if (activeId !in cores) cores.keys.firstOrNull()?.let { activeId = it }
@@ -1040,13 +1063,14 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             screen = Screen.Home
             message = L(
                 "Tahle peněženka už v aplikaci je („${walletName(dup)}“).",
-                "This wallet is already in the app („${walletName(dup)}“)."
+                "This wallet is already in the app („${walletName(dup)}“).",
+                "Diese Wallet ist bereits in der App („${walletName(dup)}“)."
             )
             return@run
         }
         withContext(Dispatchers.IO) { if (first) store.saveSeed(words) else store.saveExtra(slot, words) }
         keyLevel = withContext(Dispatchers.IO) { store.keyLevel() }
-        val base = if (kind == "watch") L("Chlaďák", "Cold storage") else L("Kapesní", "Pocket")
+        val base = if (kind == "watch") L("Chlaďák", "Cold storage", "Cold Storage") else L("Kapesní", "Pocket", "Unterwegs")
         val taken = wallets.map { walletName(it) }.toSet()
         val name = if (first) "" else generateSequence(1) { it + 1 }.map { if (it == 1) base else "$base $it" }
             .first { it !in taken }
@@ -1074,15 +1098,18 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             val fp = Passphrase.fingerprint(withContext(Dispatchers.IO) { c.publicDescriptor() }) ?: "?"
             message = L(
                 "🔑 Peněženka s heslem (passphrase) je uložená.\n\nOtisk peněženky: $fp\nZapište si ho k heslu. Když později zadáte heslo s překlepem, uvidíte jiný otisk a prázdnou peněženku – to je znamení, že heslo nesedí.",
-                "🔑 The wallet with a passphrase is saved.\n\nWallet fingerprint: $fp\nWrite it down next to the passphrase. If you later enter the passphrase with a typo, you'll see a different fingerprint and an empty wallet – that's the sign the passphrase is wrong."
+                "🔑 The wallet with a passphrase is saved.\n\nWallet fingerprint: $fp\nWrite it down next to the passphrase. If you later enter the passphrase with a typo, you'll see a different fingerprint and an empty wallet – that's the sign the passphrase is wrong.",
+                "🔑 Die Wallet mit Passphrase ist gespeichert.\n\nWallet-Fingerabdruck: $fp\nSchreibe ihn neben die Passphrase. Gibst du die Passphrase später mit einem Tippfehler ein, siehst du einen anderen Fingerabdruck und eine leere Wallet – das ist das Zeichen, dass die Passphrase falsch ist."
             ) +
                 if (restored) L(
                     "\n\nPokud je obnovená peněženka prázdná, nejspíš nesedí heslo (velká/malá písmena, mezery). Smažte ji a obnovte znovu.",
-                    "\n\nIf the restored wallet is empty, the passphrase most likely doesn't match (upper/lower case, spaces). Delete it and restore again."
+                    "\n\nIf the restored wallet is empty, the passphrase most likely doesn't match (upper/lower case, spaces). Delete it and restore again.",
+                    "\n\nIst die wiederhergestellte Wallet leer, stimmt höchstwahrscheinlich die Passphrase nicht (Groß-/Kleinschreibung, Leerzeichen). Lösche sie und stelle sie erneut wieder her."
                 ) else ""
         } else if (!first) message = L(
             "Peněženka „${walletName(id)}“ přidána ✔\nMezi peněženkami přepínáte nahoře na hlavní obrazovce. Přejmenovat ji můžete v ⚙ Nastavení.",
-            "Wallet „${walletName(id)}“ added ✔\nSwitch between wallets at the top of the home screen. You can rename it in ⚙ Settings."
+            "Wallet „${walletName(id)}“ added ✔\nSwitch between wallets at the top of the home screen. You can rename it in ⚙ Settings.",
+            "Wallet „${walletName(id)}“ hinzugefügt ✔\nZwischen den Wallets wechselst du oben auf dem Startbildschirm. Umbenennen kannst du sie unter ⚙ Einstellungen."
         )
         syncNow()
     }
@@ -1093,7 +1120,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         WatchOnly.validate(clean)
         WalletCore.WATCH_PREFIX + clean
     } catch (e: Exception) {
-        message = e.message ?: L("Neplatný klíč", "Invalid key")
+        message = e.message ?: L("Neplatný klíč", "Invalid key", "Ungültiger Schlüssel")
         null
     }
 
@@ -1102,7 +1129,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     } catch (e: Exception) {
         message = L(
             "Neplatná slova obnovovací fráze. Zkontrolujte pravopis, pořadí a počet slov.",
-            "Invalid recovery phrase words. Check the spelling, order and number of words."
+            "Invalid recovery phrase words. Check the spelling, order and number of words.",
+            "Ungültige Wiederherstellungswörter. Prüfe Schreibweise, Reihenfolge und Anzahl der Wörter."
         )
         null
     }
@@ -1257,23 +1285,25 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         if (refreshCoins(c)) throw IllegalArgumentException(
             L(
                 "Některá z vybraných mincí už není k dispozici (byla utracena nebo zmrazena). Zkontrolujte výběr v Mincích a připravte platbu znovu.",
-                "One of the selected coins is no longer available (it was spent or frozen). Check your selection in Coins and prepare the payment again."
+                "One of the selected coins is no longer available (it was spent or frozen). Check your selection in Coins and prepare the payment again.",
+                "Einer der gewählten Coins ist nicht mehr verfügbar (er wurde ausgegeben oder eingefroren). Prüfe deine Auswahl unter Coins und bereite die Zahlung erneut vor."
             )
         )
         if (requireCoinControl && selected.isEmpty()) throw IllegalArgumentException(COIN_CONTROL_REQUIRED)
         val sats = if (sendAll) 0L else amount.trim().toLongOrNull()
             ?: throw IllegalArgumentException(
-                L("Zadejte částku v satoshi (celé číslo).", "Enter the amount in satoshi (a whole number).")
+                L("Zadejte částku v satoshi (celé číslo).", "Enter the amount in satoshi (a whole number).", "Gib den Betrag in Satoshi ein (eine ganze Zahl).")
             )
         val rate = feeRate.trim().toLongOrNull()
-            ?: throw IllegalArgumentException(L("Zadejte poplatek v sat/vB.", "Enter the fee in sat/vB."))
+            ?: throw IllegalArgumentException(L("Zadejte poplatek v sat/vB.", "Enter the fee in sat/vB.", "Gib die Gebühr in sat/vB ein."))
         val groups = spendableGroups()
         val avoid = if (selected.isEmpty() && groups.size > 1) {
             val from = payFrom?.takeIf { it in groups }
                 ?: throw IllegalArgumentException(
                     L(
                         "V peněžence máte mince s různými značkami. Vyberte nahoře, ze kterých chcete platit (např. jen Bez KYC).",
-                        "Your wallet has coins with different tags. Choose above which ones to pay from (e.g. only No KYC)."
+                        "Your wallet has coins with different tags. Choose above which ones to pay from (e.g. only No KYC).",
+                        "Deine Wallet hat Coins mit unterschiedlichen Markierungen. Wähle oben, mit welchen du bezahlen willst (z. B. nur No-KYC)."
                     )
                 )
             coins.filter { !it.frozen && coinTagKey(it) != from }.map { it.id }.toSet()
@@ -1312,10 +1342,10 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             ownWalletOf(p.to)?.let { to ->
                 if (tag != null) sp(WalletRegistry.tagPrefs(to)).edit().putString("a:${p.to}", tag.key).apply()
                 val from = walletName(activeId)
-                sp(WalletRegistry.notesPrefs(to)).edit().putString(txid, L("Z peněženky $from", "From wallet $from"))
+                sp(WalletRegistry.notesPrefs(to)).edit().putString(txid, L("Z peněženky $from", "From wallet $from", "Von Wallet $from"))
                     .apply()
                 if (note(txid).isBlank()) setNote(
-                    txid, L("Do peněženky ${walletName(to)}", "To wallet ${walletName(to)}")
+                    txid, L("Do peněženky ${walletName(to)}", "To wallet ${walletName(to)}", "An Wallet ${walletName(to)}")
                 )
                 sp(WalletRegistry.walletPrefs(to)).let { wp ->
                     wp.edit().putInt("label_changes", wp.getInt("label_changes", 0) + 1).apply()
@@ -1324,8 +1354,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             ownTarget = null
             selected = emptySet()
             screen = Screen.Home
-            success = Success(L("Odesláno", "Sent"), formatSat(p.amountSat))
-            message = L("Odesláno ✔\nTXID: $txid", "Sent ✔\nTXID: $txid")
+            success = Success(L("Odesláno", "Sent", "Gesendet"), formatSat(p.amountSat))
+            message = L("Odesláno ✔\nTXID: $txid", "Sent ✔\nTXID: $txid", "Gesendet ✔\nTXID: $txid")
         } finally {
             // Ať to dopadlo jakkoli, nepřipravená transakce se nesmí odeslat podruhé a stav se musí načíst z uzlu.
             prepared = null
@@ -1345,7 +1375,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         writeUri(uri, data)
         message = L(
             "PSBT uloženo ✔\nNa Coldcardu: Ready To Sign. Podepsaný soubor (.txn nebo -signed.psbt) pak načtěte tlačítkem „Načíst podepsaný soubor“.",
-            "PSBT saved ✔\nOn the Coldcard: Ready To Sign. Then load the signed file (.txn or -signed.psbt) with „Load signed file“."
+            "PSBT saved ✔\nOn the Coldcard: Ready To Sign. Then load the signed file (.txn or -signed.psbt) with „Load signed file“.",
+            "PSBT gespeichert ✔\nAuf der Coldcard: Ready To Sign. Lade dann die signierte Datei (.txn oder -signed.psbt) mit „Signierte laden“."
         )
     }
 
@@ -1392,7 +1423,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         rememberOwn(serverUrl)           // dosavadní vlastní uzel si zapamatujeme, než ho přepíšeme
         setServer(url)
         rememberOwn(serverUrl)
-        if (serverUrl.isBlank()) { message = L("Uloženo.", "Saved."); return }
+        if (serverUrl.isBlank()) { message = L("Uloženo.", "Saved.", "Gespeichert."); return }
         announceConnect = true
         connectAndAnnounce()
     }
@@ -1400,23 +1431,25 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     private fun connectAndAnnounce() = run {
         val warn = if (serverUrl.startsWith("tcp://", true)) L(
             "\n\n⚠ Spojení tcp:// není šifrované. V cizí síti (kavárna, hotel) může stejnou adresu nebo jméno mít kdokoli a uvidí adresy peněženky. Mimo domov raději peněženku neotvírejte, nebo použijte ssl://.",
-            "\n\n⚠ A tcp:// connection isn't encrypted. On a foreign network (café, hotel) anyone can take the same address or name and see the wallet's addresses. Don't open the wallet away from home, or use ssl://."
+            "\n\n⚠ A tcp:// connection isn't encrypted. On a foreign network (café, hotel) anyone can take the same address or name and see the wallet's addresses. Don't open the wallet away from home, or use ssl://.",
+            "\n\n⚠ Eine tcp://-Verbindung ist nicht verschlüsselt. In einem fremden Netz (Café, Hotel) kann jeder dieselbe Adresse oder denselben Namen annehmen und die Adressen der Wallet sehen. Öffne die Wallet nicht außer Haus oder verwende ssl://."
         ) else ""
         try {
             if (isOpen) syncNow()
             else withContext(Dispatchers.IO) { io.github.milahajek.hayek.testServer(serverUrl, pins) }
             announceConnect = false
             message = (
-                if (connected != false) L("Uloženo a připojeno ✔", "Saved and connected ✔")
+                if (connected != false) L("Uloženo a připojeno ✔", "Saved and connected ✔", "Gespeichert und verbunden ✔")
                 else L(
                     "Uloženo, ale připojit se nepodařilo. Zkuste „Vyzkoušet“.",
-                    "Saved, but the connection failed. Try “Test”."
+                    "Saved, but the connection failed. Try “Test”.",
+                    "Gespeichert, aber die Verbindung ist fehlgeschlagen. Versuche „Testen“."
                 )
             ) + warn
         } catch (e: Exception) {
             if (isNewCert(e) != null) throw e      // ukáže se okno s certifikátem; hláška přijde po jeho potvrzení
             announceConnect = false
-            message = L("Uloženo, ale připojit se nepodařilo.\n\n", "Saved, but the connection failed.\n\n") +
+            message = L("Uloženo, ale připojit se nepodařilo.\n\n", "Saved, but the connection failed.\n\n", "Gespeichert, aber die Verbindung ist fehlgeschlagen.\n\n") +
                 friendly(e) + warn
         }
     }
@@ -1427,7 +1460,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
                 io.github.milahajek.hayek.testServer(normalizeServerUrl(url), pins).also { pinVersion++ }
             } catch (e: Exception) {
                 if (isNewCert(e) != null) null
-                else friendly(e) + L("\n\n— Podrobná diagnostika —\n", "\n\n— Detailed diagnostics —\n") +
+                else friendly(e) + L("\n\n— Podrobná diagnostika —\n", "\n\n— Detailed diagnostics —\n", "\n\n— Ausführliche Diagnose —\n") +
                     diagnoseConnection(normalizeServerUrl(url), pins)
             }
         }
@@ -1498,7 +1531,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         val name = walletName(w)
         if (newList.isEmpty()) { deleteEverything(); return }
         if (busy) {
-            message = L("Chvilku – dokončuji předchozí akci.", "One moment – finishing the previous action.")
+            message = L("Chvilku – dokončuji předchozí akci.", "One moment – finishing the previous action.", "Einen Moment – die vorherige Aktion wird abgeschlossen.")
             return
         }
         // Číslo smazané peněženky se už nepřidělí znovu.
@@ -1530,10 +1563,12 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         screen = Screen.Home
         message = if (erased) L(
             "Peněženka „$name“ smazána z telefonu. Ostatní peněženky zůstaly beze změny.",
-            "Wallet „$name“ deleted from the phone. The other wallets are unchanged."
+            "Wallet „$name“ deleted from the phone. The other wallets are unchanged.",
+            "Wallet „$name“ vom Telefon gelöscht. Die anderen Wallets sind unverändert."
         ) else L(
             "Peněženka „$name“ zmizela ze seznamu, ale její zašifrovaná slova se z úložiště telefonu smazat nepodařilo (plné nebo poškozené úložiště). Smazání se zopakuje při příštím odemčení aplikace.",
-            "Wallet „$name“ was removed from the list, but its encrypted words could not be erased from the phone's storage (storage full or damaged). The erase will be retried the next time you unlock the app."
+            "Wallet „$name“ was removed from the list, but its encrypted words could not be erased from the phone's storage (storage full or damaged). The erase will be retried the next time you unlock the app.",
+            "Die Wallet „$name“ wurde aus der Liste entfernt, aber ihre verschlüsselten Wörter ließen sich nicht aus dem Speicher des Telefons löschen (Speicher voll oder beschädigt). Das Löschen wird beim nächsten Entsperren der App wiederholt."
         )
         run { syncNow() }
     }
@@ -1604,7 +1639,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             cfg ?: throw IllegalStateException(
                 L(
                     "Lightning není připojený. Nastavte ho v ⚙ Nastavení.",
-                    "Lightning is not connected. Set it up in ⚙ Settings."
+                    "Lightning is not connected. Set it up in ⚙ Settings.",
+                    "Lightning ist nicht verbunden. Richte es unter ⚙ Einstellungen ein."
                 )
             ),
             pins
@@ -1615,19 +1651,23 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     private fun lnFriendly(e: Exception): String {
         if (e is CertMismatchException) return L(
             "⚠ CERTIFIKÁT LIGHTNING UZLU SE ZMĚNIL – spojení odmítnuto.\n\n",
-            "⚠ THE LIGHTNING NODE CERTIFICATE CHANGED – connection refused.\n\n"
+            "⚠ THE LIGHTNING NODE CERTIFICATE CHANGED – connection refused.\n\n",
+            "⚠ DAS ZERTIFIKAT DER LIGHTNING-NODE HAT SICH GEÄNDERT – Verbindung verweigert.\n\n"
         ) +
             L(
                 "Uzel ${e.hostPort} se prokázal jiným certifikátem než minule. Může to znamenat, že se někdo v síti vydává za váš uzel.\n\n",
-                "Node ${e.hostPort} presented a different certificate than last time. Someone on the network may be impersonating your node.\n\n"
+                "Node ${e.hostPort} presented a different certificate than last time. Someone on the network may be impersonating your node.\n\n",
+                "Die Node ${e.hostPort} hat ein anderes Zertifikat vorgelegt als beim letzten Mal. Jemand im Netz gibt sich möglicherweise als deine Node aus.\n\n"
             ) +
             L(
                 "Pokud se certifikát LND na RaspiBlitzu změnil (reset LND, aktualizace), v ⚙ Nastavení → Lightning zvolte „Odpojit“ a připojte se znovu.\n\n",
-                "If the LND certificate on RaspiBlitz changed (LND reset, update), choose „Disconnect“ in ⚙ Settings → Lightning and connect again.\n\n"
+                "If the LND certificate on RaspiBlitz changed (LND reset, update), choose „Disconnect“ in ⚙ Settings → Lightning and connect again.\n\n",
+                "Wenn sich das LND-Zertifikat auf dem RaspiBlitz geändert hat (LND-Reset, Update), wähle „Trennen“ unter ⚙ Einstellungen → Lightning und verbinde dich erneut.\n\n"
             ) +
             L(
                 "Uložený: ${e.expected.take(23)}…\nNový:      ${e.actual.take(23)}…",
-                "Saved: ${e.expected.take(23)}…\nNew:   ${e.actual.take(23)}…"
+                "Saved: ${e.expected.take(23)}…\nNew:   ${e.actual.take(23)}…",
+                "Gespeichert: ${e.expected.take(23)}…\nNeu:         ${e.actual.take(23)}…"
             )
         if (e is LndException || e is StorageWriteException || e is LnPayUnknownException) return e.message.orEmpty()
         val m = e.message.orEmpty()
@@ -1635,7 +1675,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             m.contains("unreachable", true))
             L(
                 "Nepodařilo se spojit s Lightning uzlem (${lnConfig?.hostPort ?: ""}).\n\n• Je telefon ve stejné Wi-Fi jako uzel?\n• Běží na RaspiBlitzu LND (a je odemčené)?\n\nDetail: ${m.ifBlank { e::class.simpleName }}",
-                "Couldn't connect to the Lightning node (${lnConfig?.hostPort ?: ""}).\n\n• Is the phone on the same Wi-Fi as the node?\n• Is LND running on RaspiBlitz (and unlocked)?\n\nDetail: ${m.ifBlank { e::class.simpleName }}"
+                "Couldn't connect to the Lightning node (${lnConfig?.hostPort ?: ""}).\n\n• Is the phone on the same Wi-Fi as the node?\n• Is LND running on RaspiBlitz (and unlocked)?\n\nDetail: ${m.ifBlank { e::class.simpleName }}",
+                "Verbindung zur Lightning-Node (${lnConfig?.hostPort ?: ""}) fehlgeschlagen.\n\n• Ist das Telefon im selben WLAN wie die Node?\n• Läuft LND auf dem RaspiBlitz (und ist es entsperrt)?\n\nDetail: ${m.ifBlank { e::class.simpleName }}"
             )
         else m.ifBlank { e::class.simpleName.orEmpty() }
     }
@@ -1677,7 +1718,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         lnBackupVersion++
         message = L(
             "Záloha kanálů uložena ✔\nUzel ji ověřil (kanálů: ${chans.size}).\n\nObnova: na uzlu z 24 slov LND + tohoto souboru (RaspiBlitz ho chce pod názvem channel.backup).",
-            "Channel backup saved ✔\nThe node verified it (channels: ${chans.size}).\n\nRestore: on the node from the 24 LND words + this file (RaspiBlitz wants it named channel.backup)."
+            "Channel backup saved ✔\nThe node verified it (channels: ${chans.size}).\n\nRestore: on the node from the 24 LND words + this file (RaspiBlitz wants it named channel.backup).",
+            "Kanal-Backup gespeichert ✔\nDie Node hat es geprüft (Kanäle: ${chans.size}).\n\nWiederherstellung: auf der Node aus den 24 LND-Wörtern + dieser Datei (der RaspiBlitz erwartet den Namen channel.backup)."
         )
     }
 
@@ -1719,15 +1761,18 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             else -> throw IllegalStateException(
                 L(
                     "⚠ Certifikát serveru NESOUHLASÍ s otiskem z QR kódu – připojení zastaveno, klíč nebyl odeslán.\n\n",
-                    "⚠ The server certificate DOES NOT match the fingerprint in the QR code – connection stopped, the key was not sent.\n\n"
+                    "⚠ The server certificate DOES NOT match the fingerprint in the QR code – connection stopped, the key was not sent.\n\n",
+                    "⚠ Das Zertifikat des Servers stimmt NICHT mit dem Fingerabdruck im QR-Code überein – Verbindung gestoppt, der Schlüssel wurde nicht gesendet.\n\n"
                 ) +
                     L(
                         "Možná se někdo v síti vydává za váš uzel. Zkontrolujte, že jste ve své domácí síti, a zkuste to znovu.\n\n",
-                        "Someone on the network may be impersonating your node. Make sure you're on your home network and try again.\n\n"
+                        "Someone on the network may be impersonating your node. Make sure you're on your home network and try again.\n\n",
+                        "Jemand im Netz gibt sich möglicherweise als deine Node aus. Stelle sicher, dass du in deinem Heimnetz bist, und versuche es erneut.\n\n"
                     ) +
                     L(
                         "V QR: ${cfg.certFp.take(23)}…\nServer: ${fp.take(23)}…",
-                        "In QR: ${cfg.certFp.take(23)}…\nServer: ${fp.take(23)}…"
+                        "In QR: ${cfg.certFp.take(23)}…\nServer: ${fp.take(23)}…",
+                        "Im QR:   ${cfg.certFp.take(23)}…\nServer: ${fp.take(23)}…"
                     )
             )
         }
@@ -1745,10 +1790,11 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         lnConfig = cfg
         lnRefreshQuiet()
         screen = Screen.Lightning
-        message = L("Lightning připojen ✔", "Lightning connected ✔") + (lnInfo?.let {
+        message = L("Lightning připojen ✔", "Lightning connected ✔", "Lightning verbunden ✔") + (lnInfo?.let {
             L(
                 "\nUzel: ${it.alias}, aktivní kanály: ${it.activeChannels}",
-                "\nNode: ${it.alias}, active channels: ${it.activeChannels}"
+                "\nNode: ${it.alias}, active channels: ${it.activeChannels}",
+                "\nNode: ${it.alias}, aktive Kanäle: ${it.activeChannels}"
             )
         } ?: "")
     }
@@ -1761,7 +1807,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         pinVersion++
         if (!erased) message = L(
             "Lightning uzel je odpojen, ale jeho zašifrovaný přístupový klíč se z úložiště telefonu smazat nepodařilo (plné nebo poškozené úložiště). Uvolněte místo, aplikaci úplně zavřete a znovu otevřete a odpojení zopakujte.",
-            "The Lightning node is disconnected, but its encrypted access key could not be erased from the phone's storage (storage full or damaged). Free up space, close the app completely, reopen it and disconnect again."
+            "The Lightning node is disconnected, but its encrypted access key could not be erased from the phone's storage (storage full or damaged). Free up space, close the app completely, reopen it and disconnect again.",
+            "Die Lightning-Node ist getrennt, aber ihr verschlüsselter Zugangsschlüssel ließ sich nicht aus dem Speicher des Telefons löschen (Speicher voll oder beschädigt). Schaffe Platz, schließe die App vollständig, öffne sie erneut und trenne noch einmal."
         )
     }
 
@@ -1779,7 +1826,8 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         if (d.expired()) throw IllegalArgumentException(
             L(
                 "Faktura vypršela. Požádejte příjemce o novou.",
-                "The invoice has expired. Ask the recipient for a new one."
+                "The invoice has expired. Ask the recipient for a new one.",
+                "Die Rechnung ist abgelaufen. Bitte den Empfänger um eine neue."
             )
         )
         lnDecoded = d
@@ -1791,12 +1839,13 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
     fun lnPay(amountOverride: Long?) = lnRun {
         val d = lnDecoded ?: return@lnRun
         val amount = if (d.amountSat > 0) d.amountSat else amountOverride ?: throw IllegalArgumentException(
-            L("Zadejte částku.", "Enter an amount.")
+            L("Zadejte částku.", "Enter an amount.", "Gib einen Betrag ein.")
         )
         if (amount > lnLimit) throw IllegalArgumentException(
             L(
                 "Částka ${amount} sat je nad vaším limitem ${lnLimit} sat na jednu platbu (⚙ Nastavení → Lightning).",
-                "Amount ${amount} sat is above your limit of ${lnLimit} sat per payment (⚙ Settings → Lightning)."
+                "Amount ${amount} sat is above your limit of ${lnLimit} sat per payment (⚙ Settings → Lightning).",
+                "Der Betrag ${amount} sat liegt über deinem Limit von ${lnLimit} sat pro Zahlung (⚙ Einstellungen → Lightning)."
             )
         )
         val r = withContext(Dispatchers.IO) {
@@ -1805,9 +1854,10 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         if (r.ok) {
             lnDecoded = null
             screen = Screen.Lightning
-            success = Success(L("Zaplaceno", "Paid"), formatSat(amount), lightning = true)
+            success = Success(L("Zaplaceno", "Paid", "Bezahlt"), formatSat(amount), lightning = true)
             message = L(
-                "Zaplaceno ⚡ ✔\n${amount} sat, poplatek ${r.feeSat} sat", "Paid ⚡ ✔\n${amount} sat, fee ${r.feeSat} sat"
+                "Zaplaceno ⚡ ✔\n${amount} sat, poplatek ${r.feeSat} sat", "Paid ⚡ ✔\n${amount} sat, fee ${r.feeSat} sat",
+                "Bezahlt ⚡ ✔\n${amount} sat, Gebühr ${r.feeSat} sat"
             )
         } else message = r.failure
         lnRefreshQuiet()
@@ -1829,7 +1879,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
                 if (paid && lnInvoice == inv) {
                     lnInvoicePaid = true
                     success = Success(
-                        L("Přijato", "Received"),
+                        L("Přijato", "Received", "Empfangen"),
                         inv.amountSat.takeIf { it > 0 }?.let { formatSat(it) }, lightning = true
                     )
                     lnRefreshQuiet()

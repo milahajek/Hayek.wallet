@@ -153,21 +153,22 @@ object IncomingNotifier {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
             NotificationChannel(
-                CHANNEL, L("Příchozí platby", "Incoming payments"), NotificationManager.IMPORTANCE_DEFAULT
+                CHANNEL, L("Příchozí platby", "Incoming payments", "Eingehende Zahlungen"), NotificationManager.IMPORTANCE_DEFAULT
             )
         )
         val hide = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("hide_balance", false)
         val sum = txs.sumOf { it.deltaSat }
         val title = (
-            if (txs.size == 1) L("Přišla platba", "Payment received")
-            else L("Přišly ${txs.size} platby", "${txs.size} payments received")
+            if (txs.size == 1) L("Přišla platba", "Payment received", "Zahlung erhalten")
+            else L("Přišly ${txs.size} platby", "${txs.size} payments received", "${txs.size} Zahlungen erhalten")
         ) +
             if (names.isNotEmpty()) " · " + names.joinToString(", ") else ""
         val text = (if (hide) "" else "+" + formatSat(sum) + " · ") +
             if (txs.all { it.confirmed }) L(
                 "server hlásí potvrzení – ověřte v aplikaci",
-                "server reports confirmation – check in the app"
-            ) else L("čeká na potvrzení", "waiting for confirmation")
+                "server reports confirmation – check in the app",
+                "Server meldet Bestätigung – in der App prüfen"
+            ) else L("čeká na potvrzení", "waiting for confirmation", "wartet auf Bestätigung")
         val open = PendingIntent.getActivity(ctx, 0,
             Intent(ctx, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),

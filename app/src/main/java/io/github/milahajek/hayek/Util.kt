@@ -19,7 +19,7 @@ import java.util.Locale
 
 /** Částka v satoshi s oddělovači tisíců podle jazyka (1 234 567 sat / 1,234,567 sat). */
 fun formatSat(sat: Long): String =
-    String.format(if (Lang.english) Locale.US else Locale.forLanguageTag("cs"), "%,d sat", sat)
+    String.format(Lang.locale, "%,d sat", sat)
 fun formatBtc(sat: Long): String = String.format(Locale.US, "%.8f BTC", sat / 100_000_000.0)
 
 fun qrBitmap(text: String, size: Int = 640): Bitmap {
@@ -33,7 +33,8 @@ fun qrBitmap(text: String, size: Int = 640): Bitmap {
 /** Hláška, když není nastavený vlastní Mempool. Dialog zpráv podle ní pozná, že má nabídnout „Otevřít nastavení“. */
 fun explorerOffMessage(): String = L(
     "Odkazy na transakce jsou vypnuté. Adresu Mempoolu nastavíte v ⚙ Nastavení.",
-    "Transaction links are off. Set the Mempool address in ⚙ Settings."
+    "Transaction links are off. Set the Mempool address in ⚙ Settings.",
+    "Transaktionslinks sind aus. Stelle die Mempool-Adresse unter ⚙ Einstellungen ein."
 )
 
 fun openTx(ctx: Context, vm: WalletViewModel, link: String?) {
@@ -201,7 +202,8 @@ fun untrusted(text: String?, max: Int = 160): String {
 fun serverSays(text: String?): String =
     L(
         "Hlášení serveru (není od aplikace – nikdy podle něj nikam nezadávejte svá slova): ",
-        "Message from the server (not from the app – never enter your words anywhere because of it): "
+        "Message from the server (not from the app – never enter your words anywhere because of it): ",
+        "Nachricht vom Server (nicht von der App – gib deswegen nie irgendwo deine Wörter ein): "
     ) + "„" + untrusted(text) + "“"
 
 /** Přečte nejvýš [max] bajtů; delší odpověď je chyba (server nesmí zahltit paměť telefonu). */
@@ -211,7 +213,7 @@ fun readBounded(inp: java.io.InputStream, max: Int): ByteArray {
     while (true) {
         val n = inp.read(buf)
         if (n < 0) break
-        if (out.size() + n > max) throw java.io.IOException(L("Odpověď serveru je příliš dlouhá.", "The server response is too long."))
+        if (out.size() + n > max) throw java.io.IOException(L("Odpověď serveru je příliš dlouhá.", "The server response is too long.", "Die Antwort des Servers ist zu lang."))
         out.write(buf, 0, n)
     }
     return out.toByteArray()
@@ -224,7 +226,7 @@ fun readLineBounded(inp: java.io.InputStream, max: Int): String? {
         val ch = inp.read()
         if (ch < 0) { if (out.size() == 0) return null; break }
         if (ch == '\n'.code) break
-        if (out.size() >= max) throw java.io.IOException(L("Odpověď serveru je příliš dlouhá.", "The server response is too long."))
+        if (out.size() >= max) throw java.io.IOException(L("Odpověď serveru je příliš dlouhá.", "The server response is too long.", "Die Antwort des Servers ist zu lang."))
         out.write(ch)
     }
     return out.toString(Charsets.UTF_8.name()).trimEnd('\r')

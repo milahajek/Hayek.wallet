@@ -1,0 +1,40 @@
+<p>Hayek Wallet ist eine quelloffene Bitcoin-Wallet, bei der nur du die Schlüssel hältst. Eine neue Wallet entsteht ausschließlich aus deinen eigenen Würfelwürfen – den Zufall lieferst du selbst und kannst den Vorgang unabhängig überprüfen.</p>
+<p><b>⚠ Experimentelle Software. Verwende sie nur für kleine Beträge und schreibe deine Wiederherstellungswörter immer auf Papier.</b></p>
+<p><b>SCHLÜSSEL UND BACKUP</b></p>
+<ul>
+<li>24 Wörter (BIP39) aus 99 oder mehr Würfen eines sechsseitigen Würfels – dieselbe Methode wie Coldcard und SeedSigner</li>
+<li>Optionale Passphrase mit verständlicher Erklärung</li>
+<li>Backup-Kontrolle: alle 24 Wörter, in zufälliger Reihenfolge, mit Vorschlägen</li>
+<li>Wörter verschlüsselt im Android Keystore (StrongBox, wo das Telefon sie hat)</li>
+<li>Standardadressen nach BIP84 – Wiederherstellung in jeder gängigen Wallet</li>
+</ul>
+<p><b>PRIVATSPHÄRE</b></p>
+<ul>
+<li>Verbindung zu deiner eigenen Node (Electrum-Server – Fulcrum, ElectRS) oder bewusst zu einem öffentlichen Server</li>
+<li>Die App verbindet sich nie von sich aus irgendwohin</li>
+<li>Das Zertifikat deiner Node wird gepinnt</li>
+<li>Keine Konten, keine Analytik, keine Werbung, keine Telemetrie</li>
+<li>KYC-/No-KYC-Markierungen, damit Coins nicht versehentlich vermischt werden</li>
+<li>Schutz vor Dust-Angriffen</li>
+</ul>
+<p><b>ZAHLUNGEN</b></p>
+<ul>
+<li>Coin Control und Einfrieren von Coins</li>
+<li>Gebühr nachträglich erhöhen (RBF), Zahlungsanforderungen mit Betrag, Adressbuch</li>
+<li>Lightning über deine eigene LND-Node</li>
+<li>Benachrichtigungen über eingehende Zahlungen</li>
+</ul>
+<p><b>MEHRERE WALLETS UND COLDCARD</b></p>
+<ul>
+<li>Eine Wallet für unterwegs und eine Watch-only-Wallet für Ersparnisse</li>
+<li>Zahlungen mit der Hardware-Wallet Coldcard per NFC signieren – die Schlüssel verlassen sie nie</li>
+<li>Watch-only-Modus (zpub / ypub / xpub oder Deskriptor)</li>
+</ul>
+<p><b>SICHERHEIT</b></p>
+<ul>
+<li>Entsperren und Zahlungen bestätigen per Fingerabdruck oder PIN</li>
+<li>Automatische Sperre, Screenshots blockiert</li>
+<li>Backup von Labels (BIP-329) und Lightning-Kanälen</li>
+</ul>
+<p>Die App ist kostenlos und auf Deutsch, Englisch und Tschechisch verfügbar. Quellcode: https://github.com/milahajek/Hayek.wallet</p>
+<p>Erfordert Android 11 oder neuer und eine Bildschirmsperre. Lightning erfordert eine eigene LND-Node.</p>

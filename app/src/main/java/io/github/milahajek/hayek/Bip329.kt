@@ -104,7 +104,7 @@ object Bip329 {
 
     fun decrypt(data: ByteArray, password: String): String {
         require(isEncrypted(data) && data.size > MAGIC.size + 28) {
-            L("Soubor není zašifrovaná záloha Hayek.", "The file is not an encrypted Hayek backup.")
+            L("Soubor není zašifrovaná záloha Hayek.", "The file is not an encrypted Hayek backup.", "Die Datei ist kein verschlüsseltes Hayek-Backup.")
         }
         var p = MAGIC.size
         val salt = data.copyOfRange(p, p + 16); p += 16
@@ -114,7 +114,7 @@ object Bip329 {
         }
         return try { String(c.doFinal(data.copyOfRange(p, data.size)), UTF_8) }
         catch (_: Exception) {
-            throw IllegalArgumentException(L("Špatné heslo nebo poškozený soubor.", "Wrong password or damaged file."))
+            throw IllegalArgumentException(L("Špatné heslo nebo poškozený soubor.", "Wrong password or damaged file.", "Falsches Passwort oder beschädigte Datei."))
         }
     }
 }

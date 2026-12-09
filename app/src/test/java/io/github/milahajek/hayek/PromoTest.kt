@@ -56,7 +56,7 @@ class PromoTest {
         vm.lnChannels = listOf(
             LnChannel("03864ef025fde8fb587d989186ce6a4a186895ee44a926bfc370e2c366597a3f8f", "ACINQ", "#49daaa",
                 1_000_000, 612_400, 384_300, 10_000, true, false, false, true, h(11) + ":1", sentSat = 401_200, receivedSat = 13_600),
-            LnChannel("033d8656219478701227199cbd6f670335c8d408a92ae88b962c49d4dc0e83e025", "Bitfinex", "#3399ff",
+            LnChannel("02" + h(21).take(62) + "0b", "Bisq", "#25b135",
                 750_000, 128_900, 618_300, 7_500, true, false, false, false, h(12) + ":0", sentSat = 0, receivedSat = 128_900),
             LnChannel("02d96eadea3d780104449aca5c93461ce67c1564e2e1d73225fa67dd3b997a6018", "Bitrefill", "#ff7a00",
                 300_000, 274_620, 25_380, 3_000, true, false, false, true, h(13) + ":0", sentSat = 25_380, receivedSat = 0),

@@ -1,0 +1,1 @@
+The app is now available in German (Deutsch). The language follows the phone and can be changed in Settings → Appearance. The German translation is new – please report mistakes on GitHub.

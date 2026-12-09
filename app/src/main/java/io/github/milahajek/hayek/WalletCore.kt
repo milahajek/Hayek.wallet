@@ -109,12 +109,14 @@ data class FeeEstimates(val fast: Long, val normal: Long, val slow: Long) {
     }
 }
 
-enum class FeeChoice(private val t: Pair<String, String>, private val e: Pair<String, String>) {
-    FAST("Rychle" to "Fast", "~20 min" to "~20 min"), NORMAL("Normálně" to "Normal", "~1 hodina" to "~1 hour"),
-    SLOW("Levně" to "Cheap", "~1 den" to "~1 day"), CUSTOM("Vlastní" to "Custom", "" to "");
+enum class FeeChoice(private val t: Triple<String, String, String>, private val e: Triple<String, String, String>) {
+    FAST(Triple("Rychle", "Fast", "Schnell"), Triple("~20 min", "~20 min", "~20 Min.")),
+    NORMAL(Triple("Normálně", "Normal", "Normal"), Triple("~1 hodina", "~1 hour", "~1 Stunde")),
+    SLOW(Triple("Levně", "Cheap", "Günstig"), Triple("~1 den", "~1 day", "~1 Tag")),
+    CUSTOM(Triple("Vlastní", "Custom", "Eigene"), Triple("", "", ""));
 
-    val title: String get() = L(t.first, t.second)
-    val eta: String get() = L(e.first, e.second)
+    val title: String get() = L(t.first, t.second, t.third)
+    val eta: String get() = L(e.first, e.second, e.third)
 }
 
 /** Velikost běžné platby (1 vstup, 2 výstupy, SegWit) ve vB – pro orientační odhad poplatku. */
@@ -137,7 +139,8 @@ data class PreparedBump(
 
 val COIN_CONTROL_REQUIRED get() = L(
     "Máte zapnuté „Vždy vybírat mince ručně“. Nejdřív v Mincích vyberte, ze kterých mincí chcete platit.",
-    "“Always choose coins manually” is on. First choose in Coins which coins to pay from.")
+    "“Always choose coins manually” is on. First choose in Coins which coins to pay from.",
+    "„Coins immer manuell wählen“ ist an. Wähle zuerst unter Coins, mit welchen Coins du bezahlen willst.")
 
 /** Co o potvrzení platby víme: jen tvrzení serveru, vlastní ověření bloku, nebo odmítnutý blok. */
 enum class ConfirmState { PENDING, CHECKING, CONFIRMED, SERVER_ONLY, REJECTED }
@@ -157,23 +160,28 @@ fun confirmStateOf(confirmed: Boolean, proof: Boolean?, proofDone: Boolean): Con
 
 val BUMP_NEEDS_COINS get() = L(
     "Na vyšší poplatek nestačí drobné z této platby a máte zapnuté „Vždy vybírat mince ručně“, takže peněženka žádnou další minci nepřibere. Zvolte nižší poplatek, nebo volbu v Nastavení vypněte.",
-    "The change from this payment isn't enough for the higher fee, and “Always choose coins manually” is on, so the wallet won't add any other coin. Choose a lower fee, or turn the option off in Settings.")
+    "The change from this payment isn't enough for the higher fee, and “Always choose coins manually” is on, so the wallet won't add any other coin. Choose a lower fee, or turn the option off in Settings.",
+    "Das Wechselgeld dieser Zahlung reicht nicht für die höhere Gebühr, und „Coins immer manuell wählen“ ist an, die Wallet nimmt also keinen weiteren Coin hinzu. Wähle eine niedrigere Gebühr oder schalte die Option in den Einstellungen aus.")
 
 val BUMP_UNVERIFIED_ONLY get() = L(
     "Na vyšší poplatek nestačí drobné z této platby a zbylé mince mají neověřené potvrzení, takže je peněženka nepřibere. Zvolte nižší poplatek, nebo počkejte a obnovte (stáhnout dolů).",
-    "The change from this payment isn't enough for the higher fee, and the remaining coins have an unverified confirmation, so the wallet won't add them. Choose a lower fee, or wait and refresh (pull down).")
+    "The change from this payment isn't enough for the higher fee, and the remaining coins have an unverified confirmation, so the wallet won't add them. Choose a lower fee, or wait and refresh (pull down).",
+    "Das Wechselgeld dieser Zahlung reicht nicht für die höhere Gebühr, und die übrigen Coins haben eine ungeprüfte Bestätigung, die Wallet nimmt sie also nicht hinzu. Wähle eine niedrigere Gebühr oder warte und aktualisiere (nach unten ziehen).")
 
 val UNVERIFIED_WAIT get() = L(
     "U části mincí ještě není ověřené potvrzení proti řetězu bitcoinových bloků (ověření běží, nebo se nepodařilo). Takové mince peněženka sama neutratí. Chvíli počkejte a obnovte (stáhnout dolů), nebo je vyberte ručně v Mincích.",
-    "For some coins the confirmation hasn't been verified against the Bitcoin block chain yet (verification is running, or failed). The wallet won't spend such coins on its own. Wait a moment and refresh (pull down), or select them manually in Coins.")
+    "For some coins the confirmation hasn't been verified against the Bitcoin block chain yet (verification is running, or failed). The wallet won't spend such coins on its own. Wait a moment and refresh (pull down), or select them manually in Coins.",
+    "Bei einigen Coins wurde die Bestätigung noch nicht gegen die Bitcoin-Blockkette geprüft (die Prüfung läuft oder ist fehlgeschlagen). Solche Coins gibt die Wallet nicht von selbst aus. Warte kurz und aktualisiere (nach unten ziehen) oder wähle sie manuell unter Coins.")
 
 val CHILD_BUMP get() = L(
     "Na tuto platbu navazuje vaše pozdější platba (platila se z jejích drobných). Urychlením by ta pozdější zanikla. Urychlete tu poslední – těžaři pak vezmou obě najednou.",
-    "A later payment of yours builds on this one (it was paid from its change). Speeding this one up would cancel the later one. Speed up the last one instead – miners will then take both together.")
+    "A later payment of yours builds on this one (it was paid from its change). Speeding this one up would cancel the later one. Speed up the last one instead – miners will then take both together.",
+    "Eine spätere Zahlung von dir baut auf dieser auf (sie wurde aus ihrem Wechselgeld bezahlt). Diese zu beschleunigen würde die spätere aufheben. Beschleunige stattdessen die letzte – die Miner nehmen dann beide zusammen.")
 
 val UNCONFIRMED_WAIT get() = L(
     "Část zůstatku je zatím nepotvrzená příchozí platba. Tu peněženka sama neutratí – odesílatel ji ještě může zrušit. Počkejte na potvrzení, nebo ji vyberte ručně v Mincích.",
-    "Part of the balance is a still unconfirmed incoming payment. The wallet won't spend it automatically – the sender can still cancel it. Wait for confirmation, or pick it manually in Coins.")
+    "Part of the balance is a still unconfirmed incoming payment. The wallet won't spend it automatically – the sender can still cancel it. Wait for confirmation, or pick it manually in Coins.",
+    "Ein Teil des Guthabens ist eine noch unbestätigte eingehende Zahlung. Die Wallet gibt sie nicht automatisch aus – der Absender kann sie noch zurückziehen. Warte auf die Bestätigung oder wähle sie manuell unter Coins.")
 
 /**
  * Adresa segwit verze 2–16 (bc1z…, bc1r…, BC1S… apod.) nebo verze 1 s programem jiné délky než 32 bajtů. Pro ně zatím
@@ -181,11 +189,12 @@ val UNCONFIRMED_WAIT get() = L(
  * těžař), dokud je nezavede budoucí soft fork. BIP350 je sice uvádí jako platné adresy, ale peněženka na ně platit
  * nebude. Verze 0 (bc1q) a taproot (verze 1, 32 bajtů, bc1p…) zůstávají.
  */
-val UNSUPPORTED_ADDRESS get() = L("Nepodporovaný typ adresy", "Unsupported address type")
+val UNSUPPORTED_ADDRESS get() = L("Nepodporovaný typ adresy", "Unsupported address type", "Nicht unterstützter Adresstyp")
 
 val FOREIGN_BUMP get() = L(
     "Tuto platbu neodeslal tento telefon (nebo peněženka), proto ji z bezpečnostních důvodů nelze urychlit.",
-    "This payment wasn't sent from this phone (wallet), so for security reasons it can't be sped up.")
+    "This payment wasn't sent from this phone (wallet), so for security reasons it can't be sped up.",
+    "Diese Zahlung wurde nicht von diesem Telefon (dieser Wallet) gesendet und kann daher aus Sicherheitsgründen nicht beschleunigt werden.")
 
 /** Nejvíc nepoužitých adres za sebou. Víc by peněženka po obnově ze slov nenašla (hledá s mezerou 20). */
 const val ADDRESS_GAP = 20
@@ -236,7 +245,7 @@ object WatchOnly {
         var n = java.math.BigInteger.ZERO
         for (c in s) {
             val i = ALPHABET.indexOf(c)
-            require(i >= 0) { L("Neplatný znak v klíči", "Invalid character in the key") }
+            require(i >= 0) { L("Neplatný znak v klíči", "Invalid character in the key", "Ungültiges Zeichen im Schlüssel") }
             n = n.multiply(java.math.BigInteger.valueOf(58)).add(java.math.BigInteger.valueOf(i.toLong()))
         }
         val raw = n.toByteArray().let { if (it.size > 1 && it[0] == 0.toByte()) it.copyOfRange(1, it.size) else it }
@@ -247,7 +256,8 @@ object WatchOnly {
         require(check.contentEquals(full.copyOfRange(full.size - 4, full.size))) {
             L(
                 "Klíč má chybný kontrolní součet – je opsaný správně?",
-                "The key has a wrong checksum – is it copied correctly?"
+                "The key has a wrong checksum – is it copied correctly?",
+                "Der Schlüssel hat eine falsche Prüfsumme – ist er richtig kopiert?"
             )
         }
         return data
@@ -269,7 +279,7 @@ object WatchOnly {
     /** zpub/ypub → xpub (jen přepis hlavičky, klíč se nemění). */
     fun toXpub(key: String): String {
         val d = b58decode(key)
-        require(d.size == 78) { L("Neplatný rozšířený veřejný klíč", "Invalid extended public key") }
+        require(d.size == 78) { L("Neplatný rozšířený veřejný klíč", "Invalid extended public key", "Ungültiger erweiterter öffentlicher Schlüssel") }
         val xpubVersion = byteArrayOf(0x04, 0x88.toByte(), 0xB2.toByte(), 0x1E)
         return b58encode(xpubVersion + d.copyOfRange(4, 78))
     }
@@ -279,7 +289,8 @@ object WatchOnly {
         require(d.toStringWithSecret() == d.toString()) {
             L(
                 "Deskriptor obsahuje SOUKROMÝ klíč. Pro sledování použijte jen veřejné klíče.",
-                "The descriptor contains a PRIVATE key. For watching use only public keys."
+                "The descriptor contains a PRIVATE key. For watching use only public keys.",
+                "Der Deskriptor enthält einen PRIVATEN Schlüssel. Verwende zum Beobachten nur öffentliche Schlüssel."
             )
         }
     }
@@ -296,13 +307,15 @@ object WatchOnly {
         require(!t.contains("prv")) {
             L(
                 "Toto je SOUKROMÝ klíč. Pro sledování použijte veřejný klíč (zpub/xpub).",
-                "This is a PRIVATE key. For watching use a public key (zpub/xpub)."
+                "This is a PRIVATE key. For watching use a public key (zpub/xpub).",
+                "Das ist ein PRIVATER Schlüssel. Verwende zum Beobachten einen öffentlichen Schlüssel (zpub/xpub)."
             )
         }
         require(!Regex("(^|[^a-z])[tuv]pub").containsMatchIn(t)) {
             L(
                 "Toto je klíč pro testnet, peněženka je pro mainnet.",
-                "This is a testnet key, the wallet is for mainnet."
+                "This is a testnet key, the wallet is for mainnet.",
+                "Das ist ein Testnet-Schlüssel, die Wallet ist für Mainnet."
             )
         }
         return when {
@@ -322,14 +335,15 @@ object WatchOnly {
                     d.contains("<0;1>") -> d.replace("<0;1>", "0") to d.replace("<0;1>", "1")
                     d.contains("/0/*") -> d to d.replace("/0/*", "/1/*")
                     else -> throw IllegalArgumentException(
-                        L("Deskriptor musí obsahovat /0/* nebo <0;1>", "The descriptor must contain /0/* or <0;1>")
+                        L("Deskriptor musí obsahovat /0/* nebo <0;1>", "The descriptor must contain /0/* or <0;1>", "Der Deskriptor muss /0/* oder <0;1> enthalten")
                     )
                 }
             }
             else -> throw IllegalArgumentException(
                 L(
                     "Vložte zpub, ypub, xpub nebo deskriptor (wpkh(...), tr(...))",
-                    "Paste a zpub, ypub, xpub or a descriptor (wpkh(...), tr(...))"
+                    "Paste a zpub, ypub, xpub or a descriptor (wpkh(...), tr(...))",
+                    "Füge einen zpub, ypub, xpub oder einen Deskriptor ein (wpkh(...), tr(...))"
                 )
             )
         }
@@ -344,10 +358,10 @@ object Seed {
      */
     fun fromDice(rolls: String): String {
         require(rolls.all { it in '1'..'6' }) {
-            L("Hody smí obsahovat jen čísla 1–6", "Rolls may only contain the numbers 1–6")
+            L("Hody smí obsahovat jen čísla 1–6", "Rolls may only contain the numbers 1–6", "Würfe dürfen nur die Zahlen 1–6 enthalten")
         }
         require(rolls.length >= MIN_ROLLS) {
-            L("Potřeba alespoň $MIN_ROLLS hodů", "At least $MIN_ROLLS rolls are needed")
+            L("Potřeba alespoň $MIN_ROLLS hodů", "At least $MIN_ROLLS rolls are needed", "Es sind mindestens $MIN_ROLLS Würfe nötig")
         }
         return wordsFromRolls(rolls)
     }
@@ -394,7 +408,8 @@ fun connect(url: String, pins: PinStore): ElectrumClient {
     check(genesis == MAINNET_GENESIS) {
         L(
             "Server není Bitcoin mainnet – odmítám se připojit.",
-            "The server is not Bitcoin mainnet – refusing to connect."
+            "The server is not Bitcoin mainnet – refusing to connect.",
+            "Der Server ist nicht Bitcoin Mainnet – Verbindung verweigert."
         )
     }
     return client
@@ -409,18 +424,21 @@ fun testServer(url: String, pins: PinStore): String {
     val sec = when {
         isPublicServer(url) -> L(
             "Šifrováno, certifikát ověřen certifikační autoritou.\n⚠ Veřejný server vidí vaše adresy, zůstatek a IP adresu.",
-            "Encrypted, certificate verified by a certificate authority.\n⚠ A public server sees your addresses, balance and IP address."
+            "Encrypted, certificate verified by a certificate authority.\n⚠ A public server sees your addresses, balance and IP address.",
+            "Verschlüsselt, Zertifikat von einer Zertifizierungsstelle geprüft.\n⚠ Ein öffentlicher Server sieht deine Adressen, dein Guthaben und deine IP-Adresse."
         )
         addr.ssl -> L(
             "Šifrováno, certifikát ověřen:\n${pins.get(addr.hostPort)?.take(23)}…",
-            "Encrypted, certificate verified:\n${pins.get(addr.hostPort)?.take(23)}…"
+            "Encrypted, certificate verified:\n${pins.get(addr.hostPort)?.take(23)}…",
+            "Verschlüsselt, Zertifikat geprüft:\n${pins.get(addr.hostPort)?.take(23)}…"
         )
         else -> L(
             "⚠ Nešifrované spojení (tcp). Doporučujeme ssl://.",
-            "⚠ Unencrypted connection (tcp). We recommend ssl://."
+            "⚠ Unencrypted connection (tcp). We recommend ssl://.",
+            "⚠ Unverschlüsselte Verbindung (tcp). Wir empfehlen ssl://."
         )
     }
-    return L("Spojeno ✔\n$ver\nPoslední blok: $tip\n\n$sec", "Connected ✔\n$ver\nLatest block: $tip\n\n$sec")
+    return L("Spojeno ✔\n$ver\nPoslední blok: $tip\n\n$sec", "Connected ✔\n$ver\nLatest block: $tip\n\n$sec", "Verbunden ✔\n$ver\nLetzter Block: $tip\n\n$sec")
 }
 
 /**
@@ -626,8 +644,8 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
      * jeden podpis: vytvoří se z nich dočasný podpisovač a ověří se, že patří k téhle peněžence.
      */
     private fun signPsbt(psbt: Psbt, seed: String?) {
-        check(!watchOnly) { L("Sledovací peněženka nemůže podepisovat.", "A watch-only wallet can't sign.") }
-        val failed = L("Transakci se nepodařilo podepsat", "Couldn't sign the transaction")
+        check(!watchOnly) { L("Sledovací peněženka nemůže podepisovat.", "A watch-only wallet can't sign.", "Eine Watch-only-Wallet kann nicht signieren.") }
+        val failed = L("Transakci se nepodařilo podepsat", "Couldn't sign the transaction", "Die Transaktion konnte nicht signiert werden")
         if (!sealed) { check(wallet.sign(psbt)) { failed }; return }
         requireNotNull(seed) { failed }
         val key = DescriptorSecretKey(
@@ -638,7 +656,7 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
             Descriptor.newBip84(key, KeychainKind.INTERNAL, NetworkKind.MAIN),
             NETWORK, Persister.newInMemory())
         check(signer.publicDescriptor(KeychainKind.EXTERNAL) == wallet.publicDescriptor(KeychainKind.EXTERNAL)) {
-            L("Slova nepatří k této peněžence.", "The words don't belong to this wallet.")
+            L("Slova nepatří k této peněžence.", "The words don't belong to this wallet.", "Die Wörter gehören nicht zu dieser Wallet.")
         }
         check(signer.sign(psbt)) { failed }
     }
@@ -754,7 +772,8 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         check(unusedRun() < ADDRESS_GAP) {
             L(
                 "Máte už $ADDRESS_GAP nepoužitých adres za sebou. Další adresu by peněženka po obnově ze slov nemusela najít – nejdřív použijte některou z vydaných.",
-                "You already have $ADDRESS_GAP unused addresses in a row. A wallet restored from the words might not find a further one – use one of the issued addresses first."
+                "You already have $ADDRESS_GAP unused addresses in a row. A wallet restored from the words might not find a further one – use one of the issued addresses first.",
+                "Du hast bereits $ADDRESS_GAP unbenutzte Adressen in Folge. Eine aus den Wörtern wiederhergestellte Wallet würde eine weitere womöglich nicht finden – verwende zuerst eine der ausgegebenen Adressen."
             )
         }
         val a = wallet.revealNextAddress(KeychainKind.EXTERNAL).address.toString()
@@ -774,13 +793,13 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         val address = try {
             Address(to.filterNot { it.isWhitespace() }, NETWORK)
         } catch (e: Exception) {
-            throw IllegalArgumentException(L("Neplatná bitcoinová adresa", "Invalid bitcoin address"))
+            throw IllegalArgumentException(L("Neplatná bitcoinová adresa", "Invalid bitcoin address", "Ungültige Bitcoin-Adresse"))
         }
         val witness = (address.toAddressData() as? AddressData.Segwit)?.witnessProgram
         require(witness == null || witness.version.toInt() == 0 || (witness.version.toInt() == 1 && witness.program.size == 32)) {
             UNSUPPORTED_ADDRESS
         }
-        require(feeRateSatVb in 1..500) { L("Poplatek musí být 1–500 sat/vB", "The fee must be 1–500 sat/vB") }
+        require(feeRateSatVb in 1..500) { L("Poplatek musí být 1–500 sat/vB", "The fee must be 1–500 sat/vB", "Die Gebühr muss 1–500 sat/vB betragen") }
         var builder = TxBuilder().feeRate(FeeRate.fromSatPerVb(feeRateSatVb.toULong()))
         val all = coins()
         // Nepotvrzené mince, které nevznikly z naší vlastní platby, automaticky neutrácíme: odesílatel je může
@@ -792,7 +811,8 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         require(selected.none { it in fake }) {
             L(
                 "Vybraná mince je z platby v bloku, který neodpovídá skutečnému řetězu bloků. Nejde použít – připojte se k jinému serveru.",
-                "A selected coin comes from a payment in a block that doesn't match the real block chain. It can't be used – connect to another server."
+                "A selected coin comes from a payment in a block that doesn't match the real block chain. It can't be used – connect to another server.",
+                "Ein gewählter Coin stammt aus einer Zahlung in einem Block, der nicht zur echten Blockkette passt. Er kann nicht verwendet werden – verbinde dich mit einem anderen Server."
             )
         }
         // Potvrzené mince, u kterých ověření bloku (zatím) nedoběhlo: samy se nepoužijí, ručně vybrat jdou.
@@ -804,7 +824,8 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         require(selected.isEmpty() || chosen.size == selected.size) {
             L(
                 "Některá vybraná mince už není k dispozici nebo je zmrazená.",
-                "A selected coin is no longer available or is frozen."
+                "A selected coin is no longer available or is frozen.",
+                "Ein gewählter Coin ist nicht mehr verfügbar oder eingefroren."
             )
         }
         // Předchozí odeslání s nejistým výsledkem: nová platba musí mít společnou minci s každým z nich (viz [unsure]).
@@ -835,16 +856,17 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
                 if (pending.isNotEmpty()) UNVERIFIED_WAIT
                 else if (untrusted.isNotEmpty()) UNCONFIRMED_WAIT
                 else if (avoid.isNotEmpty()) L(
-                    "Ve zvolené skupině nejsou žádné mince.", "There are no coins in the chosen group."
+                    "Ve zvolené skupině nejsou žádné mince.", "There are no coins in the chosen group.",
+                    "In der gewählten Gruppe gibt es keine Coins."
                 )
-                else L("Nemáte žádné nezmrazené mince.", "You have no unfrozen coins.")
+                else L("Nemáte žádné nezmrazené mince.", "You have no unfrozen coins.", "Du hast keine nicht eingefrorenen Coins.")
             }
             if (chosen.isEmpty()) builder = builder.addUtxos(
                 spend.map { OutPoint(Txid.fromString(it.txid), it.vout.toUInt()) }
             ).manuallySelectedOnly()
             builder.drainTo(address.scriptPubkey())
         } else {
-            require(amountSat > 0) { L("Zadejte částku", "Enter an amount") }
+            require(amountSat > 0) { L("Zadejte částku", "Enter an amount", "Gib einen Betrag ein") }
             builder.addRecipient(address.scriptPubkey(), Amount.fromSat(amountSat.toULong()))
         }
         val psbt = try { builder.finish(wallet) } catch (e: CreateTxException) {
@@ -883,7 +905,13 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
             "uncertain one. It isn't available now (another group, a manual selection without it, frozen, or waiting for block verification).\n\n" +
             "What to do: add it to the selection in Coins, unfreeze it if needed, or pay from the group it belongs to. " +
             "The restriction disappears by itself once the coin is spent. Don't delete the wallet from the phone because " +
-            "of this – the safeguard would be deleted with it.\n\nCoin: "
+            "of this – the safeguard would be deleted with it.\n\nCoin: ",
+        "Ein früherer Sendevorgang dieser Wallet hatte ein unklares Ergebnis – der Server hat ihn nicht bestätigt, aber die Transaktion " +
+            "ist möglicherweise hinausgegangen. Damit der Empfänger nicht doppelt bezahlt wird, muss eine neue Zahlung denselben Coin verwenden wie die " +
+            "unklare. Er ist gerade nicht verfügbar (andere Gruppe, manuelle Auswahl ohne ihn, eingefroren oder wartet auf die Blockprüfung).\n\n" +
+            "Was tun: Füge ihn unter Coins zur Auswahl hinzu, taue ihn bei Bedarf auf oder bezahle aus der Gruppe, zu der er gehört. " +
+            "Die Einschränkung verschwindet von selbst, sobald der Coin ausgegeben ist. Lösche die Wallet deswegen nicht vom Telefon – " +
+            "die Absicherung würde mitgelöscht.\n\nCoin: "
     ) + must.joinToString { it.take(12) + "…:" + it.substringAfter(':') }
 
     fun signAndBroadcast(p: PreparedTx, seed: String? = null): String {
@@ -925,14 +953,16 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
             check(r.couldFinalize) {
                 L(
                     "Podepsaná transakce není kompletní (chybí podpis).",
-                    "The signed transaction is incomplete (a signature is missing)."
+                    "The signed transaction is incomplete (a signature is missing).",
+                    "Die signierte Transaktion ist unvollständig (eine Signatur fehlt)."
                 )
             }
             r.psbt.extractTx()
         }
         check(sameUnsigned(p.psbt.extractTxUncheckedFeeRate(), tx)) {
             L("Podepsaná transakce NEODPOVÍDÁ připravené platbě – neodesláno. Zkuste podepsat znovu.",
-                "The signed transaction DOES NOT match the prepared payment – not sent. Try signing again.")
+                "The signed transaction DOES NOT match the prepared payment – not sent. Try signing again.",
+                "Die signierte Transaktion stimmt NICHT mit der vorbereiteten Zahlung überein – nicht gesendet. Versuche, erneut zu signieren.")
         }
         // Podpis musí krýt celou transakci (SIGHASH_ALL). Jiný typ by komukoli dovolil přepsat příjemce.
         // Taproot (utracení klíčem) má jediný 64bajtový podpis, který kryje vše implicitně (BIP 341).
@@ -942,7 +972,8 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         }) {
             L(
                 "Podpis nemá očekávaný typ (SIGHASH_ALL) – neodesláno. Zkontrolujte firmware hardwarové peněženky.",
-                "The signature isn't of the expected type (SIGHASH_ALL) – not sent. Check the hardware wallet's firmware."
+                "The signature isn't of the expected type (SIGHASH_ALL) – not sent. Check the hardware wallet's firmware.",
+                "Die Signatur hat nicht den erwarteten Typ (SIGHASH_ALL) – nicht gesendet. Prüfe die Firmware der Hardware-Wallet."
             )
         }
         return broadcastAndApply(tx)
@@ -962,7 +993,8 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         check(markUnsure(spent)) {
             L(
                 "Platbu se nepodařilo bezpečně zaznamenat do úložiště telefonu, proto nebyla odeslána. Uvolněte v telefonu místo a zkuste to znovu.",
-                "The payment couldn't be safely recorded in the phone's storage, so it was not sent. Free up some space on the phone and try again."
+                "The payment couldn't be safely recorded in the phone's storage, so it was not sent. Free up some space on the phone and try again.",
+                "Die Zahlung ließ sich nicht sicher im Speicher des Telefons vermerken und wurde daher nicht gesendet. Schaffe etwas Platz auf dem Telefon und versuche es erneut."
             )
         }
         try {
@@ -977,9 +1009,10 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
                 throw IllegalStateException(
                     L(
                         "Transakci se nepodařilo odeslat, nebo to nejde ověřit. Nic znovu neposílejte, dokud se peněženka nenačte z uzlu.\n",
-                        "The transaction couldn't be sent, or it can't be verified. Don't send anything again until the wallet has reloaded from the node.\n"
+                        "The transaction couldn't be sent, or it can't be verified. Don't send anything again until the wallet has reloaded from the node.\n",
+                        "Die Transaktion konnte nicht gesendet werden, oder es lässt sich nicht prüfen. Sende nichts erneut, bis die Wallet neu von der Node geladen hat.\n"
                     ) +
-                        L("Zkontrolujte ji v Mempoolu.\nTXID: $txid\n\n", "Check it in Mempool.\nTXID: $txid\n\n") +
+                        L("Zkontrolujte ji v Mempoolu.\nTXID: $txid\n\n", "Check it in Mempool.\nTXID: $txid\n\n", "Prüfe sie in Mempool.\nTXID: $txid\n\n") +
                         serverSays(e.message)
                 )
             }
@@ -1060,8 +1093,8 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
     }
 
     private fun buildBump(txid: String, feeRateSatVb: Long): PreparedBump {
-        check(!watchOnly) { L("Sledovací peněženka nemůže odesílat.", "A watch-only wallet can't send.") }
-        require(feeRateSatVb in 1..500) { L("Poplatek musí být 1–500 sat/vB", "The fee must be 1–500 sat/vB") }
+        check(!watchOnly) { L("Sledovací peněženka nemůže odesílat.", "A watch-only wallet can't send.", "Eine Watch-only-Wallet kann nicht senden.") }
+        require(feeRateSatVb in 1..500) { L("Poplatek musí být 1–500 sat/vB", "The fee must be 1–500 sat/vB", "Die Gebühr muss 1–500 sat/vB betragen") }
         // Bezpečnost: náhradu podepíšeme jen za transakci, kterou jsme sami podepsali a odeslali. Jinak by stačilo,
         // aby server ukázal vymyšlenou „vaši“ nepotvrzenou platbu na cizí adresu,
         // a urychlení by ji podepsalo doopravdy.
@@ -1070,7 +1103,7 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         require(txid !in unconfirmedParents()) { CHILD_BUMP }
         val id = Txid.fromString(txid)
         val old = wallet.txDetails(id) ?: throw IllegalArgumentException(
-            L("Transakce v peněžence není.", "The transaction is not in the wallet.")
+            L("Transakce v peněžence není.", "The transaction is not in the wallet.", "Die Transaktion ist nicht in der Wallet.")
         )
         val psbt = try {
             BumpFeeTxBuilder(id, FeeRate.fromSatPerVb(feeRateSatVb.toULong())).finish(wallet)
@@ -1078,32 +1111,35 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
             val req = Regex("\\d+").find(e.message.orEmpty())?.value?.toLongOrNull()
             val vb = req?.let { kotlin.math.ceil(it * 4 / 1000.0).toLong() }
             throw IllegalArgumentException(
-                L("Nový poplatek je příliš nízký.", "The new fee is too low.") +
-                    (vb?.let { L(" Musí být aspoň $it sat/vB.", " It must be at least $it sat/vB.") } ?: "")
+                L("Nový poplatek je příliš nízký.", "The new fee is too low.", "Die neue Gebühr ist zu niedrig.") +
+                    (vb?.let { L(" Musí být aspoň $it sat/vB.", " It must be at least $it sat/vB.", " Sie muss mindestens $it sat/vB betragen.") } ?: "")
             )
         } catch (e: CreateTxException.FeeTooLow) {
             throw IllegalArgumentException(
-                L("Nový poplatek je příliš nízký – zvyšte ho.", "The new fee is too low – raise it.")
+                L("Nový poplatek je příliš nízký – zvyšte ho.", "The new fee is too low – raise it.", "Die neue Gebühr ist zu niedrig – erhöhe sie.")
             )
         } catch (e: CreateTxException.CoinSelection) {
             throw NotEnough(
                 L(
                     "Na vyšší poplatek nemáte v peněžence dost prostředků.",
-                    "There aren't enough funds in the wallet for a higher fee."
+                    "There aren't enough funds in the wallet for a higher fee.",
+                    "In der Wallet ist nicht genug Guthaben für eine höhere Gebühr."
                 )
             )
         } catch (e: CreateTxException.InsufficientFunds) {
             throw NotEnough(
                 L(
                     "Na vyšší poplatek nemáte v peněžence dost prostředků.",
-                    "There aren't enough funds in the wallet for a higher fee."
+                    "There aren't enough funds in the wallet for a higher fee.",
+                    "In der Wallet ist nicht genug Guthaben für eine höhere Gebühr."
                 )
             )
         } catch (e: CreateTxException) {
             throw IllegalArgumentException(
                 L(
                     "Transakci nelze urychlit (${e::class.simpleName}). Možná už je potvrzená – obnovte peněženku.",
-                    "The transaction can't be sped up (${e::class.simpleName}). Maybe it's already confirmed – refresh the wallet."
+                    "The transaction can't be sped up (${e::class.simpleName}). Maybe it's already confirmed – refresh the wallet.",
+                    "Die Transaktion lässt sich nicht beschleunigen (${e::class.simpleName}). Vielleicht ist sie schon bestätigt – aktualisiere die Wallet."
                 )
             )
         }
@@ -1115,7 +1151,8 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         check(foreign.all { it.scriptPubkey.toBytes().toList() in oldScripts }) {
             L(
                 "Náhrada by platila na jinou adresu než původní transakce – zastaveno.",
-                "The replacement would pay a different address than the original transaction – stopped."
+                "The replacement would pay a different address than the original transaction – stopped.",
+                "Der Ersatz würde eine andere Adresse bezahlen als die ursprüngliche Transaktion – gestoppt."
             )
         }
         val recipients = foreign.map { o ->
@@ -1130,7 +1167,7 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
     }
 
     fun signAndBroadcastBump(b: PreparedBump, seed: String? = null): String {
-        check(!watchOnly) { L("Sledovací peněženka nemůže podepisovat.", "A watch-only wallet can't sign.") }
+        check(!watchOnly) { L("Sledovací peněženka nemůže podepisovat.", "A watch-only wallet can't sign.", "Eine Watch-only-Wallet kann nicht signieren.") }
         require(sentHere(b.oldTxid)) { FOREIGN_BUMP }
         signPsbt(b.psbt, seed)
         // Peněženka hned uvidí náhradu (původní transakce zmizí, nečeká se na další synchronizaci).

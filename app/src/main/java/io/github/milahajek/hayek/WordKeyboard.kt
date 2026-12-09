@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun WordKeyboard(
     onLetter: (Char) -> Unit, onBackspace: () -> Unit, onNext: () -> Unit, nextEnabled: Boolean,
-    nextLabel: String = L("Další", "Next"), keyHeight: Dp = 46.dp
+    nextLabel: String = L("Další", "Next", "Weiter"), keyHeight: Dp = 46.dp
 ) {
     val haptic = LocalHapticFeedback.current
     @Composable fun RowScope.Key(
@@ -64,7 +64,7 @@ fun WordKeyboard(
                 }
             }
             Key(weight = 1.5f, onClick = onBackspace) {
-                Icon(Icons.AutoMirrored.Filled.Backspace, L("Smazat", "Delete"))
+                Icon(Icons.AutoMirrored.Filled.Backspace, L("Smazat", "Delete", "Löschen"))
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

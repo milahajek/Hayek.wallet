@@ -135,10 +135,10 @@ object MinerClient {
     private const val TIMEOUT_MS = 6_000
 
     private fun reason(e: Throwable): String = when (e) {
-        is java.net.SocketTimeoutException -> L("neodpověděl včas", "no reply in time")
-        is java.net.ConnectException -> L("spojení odmítnuto", "connection refused")
+        is java.net.SocketTimeoutException -> L("neodpověděl včas", "no reply in time", "keine Antwort in der Zeit")
+        is java.net.ConnectException -> L("spojení odmítnuto", "connection refused", "Verbindung abgelehnt")
         is java.net.NoRouteToHostException, is java.net.UnknownHostException ->
-            L("adresa není dostupná", "address not reachable")
+            L("adresa není dostupná", "address not reachable", "Adresse nicht erreichbar")
         else -> (e.message ?: e.javaClass.simpleName).take(60)
     }
     private const val MAX_BYTES = 256 * 1024
@@ -157,7 +157,7 @@ object MinerClient {
         // Bez webového rozhraní AxeOS zkusíme cgminer API (Avalon, Antminer, Braiins OS).
         val cg = runCatching { return MinerMath.fromCgminer(host, cgminer(ip, 4028, "summary")) }.exceptionOrNull()
         // Web odpověděl, ale ne jako AxeOS → zařízení tam je, jen mu nerozumíme.
-        val why = if (web != null && web !is java.io.IOException) L("neznámý typ těžaře", "unknown miner type") +
+        val why = if (web != null && web !is java.io.IOException) L("neznámý typ těžaře", "unknown miner type", "unbekannter Miner-Typ") +
             " (" + reason(web) + ")"
             else reason(web ?: cg ?: Exception("?"))
         return MinerStats(host, online = false, error = why)

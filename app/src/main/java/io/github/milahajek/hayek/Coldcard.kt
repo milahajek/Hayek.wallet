@@ -19,7 +19,8 @@ object ColdcardNfc {
         val ndef = Ndef.get(tag) ?: throw IOException(
             L(
                 "Zařízení nepodporuje NDEF – je to Coldcard s zapnutým NFC?",
-                "The device doesn't support NDEF – is it a Coldcard with NFC on?"
+                "The device doesn't support NDEF – is it a Coldcard with NFC on?",
+                "Das Gerät unterstützt kein NDEF – ist es eine Coldcard mit eingeschaltetem NFC?"
             )
         )
         ndef.connect()
@@ -32,13 +33,15 @@ object ColdcardNfc {
         if (msg.byteArrayLength > ndef.maxSize) throw IOException(
             L(
                 "Transakce je na NFC moc velká (${msg.byteArrayLength} B). Použijte paměťovou kartu.",
-                "The transaction is too large for NFC (${msg.byteArrayLength} B). Use the memory card."
+                "The transaction is too large for NFC (${msg.byteArrayLength} B). Use the memory card.",
+                "Die Transaktion ist zu groß für NFC (${msg.byteArrayLength} B). Verwende die Speicherkarte."
             )
         )
         if (!ndef.isWritable) throw IOException(
             L(
                 "Coldcard teď nepřijímá data. Na Coldcardu zvolte Advanced/Tools → NFC Tools → Sign PSBT.",
-                "The Coldcard isn't accepting data right now. On the Coldcard choose Advanced/Tools → NFC Tools → Sign PSBT."
+                "The Coldcard isn't accepting data right now. On the Coldcard choose Advanced/Tools → NFC Tools → Sign PSBT.",
+                "Die Coldcard nimmt gerade keine Daten an. Wähle auf der Coldcard Advanced/Tools → NFC Tools → Sign PSBT."
             )
         )
         ndef.writeNdefMessage(msg)

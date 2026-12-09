@@ -123,7 +123,7 @@ fun WidgetBody(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 T("Hayek", 16.sp, ORANGE, true)
-                T(L("Otevřete Stav sítě v aplikaci", "Open Network status in the app"), 11.sp, GREY)
+                T(L("Otevřete Stav sítě v aplikaci", "Open Network status in the app", "Netzwerkstatus in der App öffnen"), 11.sp, GREY)
             }
             return@Box
         }
@@ -141,7 +141,7 @@ fun WidgetBody(
                         GlanceModifier.padding(start = 8.dp).clickable(actionRunCallback<WidgetRefresh>())
                     )
             }
-            T(L("blok ", "block ") + NetFmt.ago((now / 1000 - s.tipTime).coerceAtLeast(0)), 11.sp, GREY)
+            T(L("blok ", "block ", "Block ") + NetFmt.ago((now / 1000 - s.tipTime).coerceAtLeast(0)), 11.sp, GREY)
             // Domácí těžaři (jen souhrnný výkon, nic o peněžence).
             if (miners != null && miners.total > 0)
                 T(
@@ -151,11 +151,11 @@ fun WidgetBody(
             if (size.height >= HayekWidget.MEDIUM.height && size.width >= HayekWidget.MEDIUM.width) {
                 Spacer(GlanceModifier.height(8.dp))
                 Row(GlanceModifier.fillMaxWidth()) {
-                    FeeCell(L("rychle", "fast"), s.fastFee, true, GlanceModifier.defaultWeight())
+                    FeeCell(L("rychle", "fast", "schnell"), s.fastFee, true, GlanceModifier.defaultWeight())
                     Spacer(GlanceModifier.width(5.dp))
-                    FeeCell(L("běžně", "normal"), s.normalFee, false, GlanceModifier.defaultWeight())
+                    FeeCell(L("běžně", "normal", "normal"), s.normalFee, false, GlanceModifier.defaultWeight())
                     Spacer(GlanceModifier.width(5.dp))
-                    FeeCell(L("pomalu", "slow"), s.slowFee, false, GlanceModifier.defaultWeight())
+                    FeeCell(L("pomalu", "slow", "langsam"), s.slowFee, false, GlanceModifier.defaultWeight())
                 }
             }
             if (size.height >= HayekWidget.LARGE.height && size.width >= HayekWidget.MEDIUM.width) {
@@ -163,22 +163,22 @@ fun WidgetBody(
                 val h = ChainMath.halving(s.tipHeight)
                 Spacer(GlanceModifier.height(10.dp))
                 Bar(
-                    L("Obtížnost ", "Difficulty ") + (r.change?.let { NetFmt.signedPct(it) } ?: "—"),
-                    L("za ${NetFmt.num(r.blocksLeft)} bl.", "in ${NetFmt.num(r.blocksLeft)} bl."),
+                    L("Obtížnost ", "Difficulty ", "Schwierigkeit ") + (r.change?.let { NetFmt.signedPct(it) } ?: "—"),
+                    L("za ${NetFmt.num(r.blocksLeft)} bl.", "in ${NetFmt.num(r.blocksLeft)} bl.", "in ${NetFmt.num(r.blocksLeft)} Bl."),
                     r.blocksDone.toFloat() / ChainMath.RETARGET
                 )
                 Spacer(GlanceModifier.height(6.dp))
                 Bar(
-                    L("Halving", "Halving"),
-                    L("za ${NetFmt.num(h.blocksLeft)} bl.", "in ${NetFmt.num(h.blocksLeft)} bl."),
+                    L("Halving", "Halving", "Halving"),
+                    L("za ${NetFmt.num(h.blocksLeft)} bl.", "in ${NetFmt.num(h.blocksLeft)} bl.", "in ${NetFmt.num(h.blocksLeft)} Bl."),
                     h.progress
                 )
             }
             Spacer(GlanceModifier.defaultWeight())
             if (size.height >= HayekWidget.MEDIUM.height)
                 T(
-                    if (ok) L("aktualizováno ", "updated ") + NetFmt.ago((now - s.fetchedAt) / 1000)
-                    else L("uzel nedostupný · data ", "node unreachable · data ") +
+                    if (ok) L("aktualizováno ", "updated ", "aktualisiert ") + NetFmt.ago((now - s.fetchedAt) / 1000)
+                    else L("uzel nedostupný · data ", "node unreachable · data ", "Node nicht erreichbar · Daten ") +
                         NetFmt.ago((now - s.fetchedAt) / 1000),
                     10.sp, if (ok) GREY else RED
                 )
