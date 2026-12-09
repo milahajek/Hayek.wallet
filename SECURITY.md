@@ -1,4 +1,50 @@
-# Bezpečnost / Security
+# Security / Bezpečnost
+
+## English
+
+Hayek Wallet is experimental software without a professional audit. Use small amounts only.
+
+**Found a security issue?** Please do not open a public issue. Report it privately via
+**Security → Report a vulnerability**
+(<https://github.com/milahajek/Hayek.wallet/security/advisories/new>).
+
+Include the app version, what an attacker needs (malicious server, access to the phone, another app…) and
+step-by-step reproduction. Details are published after a fix is released, with credit if you wish.
+
+**In scope:** the app and its source code on your own device with your own test funds.
+**Out of scope:** other people's phones, nodes, networks and accounts – including the author's.
+
+Never send your recovery words to anyone. Nobody needs them to fix a bug.
+
+### Bug bounty
+
+Security issues reported under these rules are rewarded in bitcoin (Lightning or on-chain).
+
+| Severity | Meaning (examples) | Reward |
+|---|---|---|
+| **Critical** | Loss or theft of funds without user cooperation: leak of the recovery words or a private key, payment to a different address or amount than confirmed, weak key randomness, signing without verification | **125,000 sats** |
+| **High** | Loss of funds under realistic conditions: a malicious server causing a double or unintended payment, bypassing the app lock without fingerprint/PIN, another app on the phone obtaining secrets, a wallet that cannot be opened and cannot be restored from the words | **50,000 sats** |
+| **Medium** | Leak of private data (addresses, balances, history) to an app or server that should not get it; bypassing screenshot protection on the recovery-words screen; a bug that permanently prevents use without loss of funds | **12,500 sats** |
+| **Low** | Security weakness with small impact or only under unlikely conditions | **2,500 sats** or credit |
+
+Severity is decided by the author based on real impact. Only the first reporter of a given issue is rewarded.
+
+**Conditions:** reproducible on the **latest release** on GitHub; step-by-step reproduction (a test or proof of
+concept is ideal); no public disclosure until a fix is released (up to 90 days); test only on your own device with
+your own funds (testnet or tiny amounts preferred).
+
+**Out of scope (no reward):** attacks requiring an unlocked phone in the attacker's hands, root, a modified system
+or an unpatched Android; phishing, fake sites/apps and social engineering; bugs in third-party libraries (e.g. BDK)
+not exploitable through Hayek Wallet – please report those upstream; theoretical reports without real impact,
+unverified scanner or AI output; missing "best practices" without a concrete attack, denial of service on your own
+device; the website hayekwallet.org and the author's accounts and devices.
+
+**Safe harbor:** good-faith research under these rules will not be pursued legally. These rules cannot authorize
+attacks on other people's devices, accounts or servers.
+
+Rewards are voluntary, paid by the author personally, and the total budget is limited. The program may end at any
+time; reports received before that will still be handled.
+
 
 ## Česky
 
@@ -52,50 +98,3 @@ oznámení. Pravidla nemohou povolit útoky na cizí zařízení, účty nebo se
 
 Odměny jsou dobrovolné, vyplácí je autor ze svého a celkový rozpočet je omezený. Program může kdykoli skončit;
 chyby nahlášené před koncem se ještě vyřídí.
-
-
-## English
-
-Hayek Wallet is experimental software without a professional audit. Use small amounts only.
-
-**Found a security issue?** Please do not open a public issue. Report it privately via
-**Security → Report a vulnerability**
-(<https://github.com/milahajek/Hayek.wallet/security/advisories/new>).
-
-Include the app version, what an attacker needs (malicious server, access to the phone, another app…) and
-step-by-step reproduction. Details are published after a fix is released, with credit if you wish.
-
-**In scope:** the app and its source code on your own device with your own test funds.
-**Out of scope:** other people's phones, nodes, networks and accounts – including the author's.
-
-Never send your recovery words to anyone. Nobody needs them to fix a bug.
-
-### Bug bounty
-
-Security issues reported under these rules are rewarded in bitcoin (Lightning or on-chain).
-
-| Severity | Meaning (examples) | Reward |
-|---|---|---|
-| **Critical** | Loss or theft of funds without user cooperation: leak of the recovery words or a private key, payment to a different address or amount than confirmed, weak key randomness, signing without verification | **125,000 sats** |
-| **High** | Loss of funds under realistic conditions: a malicious server causing a double or unintended payment, bypassing the app lock without fingerprint/PIN, another app on the phone obtaining secrets, a wallet that cannot be opened and cannot be restored from the words | **50,000 sats** |
-| **Medium** | Leak of private data (addresses, balances, history) to an app or server that should not get it; bypassing screenshot protection on the recovery-words screen; a bug that permanently prevents use without loss of funds | **12,500 sats** |
-| **Low** | Security weakness with small impact or only under unlikely conditions | **2,500 sats** or credit |
-
-Severity is decided by the author based on real impact. Only the first reporter of a given issue is rewarded.
-
-**Conditions:** reproducible on the **latest release** on GitHub; step-by-step reproduction (a test or proof of
-concept is ideal); no public disclosure until a fix is released (up to 90 days); test only on your own device with
-your own funds (testnet or tiny amounts preferred).
-
-**Out of scope (no reward):** attacks requiring an unlocked phone in the attacker's hands, root, a modified system
-or an unpatched Android; phishing, fake sites/apps and social engineering; bugs in third-party libraries (e.g. BDK)
-not exploitable through Hayek Wallet – please report those upstream; theoretical reports without real impact,
-unverified scanner or AI output; missing "best practices" without a concrete attack, denial of service on your own
-device; the website hayekwallet.org and the author's accounts and devices.
-
-**Safe harbor:** good-faith research under these rules will not be pursued legally. These rules cannot authorize
-attacks on other people's devices, accounts or servers.
-
-Rewards are voluntary, paid by the author personally, and the total budget is limited. The program may end at any
-time; reports received before that will still be handled.
-
