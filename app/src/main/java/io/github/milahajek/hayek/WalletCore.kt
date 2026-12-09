@@ -782,10 +782,6 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
     }
 
     /**
-     * @param selected vybrané mince (txid:vout). Prázdné = automatický výběr (bez zmrazených mincí).
-     * @param avoid mince, které automatický výběr nesmí použít (jiná skupina KYC / bez KYC).
-     */
-    /**
      * Coins that "send all" spends: the manual selection, or every coin the automatic choice may use
      * (not frozen, not from another tag group, not an unconfirmed incoming payment, not from an unverified block).
      * [prepare] takes its inputs from here and the Send screen shows the sum, so the two cannot disagree.
@@ -802,6 +798,10 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         return if (selected.isNotEmpty()) available.filter { it.id in selected } else available
     }
 
+    /**
+     * @param selected vybrané mince (txid:vout). Prázdné = automatický výběr (bez zmrazených mincí).
+     * @param avoid mince, které automatický výběr nesmí použít (jiná skupina KYC / bez KYC).
+     */
     fun prepare(
         to: String, amountSat: Long, feeRateSatVb: Long, sendAll: Boolean, selected: Set<String> = emptySet(),
         avoid: Set<String> = emptySet(), distrusted: Set<String> = emptySet(), unverified: Set<String> = emptySet()

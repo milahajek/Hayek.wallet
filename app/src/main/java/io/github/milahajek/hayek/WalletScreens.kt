@@ -600,7 +600,7 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
         }
         Spacer(Modifier.height(8.dp))
         // "Send all": the field shows what will leave the wallet instead of staying blank (or keeping an old number).
-        val allTotal = if (all) vm.sendAllTotal() else null
+        val allTotal = if (all) vm.sendAllTotal()?.takeIf { it > 0 } else null
         OutlinedTextField(
             value = if (all) allTotal?.toString().orEmpty() else amount,
             onValueChange = {
@@ -613,7 +613,7 @@ fun SendScreen(vm: WalletViewModel, act: FragmentActivity) {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             supportingText = {
                 Text(
-                    if (all) L(
+                    if (all) (allTotal?.let { formatBtc(it) + " · " } ?: "") + L(
                         "Odejde vše. Poplatek se odečte z této částky – přesnou částku pro příjemce uvidíte v dalším kroku.",
                         "Everything will be sent. The fee is taken from this amount – you will see the exact amount for the recipient in the next step.",
                         "Alles wird gesendet. Die Gebühr wird von diesem Betrag abgezogen – den genauen Betrag für den Empfänger siehst du im nächsten Schritt."
