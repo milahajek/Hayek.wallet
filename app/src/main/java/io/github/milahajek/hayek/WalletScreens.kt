@@ -1171,7 +1171,7 @@ private fun HomeTile(
     warning: Boolean = false,
     onClick: () -> Unit
 ) {
-    RaisedTile(TileTint, onClick, modifier, horizontalAlignment = Alignment.Start) {
+    RaisedTile(TileTint, onClick, modifier, horizontalAlignment = Alignment.Start, glow = 0.5f) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             icon()
             Spacer(Modifier.width(6.dp))
@@ -1200,7 +1200,7 @@ private fun CoinsTile(vm: WalletViewModel, modifier: Modifier) {
     val active = coins.filter { !it.frozen }
     val rate = vm.feeEstimates?.normal ?: vm.netStats?.normalFee
     val maxDots = 11
-    RaisedTile(TileTint, { vm.openCoins(Screen.Home) }, modifier, horizontalAlignment = Alignment.Start) {
+    RaisedTile(TileTint, { vm.openCoins(Screen.Home) }, modifier, horizontalAlignment = Alignment.Start, glow = 0.5f) {
         Column(Modifier.fillMaxSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Toll, null, tint = HayekOrange, modifier = Modifier.size(16.dp))

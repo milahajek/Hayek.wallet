@@ -19,7 +19,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -122,10 +124,7 @@ fun HayekButton(
         modifier
             .defaultMinSize(minHeight = 48.dp)
             .pressed3D(p, enabled)
-            .shadow(
-                if (!enabled) 0.dp else 10.dp * (1 - p) + 1.dp, shape,
-                ambientColor = HayekOrangeDeep, spotColor = HayekOrangeDeep
-            )
+            .glow(HayekOrange.copy(alpha = if (dark) 0.6f else 0.4f), if (enabled) 1 - p else 0f, 18.dp)
             .clip(shape)
             // Vypnuté tlačítko je šedé (ne ztlumeně oranžové): je hned vidět, že ještě nejde stisknout,
             // a text zůstává čitelný.
@@ -243,6 +242,7 @@ fun RaisedTile(
     modifier: Modifier = Modifier,
     horizontalAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    glow: Float = 1f,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val src = remember { MutableInteractionSource() }
@@ -252,7 +252,7 @@ fun RaisedTile(
     Column(
         modifier
             .pressed3D(p)
-            .shadow(8.dp * (1 - p) + 1.dp, shape, ambientColor = tint, spotColor = tint)
+            .glow(tint.copy(alpha = (if (dark) 0.6f else 0.35f) * glow), 1 - p, 20.dp)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface)
             .background(
@@ -286,3 +286,24 @@ fun RaisedTile(
         content = content,
     )
 }
+
+/**
+ * Decentní podsvícení v barvě [color]: rozmazaná záře kolem prvku, mírně posunutá dolů.
+ * [strength] 0–1 (při stisku klesá k nule, záře „zhasne“). Kreslí se před ořezem, takže přesahuje okraj.
+ */
+fun Modifier.glow(color: Color, strength: Float, corner: androidx.compose.ui.unit.Dp, radius: androidx.compose.ui.unit.Dp = 12.dp): Modifier =
+    if (strength <= 0.01f) this else this.drawBehind {
+        val r = radius.toPx()
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = android.graphics.Color.TRANSPARENT
+            setShadowLayer(r, 0f, 3.dp.toPx(), color.copy(alpha = color.alpha * strength.coerceIn(0f, 1f)).toArgbInt())
+        }
+        // Tvar musí mít neprůhlednou výplň, jinak Android stín nenakreslí; výplň pak překryje dlaždice sama.
+        paint.color = android.graphics.Color.argb(255, 0, 0, 0)
+        val c = corner.toPx()
+        drawContext.canvas.nativeCanvas.drawRoundRect(0f, 0f, size.width, size.height, c, c, paint)
+    }
+
+private fun Color.toArgbInt(): Int = android.graphics.Color.argb(
+    (alpha * 255).toInt(), (red * 255).toInt(), (green * 255).toInt(), (blue * 255).toInt()
+)

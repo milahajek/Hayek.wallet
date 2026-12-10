@@ -1,0 +1,1 @@
+Buttons and tiles on the home screen now have a soft glow in their own colour (green, red, grey, orange). The glow goes out when you press them.

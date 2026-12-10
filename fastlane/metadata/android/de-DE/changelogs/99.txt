@@ -1,0 +1,1 @@
+Buttons und Kacheln auf der Startseite haben jetzt ein sanftes Leuchten in ihrer eigenen Farbe (Grün, Rot, Grau, Orange). Beim Drücken erlischt es.

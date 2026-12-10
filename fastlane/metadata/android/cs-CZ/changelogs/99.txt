@@ -1,0 +1,1 @@
+Tlačítka a dlaždice na hlavní stránce mají nově jemné podsvícení ve své barvě (zelená, červená, šedá, oranžová). Při stisku podsvícení zhasne.
