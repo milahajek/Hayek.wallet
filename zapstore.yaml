@@ -11,7 +11,52 @@ license: GPL-3.0-or-later
 website: https://hayekwallet.org
 tags: [bitcoin, wallet, lightning, self-custody, privacy]
 
-# Description, icon and screenshots come from fastlane/metadata/android.
+description: |
+  Hayek Wallet is an open-source, self-custodial Bitcoin wallet. A new wallet is created only from your own dice rolls – you supply the randomness yourself and can verify the process independently.
+
+  **⚠ Experimental software. Use it with small amounts only and always write your recovery words on paper.**
+
+  **Keys and backup**
+
+  - 24 words (BIP39) from 99 or more rolls of a six-sided die – the same method as Coldcard and SeedSigner
+  - Optional passphrase with a clear explanation
+  - Backup check: all 24 words, in random order, with suggestions
+  - Words encrypted in Android Keystore (StrongBox where the phone has it)
+  - Standard BIP84 addresses – restore in any common wallet
+
+  **Privacy**
+
+  - Connect to your own node (Electrum server – Fulcrum, ElectRS), or deliberately choose a public server
+  - The app never connects anywhere on its own
+  - Your node's certificate is pinned
+  - No accounts, analytics, ads or telemetry
+  - KYC / no-KYC coin tags so coins don't get mixed by accident
+  - Dust attack protection
+
+  **Payments**
+
+  - Coin control and coin freezing
+  - Fee bumping (RBF), payment requests with an amount, address book
+  - Lightning through your own LND node
+  - Incoming payment notifications
+
+  **Multiple wallets and Coldcard**
+
+  - A pocket wallet for everyday spending and a watch-only wallet for savings
+  - Sign payments with a Coldcard hardware wallet over NFC – the keys never leave it
+  - Watch-only mode (zpub / ypub / xpub or descriptor)
+
+  **Security**
+
+  - Unlock and confirm payments with fingerprint or PIN
+  - Auto-lock, screenshots blocked
+  - Backup of labels (BIP-329) and Lightning channels
+
+  The app is free and available in English, German and Czech. Requires Android 11 or later and a screen lock. Lightning requires your own LND node.
+
+  Seed-from-dice guide without any app: https://hayekwallet.org/dice/
+
+# Icon and screenshots come from fastlane/metadata/android.
 metadata_sources: [fastlane, github]
 
 # Publisher's Nostr public key. zsp ignores it; the Zapstore relay reads it
