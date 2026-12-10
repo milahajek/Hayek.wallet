@@ -1,0 +1,19 @@
+# Zapstore listing (https://zapstore.dev) – read by `zsp publish`.
+# Releases are taken from the GitHub releases of this repository.
+repository: https://github.com/milahajek/Hayek.wallet
+release_source: https://github.com/milahajek/Hayek.wallet
+release_filter: '^v[0-9]+\.[0-9]+\.[0-9]+$'
+match: '\.apk$'
+
+name: Hayek Wallet
+summary: "Bitcoin wallet: seed from dice rolls, your own node, keys only with you"
+license: GPL-3.0-or-later
+website: https://hayekwallet.org
+tags: [bitcoin, wallet, lightning, self-custody, privacy]
+
+# Description, icon and screenshots come from fastlane/metadata/android.
+metadata_sources: [fastlane, github]
+
+# Publisher's Nostr public key. zsp ignores it; the Zapstore relay reads it
+# from this repository to confirm that releases signed with it are the author's.
+pubkey: npub1jehg44962ezlexxcyrm6svgxt4rg50j9zmhpumk9cq4jkkpj6zsqwk7gnm

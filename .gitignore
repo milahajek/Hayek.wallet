@@ -20,3 +20,4 @@ keystore.properties
 
 # Průběžný korpus fuzz testů (Jazzer)
 .cifuzz-corpus/
+.env
