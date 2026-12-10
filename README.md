@@ -118,7 +118,7 @@ Download the APK from [Releases](https://github.com/milahajek/Hayek.wallet/relea
 ## Build
 
 ```bash
-./gradlew assembleRelease
+./gradlew clean assembleRelease
 ```
 
 Without the signing key this produces an unsigned APK in `app/build/outputs/apk/release/`.
@@ -142,6 +142,24 @@ apksigner verify -v --print-certs Hayek_Wallet_X.Y.Z.apk
 ```
 
 The output must start with "Verifies" and contain the line `Signer #1 certificate SHA-256 digest: 88d92fb9ac3ff8a16eda5d570bf67f8ef88c7a97c2b7b26795c1fe97b9090c5d`. A different fingerprint means the APK was not signed by the author – don't install it. Android installs updates only with the same signature anyway; verification matters most for the first install.
+
+## Reproducible build
+
+Releases after 1.31.1 are built from a clean checkout (`./gradlew clean assembleRelease`), so anyone can rebuild the APK from the tagged source and get the same file. Only the signature differs. Two clean builds in different folders give a byte-identical APK.
+
+```bash
+git clone https://github.com/milahajek/Hayek.wallet && cd Hayek.wallet
+git checkout vX.Y.Z
+./gradlew clean assembleRelease
+```
+
+Same toolchain as above: JDK 21, Android SDK platform 36, Gradle from the wrapper. Then compare your unsigned build with the release APK, ignoring the signature, e.g. with [apksigcopier](https://github.com/obfusk/apksigcopier) (used by F-Droid):
+
+```bash
+apksigcopier compare Hayek_Wallet_X.Y.Z.apk --unsigned app/build/outputs/apk/release/app-release-unsigned.apk && echo identical
+```
+
+The SHA-256 of every release APK is listed in its release notes.
 
 ## Verify the dice method
 

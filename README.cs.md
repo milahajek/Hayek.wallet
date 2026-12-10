@@ -113,7 +113,7 @@ Peněženku vyvíjí jeden člověk s pomocí AI a každá zkušenost z běžné
 ## Sestavení
 
 ```bash
-./gradlew assembleRelease
+./gradlew clean assembleRelease
 ```
 
 Bez podpisového klíče vznikne nepodepsané APK v `app/build/outputs/apk/release/`.
@@ -137,6 +137,24 @@ apksigner verify -v --print-certs Hayek_Wallet_X.Y.Z.apk
 ```
 
 Výstup musí začínat „Verifies“ a obsahovat řádek `Signer #1 certificate SHA-256 digest: 88d92fb9ac3ff8a16eda5d570bf67f8ef88c7a97c2b7b26795c1fe97b9090c5d`. Jiný otisk znamená, že APK nepodepsal autor – neinstalujte ho. Aktualizaci Android stejně nainstaluje jen se stejným podpisem; ověření je důležité hlavně u první instalace.
+
+## Reprodukovatelné sestavení
+
+Vydání po verzi 1.31.1 se sestavují načisto (`./gradlew clean assembleRelease`), takže kdokoli může APK sestavit ze zdrojového kódu u značky vydání a dostane stejný soubor. Liší se jen podpis. Dvě sestavení načisto v různých složkách dají bajt po bajtu stejné APK.
+
+```bash
+git clone https://github.com/milahajek/Hayek.wallet && cd Hayek.wallet
+git checkout vX.Y.Z
+./gradlew clean assembleRelease
+```
+
+Nástroje stejné jako výše: JDK 21, Android SDK platforma 36, Gradle z wrapperu. Pak porovnej svoje nepodepsané APK s APK z vydání bez ohledu na podpis, třeba nástrojem [apksigcopier](https://github.com/obfusk/apksigcopier) (používá ho F-Droid):
+
+```bash
+apksigcopier compare Hayek_Wallet_X.Y.Z.apk --unsigned app/build/outputs/apk/release/app-release-unsigned.apk && echo shodne
+```
+
+SHA-256 otisk každého APK je v poznámkách k jeho vydání.
 
 ## Ověření metody kostek
 
