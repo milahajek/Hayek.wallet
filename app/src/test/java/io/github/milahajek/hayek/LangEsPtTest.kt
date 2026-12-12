@@ -120,6 +120,40 @@ class LangEsPtTest {
         listOf("Bisq", "sinónimo", "semana").forEach { assertNull(it, Bip329.tagFromLabel(it)) }
     }
 
+    @Test fun `review findings - more negations, glued labels, old versions can read the file`() {
+        listOf("não KYC", "nao-kyc", "Não KYC (Bisq)", "kein KYC", "keine KYC", "without KYC", "BisqNoKYC", "p2pNoKyc", "NOKYC").forEach {
+            assertEquals(it, CoinTag.NOKYC, Bip329.tagFromLabel(it))
+        }
+        listOf("CasinoKYC", "Juno KYC", "Nano KYC", "Keinemann KYC", "Volcano kyc").forEach {
+            assertNotEquals(it, CoinTag.NOKYC, Bip329.tagFromLabel(it))
+        }
+        // the 1.31.2 reader: a file written in any language must be read correctly by older versions too
+        fun old(label: String): CoinTag? {
+            val l = label.lowercase()
+            if (Regex("""(bez[\s_-]*kyc|no[nt]?[\s_-]*kyc|kyc[\s_-]*free)""").containsMatchIn(l)) return CoinTag.NOKYC
+            if (Regex("""(^|[^a-z])kyc([^a-z]|$)""").containsMatchIn(l)) return CoinTag.KYC
+            return null
+        }
+        all.forEach { lang ->
+            Lang.set(ctx, lang)
+            assertEquals(lang, CoinTag.NOKYC, old(Bip329.tagLabel(CoinTag.NOKYC)))
+            assertEquals(lang, CoinTag.KYC, old(Bip329.tagLabel(CoinTag.KYC)))
+        }
+    }
+
+    private val noPins = object : PinStore {
+        override fun get(hostPort: String): String? = null
+        override fun set(hostPort: String, fingerprint: String) {}
+    }
+    @Test fun `connection diagnostics are recognised in every language`() {
+        all.forEach { lang ->
+            Lang.set(ctx, lang)
+            val text = diagnoseConnection("ssl://127.0.0.1:1", noPins)
+            assertTrue("$lang: $text", isDiagnosticsText(text))
+        }
+        assertTrue(!isDiagnosticsText("Saved."))
+    }
+
     @Test fun `time ago reads naturally`() {
         Lang.set(ctx, "es"); assertEquals("hace 4 min", NetFmt.ago(240))
         Lang.set(ctx, "pt"); assertEquals("há 4 min", NetFmt.ago(240))

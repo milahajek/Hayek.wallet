@@ -501,7 +501,7 @@ fun App(vm: WalletViewModel, act: FragmentActivity) {
                         }
                     }
                 }
-                (msg.contains("Diagnostika") || msg.contains("Diagnostics")) -> {
+                isDiagnosticsText(msg) -> {
                     { TextButton(onClick = { copy(ctx, msg) }) { Text(L("Kopírovat", "Copy", "Kopieren", "Copiar", "Copiar")) } }
                 }
                 else -> null
@@ -511,7 +511,7 @@ fun App(vm: WalletViewModel, act: FragmentActivity) {
                     Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
                         Text(
                             msg,
-                            fontSize = if (msg.contains("Diagnostika") || msg.contains("Diagnostics")) 13.sp else 14.sp
+                            fontSize = if (isDiagnosticsText(msg)) 13.sp else 14.sp
                         )
                     }
                 }

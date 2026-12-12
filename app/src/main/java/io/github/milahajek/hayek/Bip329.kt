@@ -25,16 +25,29 @@ object Bip329 {
         val size get() = notes.size + outputs.size + addresses.size + contacts.size
     }
 
-    fun tagLabel(t: CoinTag) = t.label   // „Bez KYC“ / „KYC“ – čitelné i ve Sparrow
+    /**
+     * Značka v souboru: „Bez KYC“ / „No KYC“ / „KYC“ – čitelné i ve Sparrow. Ve španělštině a portugalštině se zapisuje
+     * anglicky: verze do 1.31.2 by „Sin KYC“ / „Sem KYC“ přečetly jako KYC, tedy opačně.
+     */
+    fun tagLabel(t: CoinTag) = when (Lang.code) {
+        "es", "pt" -> if (t == CoinTag.NOKYC) "No KYC" else "KYC"
+        else -> t.label
+    }
+
+    /** Zápory v jazycích aplikace i v běžných cizích štítcích. */
+    private const val NEG = "bez|no[nt]?|sin|sem|n[ãa]o|ohne|kein|keine|sans|senza|without"
+    /** Zápor jako samostatné slovo („no kyc“, „#nokyc“) nebo na hranici malé/velké písmeno („BisqNoKYC“). */
+    private val NEGATED = Regex("""(?:(?<![\p{L}])|(?<=\p{Ll})(?=\p{Lu}))(?i:$NEG)[\s_-]*(?i:kyc)""")
 
     /**
-     * Rozpozná značku v cizím štítku: „Bez KYC“, „nokyc“, „no-kyc“, „non-KYC“, „#kyc“… Zápor se zkouší první, a to ve všech
-     * jazycích aplikace („Sin KYC“, „Sem KYC“) – jinak by se štítek „bez KYC“ přečetl jako KYC, tedy přesně naopak.
+     * Rozpozná značku v cizím štítku: „Bez KYC“, „nokyc“, „no-kyc“, „non-KYC“, „#kyc“… Zápor se zkouší první, ve všech
+     * jazycích aplikace – jinak by se štítek „bez KYC“ přečetl jako KYC, tedy přesně naopak. Zápor musí být samostatné
+     * slovo: „Casino KYC“ nebo „Juno KYC“ končí na „no“, ale bez KYC nejsou.
      */
     fun tagFromLabel(label: String?): CoinTag? {
-        val l = label?.lowercase() ?: return null
-        // Zápor musí být samostatné slovo: „Casino KYC“ nebo „Juno KYC“ končí na „no“, ale bez KYC nejsou.
-        if (Regex("""(^|[^\p{L}])(bez|no[nt]?|sin|sem|ohne|sans|senza)[\s_-]*kyc""").containsMatchIn(l)) return CoinTag.NOKYC
+        if (label == null) return null
+        if (NEGATED.containsMatchIn(label)) return CoinTag.NOKYC
+        val l = label.lowercase()
         if (Regex("""kyc[\s_-]*free""").containsMatchIn(l)) return CoinTag.NOKYC
         if (Regex("""(^|[^a-z])kyc([^a-z]|$)""").containsMatchIn(l)) return CoinTag.KYC
         return null

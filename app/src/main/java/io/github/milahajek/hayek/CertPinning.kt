@@ -170,6 +170,10 @@ private object DiagnosticOnlyTrust : X509TrustManager {
     override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
 }
 
+/** Pozná výpis diagnostiky spojení v kterémkoli jazyce aplikace (kvůli tlačítku „Kopírovat“ a menšímu písmu). */
+fun isDiagnosticsText(msg: String): Boolean =
+    listOf("Diagnostika", "diagnostika", "Diagnostics", "diagnostics", "Diagnose", "Diagnóstico").any { it in msg }
+
 /**
  * Podrobná diagnostika spojení s uzlem – krok po kroku, každý krok samostatně.
  * Výsledek je text pro uživatele (aby šlo přesně zjistit, kde se spojení zastaví).
