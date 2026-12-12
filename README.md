@@ -58,7 +58,7 @@ What remains open is described above in Known limitations. Please report securit
 
 ## Tests
 
-Run `./gradlew test`. It runs all unit tests (debug and release) and a short fuzz run on stored inputs. The same tests run automatically on GitHub Actions after every push.
+Run `./gradlew test`. It runs all unit tests (debug and release) and a short fuzz run on stored inputs. GitHub Actions runs the debug unit tests (`./gradlew testDebugUnitTest`) automatically after every push.
 
 - **Seed and addresses:** official BIP39 vectors ([trezor/python-mnemonic](https://github.com/trezor/python-mnemonic/blob/master/vectors.json), all 24) and BIP84 ([bitcoin/bips](https://github.com/bitcoin/bips/blob/master/bip-0084.mediawiki)), dice rolls all the way to addresses. Each vector has its source in a comment.
 - **Addresses:** Bitcoin Core vectors (`key_io_valid.json`, `key_io_invalid.json`), BIP173 and BIP350 – valid, other networks, invalid, unsupported segwit versions; QR, paste and address book must decide the same way as payment preparation.

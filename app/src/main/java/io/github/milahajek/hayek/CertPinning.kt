@@ -249,8 +249,9 @@ fun diagnoseConnection(url: String, pins: PinStore): String {
     step(L("4 BDK přímo", "4 BDK directly", "4 BDK direkt", "4 BDK directamente", "4 BDK diretamente")) {
         val c = org.bitcoindevkit.ElectrumClient(url.trim(), null, 15.toUByte(), 0.toUByte(), false)
         val f = c.serverFeatures()
+        val h = c.blockHeadersSubscribe().height
         untrusted(f.serverVersion, 60).let { v ->
-            L("$v, blok ${c.blockHeadersSubscribe().height}", "$v, block ${c.blockHeadersSubscribe().height}", "$v, Block ${c.blockHeadersSubscribe().height}", "$v, bloque ${c.blockHeadersSubscribe().height}", "$v, bloco ${c.blockHeadersSubscribe().height}")
+            L("$v, blok $h", "$v, block $h", "$v, Block $h", "$v, bloque $h", "$v, bloco $h")
         }
     }
     step(L("5 BDK podruhé", "5 BDK second attempt", "5 BDK zweiter Versuch", "5 BDK segundo intento", "5 BDK segunda tentativa")) {

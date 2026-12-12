@@ -114,7 +114,9 @@ class LabelsBackup(
         // Soubor jen doplňuje, co chybí: existující poznámky a značky (KYC / Bez KYC) nepřepíše. Jinak by cizí
         // „záloha“ potichu přeznačila mince a příští platba by propojila obě skupiny.
         val np = notesPrefs()
-        np.edit().apply { l.notes.forEach { (k, v) -> if (!np.contains(k)) putString(k, v) } }.apply()
+        // Kolik toho soubor opravdu přidal – při opakovaném načtení stejné zálohy to musí být nula.
+        var newNotes = 0
+        np.edit().apply { l.notes.forEach { (k, v) -> if (!np.contains(k)) { putString(k, v); newNotes++ } } }.apply()
         labels.notesVersion++
         // Kontakty ze souboru nesmí podvrhnout adresu známému jménu („Brácha“ s cizí adresou) ani přejmenovat
         // existující kontakt – takové se přeskočí. Nové kontakty se vypíšou, aby je šlo zkontrolovat.
@@ -135,9 +137,10 @@ class LabelsBackup(
             contactsModel.contacts = merged; settings.setContactsJson(Contacts.toJson(merged))
         }
         val tp = tagPrefs()
+        var newAddrTags = 0; var newCoinTags = 0
         tp.edit().apply {
-            l.addresses.forEach { (a, t) -> if (!tp.contains("a:$a")) putString("a:$a", t.key) }
-            l.outputs.forEach { (id, o) -> o.tag?.let { if (!tp.contains("c:$id")) putString("c:$id", it.key) } }
+            l.addresses.forEach { (a, t) -> if (!tp.contains("a:$a")) { putString("a:$a", t.key); newAddrTags++ } }
+            l.outputs.forEach { (id, o) -> o.tag?.let { if (!tp.contains("c:$id")) { putString("c:$id", it.key); newCoinTags++ } } }
         }.apply(); labels.tagsVersion++
         var frozen = 0
         val c = core()
@@ -151,14 +154,29 @@ class LabelsBackup(
         }
         if (frozen > 0 && c != null) setCoins(lock.withLock { withContext(Dispatchers.IO) { c.coins() } })
         clearPrepared()
+        val fileCoinTags = l.outputs.count { it.value.tag != null }
+        val nothingNew = newNotes + newCoinTags + newAddrTags + added.size + frozen == 0
         setMessage(
             L(
-                "Štítky načteny ✔\nPoznámky: ${l.notes.size} · značky mincí: ${l.outputs.count { it.value.tag != null }} · značky adres: ${l.addresses.size} · kontakty: ${l.contacts.size}",
-                "Labels imported ✔\nNotes: ${l.notes.size} · coin tags: ${l.outputs.count { it.value.tag != null }} · address tags: ${l.addresses.size} · contacts: ${l.contacts.size}",
-                "Labels importiert ✔\nNotizen: ${l.notes.size} · Coin-Markierungen: ${l.outputs.count { it.value.tag != null }} · Adress-Markierungen: ${l.addresses.size} · Kontakte: ${l.contacts.size}",
-                "Etiquetas importadas ✔\nNotas: ${l.notes.size} · etiquetas de monedas: ${l.outputs.count { it.value.tag != null }} · etiquetas de direcciones: ${l.addresses.size} · contactos: ${l.contacts.size}",
-                "Etiquetas importadas ✔\nNotas: ${l.notes.size} · etiquetas de moedas: ${l.outputs.count { it.value.tag != null }} · etiquetas de endereços: ${l.addresses.size} · contatos: ${l.contacts.size}"
+                "Štítky načteny ✔\nV souboru – poznámky: ${l.notes.size} · značky mincí: $fileCoinTags · značky adres: ${l.addresses.size} · kontakty: ${l.contacts.size}",
+                "Labels imported ✔\nIn the file – notes: ${l.notes.size} · coin tags: $fileCoinTags · address tags: ${l.addresses.size} · contacts: ${l.contacts.size}",
+                "Labels importiert ✔\nIn der Datei – Notizen: ${l.notes.size} · Coin-Markierungen: $fileCoinTags · Adress-Markierungen: ${l.addresses.size} · Kontakte: ${l.contacts.size}",
+                "Etiquetas importadas ✔\nEn el archivo – notas: ${l.notes.size} · etiquetas de monedas: $fileCoinTags · etiquetas de direcciones: ${l.addresses.size} · contactos: ${l.contacts.size}",
+                "Etiquetas importadas ✔\nNo arquivo – notas: ${l.notes.size} · etiquetas de moedas: $fileCoinTags · etiquetas de endereços: ${l.addresses.size} · contatos: ${l.contacts.size}"
             ) +
+                (if (nothingNew) L(
+                    "\nNic nového – všechno už v peněžence bylo.",
+                    "\nNothing new – the wallet already had all of it.",
+                    "\nNichts Neues – alles war schon in der Wallet.",
+                    "\nNada nuevo: la cartera ya lo tenía todo.",
+                    "\nNada novo: a carteira já tinha tudo."
+                ) else L(
+                    "\nNově přidáno – poznámky: $newNotes · značky mincí: $newCoinTags · značky adres: $newAddrTags · kontakty: ${added.size}",
+                    "\nNewly added – notes: $newNotes · coin tags: $newCoinTags · address tags: $newAddrTags · contacts: ${added.size}",
+                    "\nNeu hinzugefügt – Notizen: $newNotes · Coin-Markierungen: $newCoinTags · Adress-Markierungen: $newAddrTags · Kontakte: ${added.size}",
+                    "\nNuevo – notas: $newNotes · etiquetas de monedas: $newCoinTags · etiquetas de direcciones: $newAddrTags · contactos: ${added.size}",
+                    "\nNovo – notas: $newNotes · etiquetas de moedas: $newCoinTags · etiquetas de endereços: $newAddrTags · contatos: ${added.size}"
+                )) +
                 (if (frozen > 0) L(" · zmrazeno mincí: $frozen", " · coins frozen: $frozen", " · eingefrorene Coins: $frozen", " · monedas congeladas: $frozen", " · moedas congeladas: $frozen") else "") +
                 (if (added.isNotEmpty()) L(
                     "\n\nNové kontakty – zkontrolujte jejich adresy: ", "\n\nNew contacts – check their addresses: ",

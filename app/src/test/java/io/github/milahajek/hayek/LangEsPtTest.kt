@@ -160,7 +160,7 @@ class LangEsPtTest {
         Lang.set(ctx, "en"); assertEquals("4 min ago", NetFmt.ago(240))
     }
 
-    @Test fun `fee warnings keep their numbers`() {
+    @Test fun `fee choices keep their time estimates`() {
         listOf("es", "pt").forEach {
             Lang.set(ctx, it)
             assertTrue(it, FeeChoice.entries.all { c -> c == FeeChoice.CUSTOM || c.eta.any(Char::isDigit) })

@@ -308,7 +308,8 @@ fun TxRow(tx: TxItem, vm: WalletViewModel, onClick: () -> Unit) {
                     // Při skrytých částkách se neukazuje ani poplatek (u převodu mezi vlastními adresami je to celý úbytek).
                     if (vm.hideBalance) L("Poplatek •••", "Fee •••", "Gebühr •••", "Comisión •••", "Taxa •••")
                     else L("Poplatek ${formatSat(tx.feeSat)}", "Fee ${formatSat(tx.feeSat)}", "Gebühr ${formatSat(tx.feeSat)}", "Comisión ${formatSat(tx.feeSat)}", "Taxa ${formatSat(tx.feeSat)}") +
-                        (tx.feeRate?.let { " · $it sat/vB" } ?: ""),
+                        // Nedělitelná mezera: číslo sazby se při zalomení nesmí odtrhnout od jednotky.
+                        (tx.feeRate?.let { " · $it\u00A0sat/vB" } ?: ""),
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (vm.txHasDust(tx.txid)) Box(Modifier.padding(top = 4.dp)) {

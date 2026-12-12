@@ -392,6 +392,16 @@ class PrefsCharacterizationTest {
         assertEquals(mapOf("a:$addr1" to "nokyc", "a:$addr3" to "kyc", "c:$txA:0" to "kyc", "c:$txB:3" to "nokyc"), sp("coin_tags").all)
         assertEquals(listOf("Brácha" to addr2, "Petr" to "bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qccfmv3"),
             vm.contacts.map { it.name to it.address }.sortedBy { it.first })
+        // Souhrn říká, co soubor opravdu přidal; druhé načtení téhož souboru nepřidá nic a hláška to řekne.
+        val first = vm.message!!
+        assertTrue(first, first.contains("Nově přidáno") || first.contains("Newly added"))
+        val notesBefore = sp("notes").all.toMap(); val tagsBefore = sp("coin_tags").all.toMap()
+        vm.message = null
+        vm.importLabels(Uri.fromFile(f))
+        idleUntil { vm.message?.startsWith("Štítky načteny") == true || vm.message?.startsWith("Labels imported") == true }
+        val second = vm.message!!
+        assertTrue(second, second.contains("Nic nového") || second.contains("Nothing new"))
+        assertEquals(notesBefore, sp("notes").all); assertEquals(tagsBefore, sp("coin_tags").all)
     }
 
     // ---------- Pomocníci mimo ViewModel, které ViewModel volá ----------
