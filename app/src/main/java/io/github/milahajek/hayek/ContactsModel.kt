@@ -32,17 +32,21 @@ class ContactsModel(
      * se nově neuloží. [replacing] = opravovaný kontakt s neplatnou adresou: po uložení se nahradí novým.
      */
     fun saveContact(name: String, address: String, replacing: Contact? = null): String? {
-        val a = Contacts.normalize(address) ?: return L("Neplatná bitcoinová adresa.", "Invalid bitcoin address.", "Ungültige Bitcoin-Adresse.")
-        val n = name.trim().takeIf { it.isNotEmpty() } ?: return L("Zadejte jméno.", "Enter a name.", "Gib einen Namen ein.")
+        val a = Contacts.normalize(address) ?: return L("Neplatná bitcoinová adresa.", "Invalid bitcoin address.", "Ungültige Bitcoin-Adresse.", "Dirección de bitcoin no válida.", "Endereço de bitcoin inválido.")
+        val n = name.trim().takeIf { it.isNotEmpty() } ?: return L("Zadejte jméno.", "Enter a name.", "Gib einen Namen ein.", "Introduce un nombre.", "Digite um nome.")
         if (stateAddress() == a || coins().any { it.address == a }) return L(
             "Tohle je adresa vaší vlastní peněženky.", "This is an address of your own wallet.",
-            "Das ist eine Adresse deiner eigenen Wallet."
+            "Das ist eine Adresse deiner eigenen Wallet.",
+            "Esta es una dirección de tu propia billetera.",
+            "Este é um endereço da sua própria carteira."
         )
         val others = if (replacing != null) contacts - replacing else contacts
         if (Contacts.nameTaken(others, n, a)) return L(
             "Kontakt „$n“ už máte s jinou adresou. Zvolte jiné jméno.",
             "You already have a contact „$n“ with a different address. Choose another name.",
-            "Du hast bereits einen Kontakt „$n“ mit einer anderen Adresse. Wähle einen anderen Namen."
+            "Du hast bereits einen Kontakt „$n“ mit einer anderen Adresse. Wähle einen anderen Namen.",
+            "Ya tienes un contacto „$n“ con otra dirección. Elige otro nombre.",
+            "Você já tem um contato „$n“ com outro endereço. Escolha outro nome."
         )
         val existing = others.find { it.address == a }
         saveContacts(Contacts.upsert(others, Contact(n.take(60), a, existing?.added ?: System.currentTimeMillis())))

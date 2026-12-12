@@ -34,8 +34,8 @@ class FeeAndBalanceTest {
         }.toByteArray(), sentByUs = true)
     }
 
-    private val amountMsg get() = L("Zadejte částku", "Enter an amount")
-    private val feeMsg get() = L("Poplatek musí být 1–500 sat/vB", "The fee must be 1–500 sat/vB")
+    private val amountMsg get() = L2("Zadejte částku", "Enter an amount")
+    private val feeMsg get() = L2("Poplatek musí být 1–500 sat/vB", "The fee must be 1–500 sat/vB")
 
     /** Odhad velikosti po podpisu: nepodepsaná váha + svědek P2WPKH (≤ 108 WU na vstup) + značka segwit (2 WU). */
     private fun signedVsize(p: PreparedTx): Long {

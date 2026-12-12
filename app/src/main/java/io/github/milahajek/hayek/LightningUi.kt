@@ -61,7 +61,7 @@ fun LightningScreen(vm: WalletViewModel) {
                     }
                     Text(vm.amount(b?.canSendSat ?: 0), fontSize = 30.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        L("můžete poslat", "you can send", "kannst du senden"),
+                        L("můžete poslat", "you can send", "kannst du senden", "puedes enviar", "você pode enviar"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp
                     )
                     Spacer(Modifier.height(6.dp))
@@ -69,7 +69,9 @@ fun LightningScreen(vm: WalletViewModel) {
                         L(
                             "Můžete přijmout: ${vm.amount(b?.canReceiveSat ?: 0)}",
                             "You can receive: ${vm.amount(b?.canReceiveSat ?: 0)}",
-                            "Du kannst empfangen: ${vm.amount(b?.canReceiveSat ?: 0)}"
+                            "Du kannst empfangen: ${vm.amount(b?.canReceiveSat ?: 0)}",
+                            "Puedes recibir: ${vm.amount(b?.canReceiveSat ?: 0)}",
+                            "Você pode receber: ${vm.amount(b?.canReceiveSat ?: 0)}"
                         ),
                         fontSize = 13.sp
                     )
@@ -86,48 +88,50 @@ fun LightningScreen(vm: WalletViewModel) {
                 HayekButton(onClick = { vm.openLnReceive() }, Modifier.weight(1f).height(52.dp)) {
                     Icon(Icons.AutoMirrored.Filled.CallReceived, null)
                     Spacer(Modifier.width(6.dp))
-                    Text(L("Přijmout", "Receive", "Empfangen"))
+                    Text(L("Přijmout", "Receive", "Empfangen", "Recibir", "Receber"))
                 }
                 HayekButton(onClick = { vm.openLnPay() }, Modifier.weight(1f).height(52.dp)) {
                     Icon(Icons.Default.Bolt, null)
                     Spacer(Modifier.width(6.dp))
-                    Text(L("Zaplatit", "Pay", "Bezahlen"))
+                    Text(L("Zaplatit", "Pay", "Bezahlen", "Pagar", "Pagar"))
                 }
             }
             LnBackupCard(vm)
             val chans = vm.lnChannels
             Row(Modifier.padding(top = 18.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    L("Kanály", "Channels", "Kanäle") + (chans?.let { " (${it.size})" } ?: ""),
+                    L("Kanály", "Channels", "Kanäle", "Canales", "Canais") + (chans?.let { " (${it.size})" } ?: ""),
                     fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.weight(1f)
                 )
                 IconButton(onClick = { help = true }) {
                     Icon(
-                        Icons.AutoMirrored.Filled.HelpOutline, L("Co je kanál?", "What is a channel?", "Was ist ein Kanal?"),
+                        Icons.AutoMirrored.Filled.HelpOutline, L("Co je kanál?", "What is a channel?", "Was ist ein Kanal?", "¿Qué es un canal?", "O que é um canal?"),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 IconButton(onClick = { vm.lnRefresh() }, enabled = !vm.busy) {
-                    Icon(Icons.Default.Refresh, L("Obnovit", "Refresh", "Aktualisieren"))
+                    Icon(Icons.Default.Refresh, L("Obnovit", "Refresh", "Aktualisieren", "Actualizar", "Atualizar"))
                 }
             }
             when {
                 chans == null -> Text(
-                    if (vm.busy) L("Načítám kanály…", "Loading channels…", "Lade Kanäle…")
-                    else L("Kanály se nepodařilo načíst.", "Couldn't load the channels.", "Die Kanäle konnten nicht geladen werden."),
+                    if (vm.busy) L("Načítám kanály…", "Loading channels…", "Lade Kanäle…", "Cargando canales…", "Carregando canais…")
+                    else L("Kanály se nepodařilo načíst.", "Couldn't load the channels.", "Die Kanäle konnten nicht geladen werden.", "No se pudieron cargar los canales.", "Não foi possível carregar os canais."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 chans.isEmpty() -> GlassCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
                         Text(
-                            L("Uzel zatím nemá žádný kanál", "The node has no channel yet", "Die Node hat noch keinen Kanal"),
+                            L("Uzel zatím nemá žádný kanál", "The node has no channel yet", "Die Node hat noch keinen Kanal", "El nodo aún no tiene ningún canal", "O nó ainda não tem nenhum canal"),
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
                             L(
                                 "Bez kanálu nejde přes Lightning platit. Kanál se otevírá na RaspiBlitzu (lncli openchannel …).",
                                 "Without a channel you can't pay over Lightning. Channels are opened on RaspiBlitz (lncli openchannel …).",
-                                "Ohne Kanal kannst du nicht über Lightning bezahlen. Kanäle werden auf dem RaspiBlitz geöffnet (lncli openchannel …)."
+                                "Ohne Kanal kannst du nicht über Lightning bezahlen. Kanäle werden auf dem RaspiBlitz geöffnet (lncli openchannel …).",
+                                "Sin un canal no puedes pagar por Lightning. Los canales se abren en RaspiBlitz (lncli openchannel …).",
+                                "Sem um canal você não pode pagar pela Lightning. Os canais são abertos no RaspiBlitz (lncli openchannel …)."
                             ),
                             fontSize = 13.sp
                         )
@@ -139,12 +143,12 @@ fun LightningScreen(vm: WalletViewModel) {
                 }
             }
             Text(
-                L("Historie", "History", "Verlauf"), fontWeight = FontWeight.Bold, fontSize = 17.sp,
+                L("Historie", "History", "Verlauf", "Historial", "Histórico"), fontWeight = FontWeight.Bold, fontSize = 17.sp,
                 modifier = Modifier.padding(top = 10.dp, bottom = 4.dp)
             )
             if (vm.lnHistory.isEmpty()) Text(
-                if (vm.busy) L("Načítám z vašeho uzlu…", "Loading from your node…", "Lade von deiner Node…")
-                else L("Zatím žádné Lightning platby.", "No Lightning payments yet.", "Noch keine Lightning-Zahlungen."),
+                if (vm.busy) L("Načítám z vašeho uzlu…", "Loading from your node…", "Lade von deiner Node…", "Cargando desde tu nodo…", "Carregando do seu nó…")
+                else L("Zatím žádné Lightning platby.", "No Lightning payments yet.", "Noch keine Lightning-Zahlungen.", "Aún no hay pagos Lightning.", "Ainda não há pagamentos Lightning."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -167,7 +171,7 @@ fun LightningScreen(vm: WalletViewModel) {
                 supportingContent = {
                     Text(
                         date +
-                            (if (h.feeSat > 0) L(" · poplatek ${h.feeSat} sat", " · fee ${h.feeSat} sat", " · Gebühr ${h.feeSat} sat") else "") +
+                            (if (h.feeSat > 0) L(" · poplatek ${h.feeSat} sat", " · fee ${h.feeSat} sat", " · Gebühr ${h.feeSat} sat", " · comisión ${h.feeSat} sat", " · taxa ${h.feeSat} sat") else "") +
                             (if (h.memo.isNotBlank()) " · ${untrusted(h.memo, 60)}" else ""),
                         fontSize = 12.sp
                     )
@@ -179,22 +183,24 @@ fun LightningScreen(vm: WalletViewModel) {
     }
     if (help) AlertDialog(
         onDismissRequest = { help = false },
-        confirmButton = { TextButton(onClick = { help = false }) { Text(L("Rozumím", "Got it", "Verstanden")) } },
-        title = { Text(L("Jak fungují kanály", "How channels work", "Wie Kanäle funktionieren")) },
+        confirmButton = { TextButton(onClick = { help = false }) { Text(L("Rozumím", "Got it", "Verstanden", "Entendido", "Entendi")) } },
+        title = { Text(L("Jak fungují kanály", "How channels work", "Wie Kanäle funktionieren", "Cómo funcionan los canales", "Como os canais funcionam")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     L(
                         "Kanál je společná „kasička“ vašeho uzlu a jednoho protějšku, zajištěná transakcí na blockchainu. Platby se pak jen přesouvají mezi oběma stranami – okamžitě a skoro zdarma.",
                         "A channel is a shared „piggy bank“ of your node and one peer, secured by a transaction on the blockchain. Payments then just move between the two sides – instantly and almost for free.",
-                        "Ein Kanal ist eine gemeinsame „Spardose“ deiner Node und einer Gegenstelle, abgesichert durch eine Transaktion auf der Blockchain. Zahlungen wandern dann nur zwischen den beiden Seiten hin und her – sofort und fast kostenlos."
+                        "Ein Kanal ist eine gemeinsame „Spardose“ deiner Node und einer Gegenstelle, abgesichert durch eine Transaktion auf der Blockchain. Zahlungen wandern dann nur zwischen den beiden Seiten hin und her – sofort und fast kostenlos.",
+                        "Un canal es una „hucha“ compartida entre tu nodo y un par, asegurada por una transacción en la blockchain. Los pagos simplemente se mueven entre los dos lados: al instante y casi gratis.",
+                        "Um canal é um „cofrinho“ compartilhado entre o seu nó e um par, garantido por uma transação na blockchain. Os pagamentos simplesmente se movem entre os dois lados: na hora e quase de graça."
                     )
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(12.dp).clip(CircleShape).background(LocalSide))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        L("Vaše strana – to můžete poslat.", "Your side – this much you can send.", "Deine Seite – so viel kannst du senden."),
+                        L("Vaše strana – to můžete poslat.", "Your side – this much you can send.", "Deine Seite – so viel kannst du senden.", "Tu lado: esto es lo que puedes enviar.", "O seu lado: é quanto você pode enviar."),
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -202,7 +208,7 @@ fun LightningScreen(vm: WalletViewModel) {
                     Box(Modifier.size(12.dp).clip(CircleShape).background(RemoteSide))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        L("Strana protějšku – tolik můžete přijmout.", "The peer's side – this much you can receive.", "Seite der Gegenstelle – so viel kannst du empfangen."),
+                        L("Strana protějšku – tolik můžete přijmout.", "The peer's side – this much you can receive.", "Seite der Gegenstelle – so viel kannst du empfangen.", "El lado del par: esto es lo que puedes recibir.", "O lado do par: é quanto você pode receber."),
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -210,21 +216,27 @@ fun LightningScreen(vm: WalletViewModel) {
                     L(
                         "Když platíte, posouvá se hranice doleva (vaše strana ubývá, protějšku přibývá). Když přijímáte, posouvá se doprava. Velikost kanálu zůstává stejná.",
                         "When you pay, the boundary moves left (your side shrinks, the peer's grows). When you receive, it moves right. The channel size stays the same.",
-                        "Wenn du bezahlst, wandert die Grenze nach links (deine Seite schrumpft, die der Gegenstelle wächst). Wenn du empfängst, wandert sie nach rechts. Die Größe des Kanals bleibt gleich."
+                        "Wenn du bezahlst, wandert die Grenze nach links (deine Seite schrumpft, die der Gegenstelle wächst). Wenn du empfängst, wandert sie nach rechts. Die Größe des Kanals bleibt gleich.",
+                        "Cuando pagas, el límite se mueve a la izquierda (tu lado se reduce y el del par crece). Cuando recibes, se mueve a la derecha. El tamaño del canal no cambia.",
+                        "Quando você paga, a divisa se move para a esquerda (o seu lado diminui e o do par cresce). Quando você recebe, ela se move para a direita. O tamanho do canal não muda."
                     )
                 )
                 Text(
                     L(
                         "Kanál, který otevřete vy, je zezačátku celý na vaší straně – proto zatím nemůžete přijímat. Místo pro příjem vznikne, jakmile něco zaplatíte.",
                         "A channel you open is entirely on your side at first – that's why you can't receive yet. Room to receive appears once you pay something.",
-                        "Ein Kanal, den du öffnest, liegt anfangs ganz auf deiner Seite – deshalb kannst du noch nichts empfangen. Platz zum Empfangen entsteht, sobald du etwas bezahlst."
+                        "Ein Kanal, den du öffnest, liegt anfangs ganz auf deiner Seite – deshalb kannst du noch nichts empfangen. Platz zum Empfangen entsteht, sobald du etwas bezahlst.",
+                        "Un canal que abres tú está al principio entero en tu lado; por eso todavía no puedes recibir. El espacio para recibir aparece cuando pagas algo.",
+                        "Um canal que você abre fica, no início, inteiro do seu lado; por isso você ainda não consegue receber. O espaço para receber aparece depois que você paga algo."
                     )
                 )
                 Text(
                     L(
                         "Malá část (rezerva, obvykle 1 %) musí na vaší straně zůstat jako pojistka a nejde utratit. Peníze v kanálu jsou pořád vaše – zavřením kanálu se vrátí na uzel.",
                         "A small part (the reserve, usually 1 %) must stay on your side as a safeguard and can't be spent. The money in the channel is still yours – closing the channel returns it to the node.",
-                        "Ein kleiner Teil (die Reserve, meist 1 %) muss als Absicherung auf deiner Seite bleiben und kann nicht ausgegeben werden. Das Geld im Kanal gehört weiterhin dir – beim Schließen des Kanals geht es an die Node zurück."
+                        "Ein kleiner Teil (die Reserve, meist 1 %) muss als Absicherung auf deiner Seite bleiben und kann nicht ausgegeben werden. Das Geld im Kanal gehört weiterhin dir – beim Schließen des Kanals geht es an die Node zurück.",
+                        "Una pequeña parte (la reserva, normalmente el 1 %) debe quedarse en tu lado como garantía y no se puede gastar. El dinero del canal sigue siendo tuyo: al cerrar el canal vuelve al nodo.",
+                        "Uma pequena parte (a reserva, normalmente 1 %) precisa ficar do seu lado como garantia e não pode ser gasta. O dinheiro no canal continua sendo seu: ao fechar o canal, ele volta para o nó."
                     ),
                     fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -247,9 +259,9 @@ fun ChannelCard(ch: LnChannel, vm: WalletViewModel, openUrl: (String?) -> Unit) 
     val ctx = LocalContext.current
     var expanded by remember(ch.channelPoint) { mutableStateOf(false) }
     val (statusText, statusColor) = when {
-        ch.pending -> L("Otevírá se", "Opening", "Wird geöffnet") to HayekOrange
-        ch.active -> L("Aktivní · ", "Active · ", "Aktiv · ") +
-            (if (ch.private) L("soukromý", "private", "privat") else L("veřejný", "public", "öffentlich")) to Green
+        ch.pending -> L("Otevírá se", "Opening", "Wird geöffnet", "Abriéndose", "Abrindo") to HayekOrange
+        ch.active -> L("Aktivní · ", "Active · ", "Aktiv · ", "Activo · ", "Ativo · ") +
+            (if (ch.private) L("soukromý", "private", "privat", "privado", "privado") else L("veřejný", "public", "öffentlich", "público", "público")) to Green
         else -> "Offline" to MaterialTheme.colorScheme.onSurfaceVariant
     }
     val usable = ch.active && !ch.pending
@@ -279,7 +291,7 @@ fun ChannelCard(ch: LnChannel, vm: WalletViewModel, openUrl: (String?) -> Unit) 
                 Column(horizontalAlignment = Alignment.End) {
                     Text(vm.amount(ch.capacitySat), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     Text(
-                        L("velikost", "capacity", "Kapazität"), fontSize = 11.sp,
+                        L("velikost", "capacity", "Kapazität", "capacidad", "capacidade"), fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -305,7 +317,7 @@ fun ChannelCard(ch: LnChannel, vm: WalletViewModel, openUrl: (String?) -> Unit) 
             Row {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        if (ch.pending) L("Vaše strana", "Your side", "Deine Seite") else L("↑ Můžete poslat", "↑ You can send", "↑ Du kannst senden"),
+                        if (ch.pending) L("Vaše strana", "Your side", "Deine Seite", "Tu lado", "Seu lado") else L("↑ Můžete poslat", "↑ You can send", "↑ Du kannst senden", "↑ Puedes enviar", "↑ Você pode enviar"),
                         fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
@@ -316,8 +328,8 @@ fun ChannelCard(ch: LnChannel, vm: WalletViewModel, openUrl: (String?) -> Unit) 
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        if (ch.pending) L("Strana protějšku", "Peer's side", "Seite der Gegenstelle")
-                        else L("Můžete přijmout ↓", "You can receive ↓", "Du kannst empfangen ↓"),
+                        if (ch.pending) L("Strana protějšku", "Peer's side", "Seite der Gegenstelle", "Lado del par", "Lado do par")
+                        else L("Můžete přijmout ↓", "You can receive ↓", "Du kannst empfangen ↓", "Puedes recibir ↓", "Você pode receber ↓"),
                         fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
@@ -330,17 +342,23 @@ fun ChannelCard(ch: LnChannel, vm: WalletViewModel, openUrl: (String?) -> Unit) 
                 ch.pending -> L(
                     "Kanál čeká na potvrzení v blockchainu (obvykle 3–6 bloků, do hodiny). Pak se zapne sám.",
                     "The channel is waiting for confirmation on the blockchain (usually 3–6 blocks, within an hour). Then it activates by itself.",
-                    "Der Kanal wartet auf die Bestätigung in der Blockchain (meist 3–6 Blöcke, innerhalb einer Stunde). Dann wird er von selbst aktiv."
+                    "Der Kanal wartet auf die Bestätigung in der Blockchain (meist 3–6 Blöcke, innerhalb einer Stunde). Dann wird er von selbst aktiv.",
+                    "El canal espera la confirmación en la blockchain (normalmente 3–6 bloques, menos de una hora). Después se activa solo.",
+                    "O canal aguarda a confirmação na blockchain (normalmente 3–6 blocos, em até uma hora). Depois ele se ativa sozinho."
                 )
                 !ch.active -> L(
                     "Protějšek je teď nedostupný, kanálem nejde platit. Peníze jsou v bezpečí – spojení se obvykle obnoví samo.",
                     "The peer is unreachable right now, so the channel can't be used. Your money is safe – the connection usually comes back by itself.",
-                    "Die Gegenstelle ist gerade nicht erreichbar, der Kanal kann daher nicht genutzt werden. Dein Geld ist sicher – die Verbindung kommt meist von selbst zurück."
+                    "Die Gegenstelle ist gerade nicht erreichbar, der Kanal kann daher nicht genutzt werden. Dein Geld ist sicher – die Verbindung kommt meist von selbst zurück.",
+                    "El par no está accesible ahora mismo, así que el canal no se puede usar. Tu dinero está a salvo: la conexión suele volver sola.",
+                    "O par está inacessível no momento, então o canal não pode ser usado. Seu dinheiro está seguro: a conexão costuma voltar sozinha."
                 )
                 ch.canReceiveSat == 0L -> L(
                     "Na příjem zatím není místo. Uvolní se, jakmile přes tento kanál něco zaplatíte.",
                     "No room to receive yet. It frees up once you pay something through this channel.",
-                    "Noch kein Platz zum Empfangen. Er entsteht, sobald du etwas über diesen Kanal bezahlst."
+                    "Noch kein Platz zum Empfangen. Er entsteht, sobald du etwas über diesen Kanal bezahlst.",
+                    "Aún no hay espacio para recibir. Se libera cuando pagas algo por este canal.",
+                    "Ainda não há espaço para receber. Ele é liberado quando você paga algo por este canal."
                 )
                 else -> null
             }
@@ -356,17 +374,17 @@ fun ChannelCard(ch: LnChannel, vm: WalletViewModel, openUrl: (String?) -> Unit) 
                 Column(Modifier.padding(top = 12.dp)) {
                     HorizontalDivider()
                     Spacer(Modifier.height(10.dp))
-                    DetailRow(L("Otevřel", "Opened by", "Geöffnet von"), if (ch.initiator) "vy" else L("protějšek", "peer", "Gegenstelle"))
+                    DetailRow(L("Otevřel", "Opened by", "Geöffnet von", "Abierto por", "Aberto por"), if (ch.initiator) "vy" else L("protějšek", "peer", "Gegenstelle", "el par", "o par"))
                     if (!ch.pending) DetailRow(
-                        L("Rezerva (nelze utratit)", "Reserve (can't be spent)", "Reserve (nicht ausgebbar)"), vm.amount(ch.reserveSat)
+                        L("Rezerva (nelze utratit)", "Reserve (can't be spent)", "Reserve (nicht ausgebbar)", "Reserva (no se puede gastar)", "Reserva (não pode ser gasta)"), vm.amount(ch.reserveSat)
                     )
                     if (ch.sentSat > 0 || ch.receivedSat > 0) {
-                        DetailRow(L("Odesláno celkem", "Sent in total", "Insgesamt gesendet"), vm.amount(ch.sentSat))
-                        DetailRow(L("Přijato celkem", "Received in total", "Insgesamt empfangen"), vm.amount(ch.receivedSat))
+                        DetailRow(L("Odesláno celkem", "Sent in total", "Insgesamt gesendet", "Enviado en total", "Total enviado"), vm.amount(ch.sentSat))
+                        DetailRow(L("Přijato celkem", "Received in total", "Insgesamt empfangen", "Recibido en total", "Total recebido"), vm.amount(ch.receivedSat))
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        L("Protějšek (veřejný klíč uzlu)", "Peer (node public key)", "Gegenstelle (öffentlicher Schlüssel der Node)"),
+                        L("Protějšek (veřejný klíč uzlu)", "Peer (node public key)", "Gegenstelle (öffentlicher Schlüssel der Node)", "Par (clave pública del nodo)", "Par (chave pública do nó)"),
                         fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
@@ -378,18 +396,18 @@ fun ChannelCard(ch: LnChannel, vm: WalletViewModel, openUrl: (String?) -> Unit) 
                         GlassButton(
                             onClick = {
                                 copy(ctx, ch.peerPubkey)
-                                vm.message = L("Klíč protějšku zkopírován.", "Peer key copied.", "Schlüssel der Gegenstelle kopiert.")
+                                vm.message = L("Klíč protějšku zkopírován.", "Peer key copied.", "Schlüssel der Gegenstelle kopiert.", "Clave del par copiada.", "Chave do par copiada.")
                             },
                             Modifier.weight(1f)
                         ) {
                             Icon(Icons.Default.ContentCopy, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text(L("Klíč", "Key", "Schlüssel"), fontSize = 13.sp)
+                            Text(L("Klíč", "Key", "Schlüssel", "Clave", "Chave"), fontSize = 13.sp)
                         }
                         GlassButton(onClick = { openUrl(vm.txLink(ch.fundingTxid)) }, Modifier.weight(1f)) {
                             Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text(L("Transakce", "Transactions", "Transaktionen"), fontSize = 13.sp)
+                            Text(L("Transakce", "Transactions", "Transaktionen", "Transacciones", "Transações"), fontSize = 13.sp)
                         }
                     }
                 }
@@ -397,7 +415,7 @@ fun ChannelCard(ch: LnChannel, vm: WalletViewModel, openUrl: (String?) -> Unit) 
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.Center) {
                 Icon(
                     if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    if (expanded) L("Méně", "Less", "Weniger") else L("Podrobnosti", "Details", "Details"),
+                    if (expanded) L("Méně", "Less", "Weniger", "Menos", "Menos") else L("Podrobnosti", "Details", "Details", "Detalles", "Detalhes"),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp)
                 )
             }
@@ -425,7 +443,7 @@ fun LnPayScreen(vm: WalletViewModel, act: FragmentActivity) {
     val d = vm.lnDecoded
     LaunchedEffect(Unit) { if (text.isNotBlank() && d == null) vm.lnDecode(text) }
     if (scanning) QrScanDialog(
-        L("Načíst Lightning fakturu", "Scan Lightning invoice", "Lightning-Rechnung scannen"),
+        L("Načíst Lightning fakturu", "Scan Lightning invoice", "Lightning-Rechnung scannen", "Escanear factura Lightning", "Escanear fatura Lightning"),
         onDismiss = { scanning = false },
         onResult = { raw ->
             scanning = false
@@ -436,17 +454,21 @@ fun LnPayScreen(vm: WalletViewModel, act: FragmentActivity) {
             else vm.message = L(
                 "QR kód neobsahuje Lightning fakturu (lnbc…).\n\n${raw.take(200)}",
                 "The QR code doesn't contain a Lightning invoice (lnbc…).\n\n${raw.take(200)}",
-                "Der QR-Code enthält keine Lightning-Rechnung (lnbc…).\n\n${raw.take(200)}"
+                "Der QR-Code enthält keine Lightning-Rechnung (lnbc…).\n\n${raw.take(200)}",
+                "El código QR no contiene una factura Lightning (lnbc…).\n\n${raw.take(200)}",
+                "O código QR não contém uma fatura Lightning (lnbc…).\n\n${raw.take(200)}"
             )
         }
     )
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
-        Text(L("Zaplatit přes Lightning", "Pay over Lightning", "Über Lightning bezahlen"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text(L("Zaplatit přes Lightning", "Pay over Lightning", "Über Lightning bezahlen", "Pagar por Lightning", "Pagar pela Lightning"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Text(
             L(
                 "Platí váš uzel ze svého kanálu. Limit na jednu platbu: ${formatSat(vm.lnLimit)}.",
                 "Your node pays from its channel. Limit per payment: ${formatSat(vm.lnLimit)}.",
-                "Deine Node bezahlt aus ihrem Kanal. Limit pro Zahlung: ${formatSat(vm.lnLimit)}."
+                "Deine Node bezahlt aus ihrem Kanal. Limit pro Zahlung: ${formatSat(vm.lnLimit)}.",
+                "Tu nodo paga desde su canal. Límite por pago: ${formatSat(vm.lnLimit)}.",
+                "O seu nó paga a partir do canal dele. Limite por pagamento: ${formatSat(vm.lnLimit)}."
             ),
             fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -457,12 +479,12 @@ fun LnPayScreen(vm: WalletViewModel, act: FragmentActivity) {
                 text = it.trim()
                 vm.lnDecoded = null
             },
-            label = { Text(L("Faktura (lnbc…)", "Invoice (lnbc…)", "Rechnung (lnbc…)")) },
+            label = { Text(L("Faktura (lnbc…)", "Invoice (lnbc…)", "Rechnung (lnbc…)", "Factura (lnbc…)", "Fatura (lnbc…)")) },
             modifier = Modifier.fillMaxWidth(), maxLines = 4,
             trailingIcon = {
                 Row {
                     IconButton(onClick = { scanning = true }) {
-                        Icon(Icons.Default.QrCodeScanner, L("Načíst QR kód", "Scan QR code", "QR-Code scannen"))
+                        Icon(Icons.Default.QrCodeScanner, L("Načíst QR kód", "Scan QR code", "QR-Code scannen", "Escanear código QR", "Escanear código QR"))
                     }
                     IconButton(
                         onClick = {
@@ -471,7 +493,7 @@ fun LnPayScreen(vm: WalletViewModel, act: FragmentActivity) {
                                 vm.lnDecode(text)
                             }
                         }
-                    ) { Icon(Icons.Default.ContentPaste, L("Vložit", "Paste", "Einfügen")) }
+                    ) { Icon(Icons.Default.ContentPaste, L("Vložit", "Paste", "Einfügen", "Pegar", "Colar")) }
                 }
             }
         )
@@ -481,7 +503,7 @@ fun LnPayScreen(vm: WalletViewModel, act: FragmentActivity) {
                 onClick = { vm.lnDecode(text) }, enabled = text.isNotBlank() && !vm.busy,
                 modifier = Modifier.fillMaxWidth().height(52.dp)
             ) {
-                Text(L("Načíst fakturu", "Load invoice", "Rechnung laden"))
+                Text(L("Načíst fakturu", "Load invoice", "Rechnung laden", "Cargar factura", "Carregar fatura"))
             }
         } else {
             val needAmount = d.amountSat == 0L
@@ -491,7 +513,7 @@ fun LnPayScreen(vm: WalletViewModel, act: FragmentActivity) {
                     value = amount,
                 onValueChange = { wholeNumberInput(it)?.let { v -> amount = v } ?: run { vm.message = WHOLE_NUMBER_HINT } },
                     label = {
-                        Text(L("Částka v satoshi (faktura ji neobsahuje)", "Amount in satoshi (the invoice has none)", "Betrag in Satoshi (die Rechnung enthält keinen)"))
+                        Text(L("Částka v satoshi (faktura ji neobsahuje)", "Amount in satoshi (the invoice has none)", "Betrag in Satoshi (die Rechnung enthält keinen)", "Importe en satoshis (la factura no lo indica)", "Valor em satoshis (a fatura não informa)"))
                     },
                     modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
@@ -504,35 +526,39 @@ fun LnPayScreen(vm: WalletViewModel, act: FragmentActivity) {
             ) {
                 Column(Modifier.padding(16.dp)) {
                     Text(
-                        L("Zkontrolujte platbu – nejde vrátit!", "Check the payment – it can't be reversed!", "Prüfe die Zahlung – sie lässt sich nicht rückgängig machen!"),
+                        L("Zkontrolujte platbu – nejde vrátit!", "Check the payment – it can't be reversed!", "Prüfe die Zahlung – sie lässt sich nicht rückgängig machen!", "Revisa el pago: ¡no se puede revertir!", "Confira o pagamento: ele não pode ser revertido!"),
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        L("Částka: ${formatSat(amt)}", "Amount: ${formatSat(amt)}", "Betrag: ${formatSat(amt)}"),
+                        L("Částka: ${formatSat(amt)}", "Amount: ${formatSat(amt)}", "Betrag: ${formatSat(amt)}", "Importe: ${formatSat(amt)}", "Valor: ${formatSat(amt)}"),
                         fontSize = 18.sp, fontWeight = FontWeight.SemiBold
                     )
                     if (d.description.isNotBlank()) untrusted(d.description, 120).let { desc ->
-                        Text(L("Popis od příjemce: $desc", "Description from the payee: $desc", "Beschreibung vom Empfänger: $desc"))
+                        Text(L("Popis od příjemce: $desc", "Description from the payee: $desc", "Beschreibung vom Empfänger: $desc", "Descripción del beneficiario: $desc", "Descrição do recebedor: $desc"))
                     }
                     Text(
                         L(
                             "Max. poplatek: ${formatSat(vm.lnFeeLimit(amt))}",
                             "Max. fee: ${formatSat(vm.lnFeeLimit(amt))}",
-                            "Max. Gebühr: ${formatSat(vm.lnFeeLimit(amt))}"
+                            "Max. Gebühr: ${formatSat(vm.lnFeeLimit(amt))}",
+                            "Comisión máx.: ${formatSat(vm.lnFeeLimit(amt))}",
+                            "Taxa máx.: ${formatSat(vm.lnFeeLimit(amt))}"
                         ),
                         fontSize = 13.sp
                     )
                     val mins = (d.expiresAt - System.currentTimeMillis() / 1000) / 60
                     Text(
-                        L("Platnost faktury: ještě ${mins} min", "Invoice valid for another ${mins} min", "Rechnung noch ${mins} Min. gültig"),
+                        L("Platnost faktury: ještě ${mins} min", "Invoice valid for another ${mins} min", "Rechnung noch ${mins} Min. gültig", "La factura es válida ${mins} min más", "A fatura vale por mais ${mins} min"),
                         fontSize = 13.sp
                     )
                     Text(
                         L(
                             "Příjemce: ${d.destination.take(12)}…${d.destination.takeLast(6)}",
                             "Recipient: ${d.destination.take(12)}…${d.destination.takeLast(6)}",
-                            "Empfänger: ${d.destination.take(12)}…${d.destination.takeLast(6)}"
+                            "Empfänger: ${d.destination.take(12)}…${d.destination.takeLast(6)}",
+                            "Destinatario: ${d.destination.take(12)}…${d.destination.takeLast(6)}",
+                            "Destinatário: ${d.destination.take(12)}…${d.destination.takeLast(6)}"
                         ),
                         fontFamily = FontFamily.Monospace, fontSize = 12.sp
                     )
@@ -540,7 +566,9 @@ fun LnPayScreen(vm: WalletViewModel, act: FragmentActivity) {
                         L(
                             "⚠ Nad vaším limitem ${formatSat(vm.lnLimit)} – změníte ho v Nastavení.",
                             "⚠ Above your limit of ${formatSat(vm.lnLimit)} – change it in Settings.",
-                            "⚠ Über deinem Limit von ${formatSat(vm.lnLimit)} – ändere es in den Einstellungen."
+                            "⚠ Über deinem Limit von ${formatSat(vm.lnLimit)} – ändere es in den Einstellungen.",
+                            "⚠ Supera tu límite de ${formatSat(vm.lnLimit)}; cámbialo en Ajustes.",
+                            "⚠ Acima do seu limite de ${formatSat(vm.lnLimit)}; altere-o em Configurações."
                         ),
                         color = MaterialTheme.colorScheme.error
                     )
@@ -549,7 +577,9 @@ fun LnPayScreen(vm: WalletViewModel, act: FragmentActivity) {
                             L(
                                 "⚠ Na kanálu je jen ${formatSat(it.canSendSat)}.",
                                 "⚠ The channel only has ${formatSat(it.canSendSat)}.",
-                                "⚠ Der Kanal hat nur ${formatSat(it.canSendSat)}."
+                                "⚠ Der Kanal hat nur ${formatSat(it.canSendSat)}.",
+                                "⚠ El canal solo tiene ${formatSat(it.canSendSat)}.",
+                                "⚠ O canal só tem ${formatSat(it.canSendSat)}."
                             ),
                             color = MaterialTheme.colorScheme.error
                         )
@@ -560,7 +590,7 @@ fun LnPayScreen(vm: WalletViewModel, act: FragmentActivity) {
             HayekButton(
                 onClick = {
                     act.auth(
-                        vm, L("Zaplatit ${formatSat(amt)} přes Lightning", "Pay ${formatSat(amt)} over Lightning", "${formatSat(amt)} über Lightning bezahlen"),
+                        vm, L("Zaplatit ${formatSat(amt)} přes Lightning", "Pay ${formatSat(amt)} over Lightning", "${formatSat(amt)} über Lightning bezahlen", "Pagar ${formatSat(amt)} por Lightning", "Pagar ${formatSat(amt)} pela Lightning"),
                         strong = true
                     ) {
                         vm.lnPay(if (needAmount) amt else null)
@@ -570,7 +600,7 @@ fun LnPayScreen(vm: WalletViewModel, act: FragmentActivity) {
             ) {
                 Icon(Icons.Default.Fingerprint, null)
                 Spacer(Modifier.width(6.dp))
-                Text(if (vm.busy) L("Platím…", "Paying…", "Bezahle…") else L("Zaplatit", "Pay", "Bezahlen"))
+                Text(if (vm.busy) L("Platím…", "Paying…", "Bezahle…", "Pagando…", "Pagando…") else L("Zaplatit", "Pay", "Bezahlen", "Pagar", "Pagar"))
             }
             TextButton(
                 onClick = {
@@ -578,7 +608,7 @@ fun LnPayScreen(vm: WalletViewModel, act: FragmentActivity) {
                     text = ""
                 },
                 Modifier.fillMaxWidth()
-            ) { Text(L("Zrušit", "Cancel", "Abbrechen")) }
+            ) { Text(L("Zrušit", "Cancel", "Abbrechen", "Cancelar", "Cancelar")) }
         }
     }
 }
@@ -593,20 +623,20 @@ fun LnReceiveScreen(vm: WalletViewModel) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(L("Přijmout přes Lightning", "Receive over Lightning", "Über Lightning empfangen"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text(L("Přijmout přes Lightning", "Receive over Lightning", "Über Lightning empfangen", "Recibir por Lightning", "Receber pela Lightning"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         if (inv == null) {
             val canReceive = vm.lnBalance?.canReceiveSat
             OutlinedTextField(
                 value = amount,
                 onValueChange = { wholeNumberInput(it)?.let { v -> amount = v } ?: run { vm.message = WHOLE_NUMBER_HINT } },
-                label = { Text(L("Částka v satoshi", "Amount in satoshi", "Betrag in Satoshi")) }, modifier = Modifier.fillMaxWidth(),
+                label = { Text(L("Částka v satoshi", "Amount in satoshi", "Betrag in Satoshi", "Importe en satoshis", "Valor em satoshis")) }, modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
             )
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = memo, onValueChange = { memo = it.take(100) },
-                label = { Text(L("Popis (nepovinné)", "Description (optional)", "Beschreibung (optional)")) },
+                label = { Text(L("Popis (nepovinné)", "Description (optional)", "Beschreibung (optional)", "Descripción (opcional)", "Descrição (opcional)")) },
                 modifier = Modifier.fillMaxWidth(), singleLine = true
             )
             Spacer(Modifier.height(8.dp))
@@ -616,12 +646,16 @@ fun LnReceiveScreen(vm: WalletViewModel) {
                     if (canReceive == 0L) L(
                         "⚠ Váš kanál zatím neumí přijímat – nejdřív je potřeba přes Lightning něco zaplatit (uvolní se tím místo pro příjem).",
                         "⚠ Your channel can't receive yet – first pay something over Lightning (that frees up room to receive).",
-                        "⚠ Dein Kanal kann noch nichts empfangen – bezahle zuerst etwas über Lightning (das schafft Platz zum Empfangen)."
+                        "⚠ Dein Kanal kann noch nichts empfangen – bezahle zuerst etwas über Lightning (das schafft Platz zum Empfangen).",
+                        "⚠ Tu canal aún no puede recibir: primero paga algo por Lightning (eso libera espacio para recibir).",
+                        "⚠ O seu canal ainda não pode receber: primeiro pague algo pela Lightning (isso libera espaço para receber)."
                     )
                     else L(
                         "Kanál teď umí přijmout až ${formatSat(canReceive)}.",
                         "The channel can now receive up to ${formatSat(canReceive)}.",
-                        "Der Kanal kann jetzt bis zu ${formatSat(canReceive)} empfangen."
+                        "Der Kanal kann jetzt bis zu ${formatSat(canReceive)} empfangen.",
+                        "El canal puede recibir ahora hasta ${formatSat(canReceive)}.",
+                        "O canal agora pode receber até ${formatSat(canReceive)}."
                     ),
                     fontSize = 13.sp, textAlign = TextAlign.Center,
                     color = if (canReceive == 0L || a > canReceive) MaterialTheme.colorScheme.error
@@ -632,19 +666,19 @@ fun LnReceiveScreen(vm: WalletViewModel) {
             HayekButton(
                 onClick = { vm.lnCreateInvoice(amount.toLong(), memo.trim()) },
                 enabled = (amount.toLongOrNull() ?: 0) > 0 && !vm.busy, modifier = Modifier.fillMaxWidth().height(52.dp)
-            ) { Text(L("Vytvořit fakturu", "Create invoice", "Rechnung erstellen")) }
+            ) { Text(L("Vytvořit fakturu", "Create invoice", "Rechnung erstellen", "Crear factura", "Criar fatura")) }
         } else if (vm.lnInvoicePaid) {
             Icon(Icons.Default.CheckCircle, null, tint = Green, modifier = Modifier.size(96.dp))
             Text(
-                L("Přijato ⚡ ${formatSat(inv.amountSat)}", "Received ⚡ ${formatSat(inv.amountSat)}", "Empfangen ⚡ ${formatSat(inv.amountSat)}"),
+                L("Přijato ⚡ ${formatSat(inv.amountSat)}", "Received ⚡ ${formatSat(inv.amountSat)}", "Empfangen ⚡ ${formatSat(inv.amountSat)}", "Recibido ⚡ ${formatSat(inv.amountSat)}", "Recebido ⚡ ${formatSat(inv.amountSat)}"),
                 fontSize = 22.sp, fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(16.dp))
-            HayekButton(onClick = { vm.openLightning() }, Modifier.fillMaxWidth()) { Text(L("Hotovo", "Done", "Fertig")) }
+            HayekButton(onClick = { vm.openLightning() }, Modifier.fillMaxWidth()) { Text(L("Hotovo", "Done", "Fertig", "Listo", "Concluído")) }
         } else {
             val bmp = remember(inv) { qrBitmap("lightning:" + inv.paymentRequest.uppercase(), 720) }
             Image(
-                bmp.asImageBitmap(), L("QR kód faktury", "Invoice QR code", "QR-Code der Rechnung"),
+                bmp.asImageBitmap(), L("QR kód faktury", "Invoice QR code", "QR-Code der Rechnung", "Código QR de la factura", "Código QR da fatura"),
                 Modifier.size(280.dp).background(Color.White).padding(8.dp)
             )
             Spacer(Modifier.height(8.dp))
@@ -655,7 +689,7 @@ fun LnReceiveScreen(vm: WalletViewModel) {
                 Icon(Icons.Default.HourglassTop, null, Modifier.size(18.dp), tint = HayekOrange)
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    L("Čekám na zaplacení… (platnost 1 hodina)", "Waiting for payment… (valid for 1 hour)", "Warte auf Zahlung… (1 Stunde gültig)"),
+                    L("Čekám na zaplacení… (platnost 1 hodina)", "Waiting for payment… (valid for 1 hour)", "Warte auf Zahlung… (1 Stunde gültig)", "Esperando el pago… (válida durante 1 hora)", "Aguardando o pagamento… (válida por 1 hora)"),
                     fontSize = 13.sp
                 )
             }
@@ -664,25 +698,25 @@ fun LnReceiveScreen(vm: WalletViewModel) {
                 GlassButton(
                     onClick = {
                         copy(ctx, inv.paymentRequest)
-                        vm.message = L("Faktura zkopírována.", "Invoice copied.", "Rechnung kopiert.")
+                        vm.message = L("Faktura zkopírována.", "Invoice copied.", "Rechnung kopiert.", "Factura copiada.", "Fatura copiada.")
                     },
                     Modifier.weight(1f)
                 ) {
                     Icon(Icons.Default.ContentCopy, null)
                     Spacer(Modifier.width(6.dp))
-                    Text(L("Kopírovat", "Copy", "Kopieren"))
+                    Text(L("Kopírovat", "Copy", "Kopieren", "Copiar", "Copiar"))
                 }
                 GlassButton(onClick = {
                     ctx.startActivity(
                         Intent.createChooser(
                             Intent(Intent.ACTION_SEND).setType("text/plain")
                                 .putExtra(Intent.EXTRA_TEXT, inv.paymentRequest),
-                            L("Sdílet fakturu", "Share invoice", "Rechnung teilen")
+                            L("Sdílet fakturu", "Share invoice", "Rechnung teilen", "Compartir factura", "Compartilhar fatura")
                         )
                     )
-                }, Modifier.weight(1f)) { Text(L("Sdílet", "Share", "Teilen")) }
+                }, Modifier.weight(1f)) { Text(L("Sdílet", "Share", "Teilen", "Compartir", "Compartilhar")) }
             }
-            TextButton(onClick = { vm.openLnReceive() }) { Text(L("Nová faktura", "New invoice", "Neue Rechnung")) }
+            TextButton(onClick = { vm.openLnReceive() }) { Text(L("Nová faktura", "New invoice", "Neue Rechnung", "Nueva factura", "Nova fatura")) }
         }
     }
 }
@@ -712,7 +746,7 @@ fun LnSetupScreen(vm: WalletViewModel, act: FragmentActivity) {
         vm.lnProbe(cfg, onNeedConfirm = { fp -> confirmFp = cfg to fp }, onOk = { info -> tested = cfg to info })
     }
     if (scanning) QrScanDialog(
-        L("Načíst QR z RaspiBlitzu", "Scan QR from RaspiBlitz", "QR vom RaspiBlitz scannen"),
+        L("Načíst QR z RaspiBlitzu", "Scan QR from RaspiBlitz", "QR vom RaspiBlitz scannen", "Escanear QR de RaspiBlitz", "Escanear QR do RaspiBlitz"),
         onDismiss = { scanning = false },
         onResult = { raw ->
             scanning = false
@@ -723,28 +757,34 @@ fun LnSetupScreen(vm: WalletViewModel, act: FragmentActivity) {
             else vm.message = L(
                 "Tohle není QR kód „lndconnect“. Zkontrolujte příkaz na uzlu.",
                 "This is not an „lndconnect“ QR code. Check the command on the node.",
-                "Das ist kein „lndconnect“-QR-Code. Prüfe den Befehl auf der Node."
+                "Das ist kein „lndconnect“-QR-Code. Prüfe den Befehl auf der Node.",
+                "Este no es un código QR „lndconnect“. Revisa el comando en el nodo.",
+                "Este não é um código QR „lndconnect“. Confira o comando no nó."
             )
         }
     )
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
-        Text(L("Připojit Lightning uzel", "Connect Lightning node", "Lightning-Node verbinden"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text(L("Připojit Lightning uzel", "Connect Lightning node", "Lightning-Node verbinden", "Conectar nodo Lightning", "Conectar nó Lightning"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Text(
             L(
                 "Peněženka bude ovládat LND na vašem RaspiBlitzu. Telefon dostane omezený klíč: umí platit z kanálů a vytvářet faktury, ",
                 "The wallet will control LND on your RaspiBlitz. The phone gets a restricted key: it can pay from channels and create invoices, ",
-                "Die Wallet steuert LND auf deinem RaspiBlitz. Das Telefon bekommt einen eingeschränkten Schlüssel: Es kann aus Kanälen bezahlen und Rechnungen erstellen, "
+                "Die Wallet steuert LND auf deinem RaspiBlitz. Das Telefon bekommt einen eingeschränkten Schlüssel: Es kann aus Kanälen bezahlen und Rechnungen erstellen, ",
+                "La billetera controlará LND en tu RaspiBlitz. El teléfono recibe una clave restringida: puede pagar desde los canales y crear facturas, ",
+                "A carteira vai controlar o LND no seu RaspiBlitz. O telefone recebe uma chave restrita: ela pode pagar a partir dos canais e criar faturas, "
             ) +
                 L(
                     "ale nemůže poslat bitcoiny z uzlu na blockchain, otevírat ani zavírat kanály. Prostředky v kanálech utratit umí – proto je tu limit na jednu platbu.",
                     "but it can't send bitcoin from the node on-chain, or open or close channels. It can spend the funds in the channels – hence the per-payment limit.",
-                    "aber es kann keine Bitcoin on-chain von der Node senden und keine Kanäle öffnen oder schließen. Das Guthaben in den Kanälen kann es ausgeben – daher das Limit pro Zahlung."
+                    "aber es kann keine Bitcoin on-chain von der Node senden und keine Kanäle öffnen oder schließen. Das Guthaben in den Kanälen kann es ausgeben – daher das Limit pro Zahlung.",
+                    "pero no puede enviar bitcoin on-chain desde el nodo, ni abrir o cerrar canales. Sí puede gastar los fondos de los canales; de ahí el límite por pago.",
+                    "mas não pode enviar bitcoin on-chain a partir do nó, nem abrir ou fechar canais. Ela pode gastar os fundos dos canais; por isso existe o limite por pagamento."
                 ),
             fontSize = 14.sp
         )
         Spacer(Modifier.height(12.dp))
         Text(
-            L("1. Na RaspiBlitzu (SSH, mimo menu) spusťte:", "1. On RaspiBlitz (SSH, outside the menu) run:", "1. Führe auf dem RaspiBlitz (SSH, außerhalb des Menüs) aus:"),
+            L("1. Na RaspiBlitzu (SSH, mimo menu) spusťte:", "1. On RaspiBlitz (SSH, outside the menu) run:", "1. Führe auf dem RaspiBlitz (SSH, außerhalb des Menüs) aus:", "1. En RaspiBlitz (SSH, fuera del menú) ejecuta:", "1. No RaspiBlitz (SSH, fora do menu) execute:"),
             fontWeight = FontWeight.SemiBold
         )
         val cmd = lndSetupCommand(host.ifBlank { "IP-UZLU:8080" })
@@ -756,15 +796,15 @@ fun LnSetupScreen(vm: WalletViewModel, act: FragmentActivity) {
         TextButton(
             onClick = {
                 copy(ctx, cmd)
-                vm.message = L("Příkaz zkopírován.", "Command copied.", "Befehl kopiert.")
+                vm.message = L("Příkaz zkopírován.", "Command copied.", "Befehl kopiert.", "Comando copiado.", "Comando copiado.")
             }
         ) {
             Icon(Icons.Default.ContentCopy, null)
             Spacer(Modifier.width(6.dp))
-            Text(L("Kopírovat příkaz", "Copy command", "Befehl kopieren"))
+            Text(L("Kopírovat příkaz", "Copy command", "Befehl kopieren", "Copiar comando", "Copiar comando"))
         }
         Text(
-            L("2. Naskenujte QR kód, který se objeví:", "2. Scan the QR code that appears:", "2. Scanne den QR-Code, der erscheint:"),
+            L("2. Naskenujte QR kód, který se objeví:", "2. Scan the QR code that appears:", "2. Scanne den QR-Code, der erscheint:", "2. Escanea el código QR que aparece:", "2. Escaneie o código QR que aparecer:"),
             fontWeight = FontWeight.SemiBold
         )
         Spacer(Modifier.height(6.dp))
@@ -774,11 +814,11 @@ fun LnSetupScreen(vm: WalletViewModel, act: FragmentActivity) {
         ) {
             Icon(Icons.Default.QrCodeScanner, null)
             Spacer(Modifier.width(6.dp))
-            Text(L("Naskenovat QR z uzlu", "Scan QR from the node", "QR von der Node scannen"))
+            Text(L("Naskenovat QR z uzlu", "Scan QR from the node", "QR von der Node scannen", "Escanear QR del nodo", "Escanear QR do nó"))
         }
         Spacer(Modifier.height(12.dp))
         Text(
-            L("…nebo zadejte ručně:", "…or enter manually:", "…oder manuell eingeben:"),
+            L("…nebo zadejte ručně:", "…or enter manually:", "…oder manuell eingeben:", "…o introdúcelo a mano:", "…ou digite manualmente:"),
             fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         OutlinedTextField(
@@ -787,7 +827,7 @@ fun LnSetupScreen(vm: WalletViewModel, act: FragmentActivity) {
                 host = it.trim()
                 tested = null
             },
-            label = { Text(L("Adresa uzlu", "Node address", "Adresse der Node")) },
+            label = { Text(L("Adresa uzlu", "Node address", "Adresse der Node", "Dirección del nodo", "Endereço do nó")) },
             placeholder = { Text("192.168.1.10:8080") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false)
         )
@@ -797,7 +837,7 @@ fun LnSetupScreen(vm: WalletViewModel, act: FragmentActivity) {
                 mac = it.trim()
                 tested = null
             },
-            label = { Text(L("Macaroon (hex) nebo lndconnect://…", "Macaroon (hex) or lndconnect://…", "Macaroon (hex) oder lndconnect://…")) },
+            label = { Text(L("Macaroon (hex) nebo lndconnect://…", "Macaroon (hex) or lndconnect://…", "Macaroon (hex) oder lndconnect://…", "Macaroon (hex) o lndconnect://…", "Macaroon (hex) ou lndconnect://…")) },
             modifier = Modifier.fillMaxWidth(), maxLines = 3,
             trailingIcon = {
                 IconButton(
@@ -807,14 +847,14 @@ fun LnSetupScreen(vm: WalletViewModel, act: FragmentActivity) {
                             tested = null
                         }
                     }
-                ) { Icon(Icons.Default.ContentPaste, L("Vložit", "Paste", "Einfügen")) }
+                ) { Icon(Icons.Default.ContentPaste, L("Vložit", "Paste", "Einfügen", "Pegar", "Colar")) }
             }
         )
         Spacer(Modifier.height(8.dp))
         GlassButton(
             onClick = { tryConnect(mac, host) }, enabled = mac.isNotBlank() && !vm.busy,
             modifier = Modifier.fillMaxWidth()
-        ) { Text(L("Vyzkoušet spojení", "Test connection", "Verbindung testen")) }
+        ) { Text(L("Vyzkoušet spojení", "Test connection", "Verbindung testen", "Probar conexión", "Testar conexão")) }
 
         confirmFp?.let { (cfg, fp) ->
             Spacer(Modifier.height(12.dp))
@@ -823,12 +863,14 @@ fun LnSetupScreen(vm: WalletViewModel, act: FragmentActivity) {
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
             ) {
                 Column(Modifier.padding(16.dp)) {
-                    Text(L("Ověřte certifikát uzlu", "Verify the node certificate", "Zertifikat der Node prüfen"), fontWeight = FontWeight.Bold)
+                    Text(L("Ověřte certifikát uzlu", "Verify the node certificate", "Zertifikat der Node prüfen", "Verifica el certificado del nodo", "Verifique o certificado do nó"), fontWeight = FontWeight.Bold)
                     Text(
                         L(
                             "QR kód neobsahoval otisk certifikátu. Přístupový klíč zatím nebyl odeslán. Porovnejte otisk se svým uzlem:",
                             "The QR code didn't include the certificate fingerprint. The access key hasn't been sent yet. Compare the fingerprint with your node:",
-                            "Der QR-Code enthielt keinen Fingerabdruck des Zertifikats. Der Zugangsschlüssel wurde noch nicht gesendet. Vergleiche den Fingerabdruck mit deiner Node:"
+                            "Der QR-Code enthielt keinen Fingerabdruck des Zertifikats. Der Zugangsschlüssel wurde noch nicht gesendet. Vergleiche den Fingerabdruck mit deiner Node:",
+                            "El código QR no incluía la huella del certificado. La clave de acceso aún no se ha enviado. Compara la huella con tu nodo:",
+                            "O código QR não incluía a impressão digital do certificado. A chave de acesso ainda não foi enviada. Compare a impressão digital com o seu nó:"
                         ),
                         fontSize = 13.sp
                     )
@@ -839,7 +881,9 @@ fun LnSetupScreen(vm: WalletViewModel, act: FragmentActivity) {
                         L(
                             "Na RaspiBlitzu: openssl x509 -in ~/.lnd/tls.cert -noout -fingerprint -sha256",
                             "On RaspiBlitz: openssl x509 -in ~/.lnd/tls.cert -noout -fingerprint -sha256",
-                            "Auf dem RaspiBlitz: openssl x509 -in ~/.lnd/tls.cert -noout -fingerprint -sha256"
+                            "Auf dem RaspiBlitz: openssl x509 -in ~/.lnd/tls.cert -noout -fingerprint -sha256",
+                            "En RaspiBlitz: openssl x509 -in ~/.lnd/tls.cert -noout -fingerprint -sha256",
+                            "No RaspiBlitz: openssl x509 -in ~/.lnd/tls.cert -noout -fingerprint -sha256"
                         ),
                         fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -851,10 +895,10 @@ fun LnSetupScreen(vm: WalletViewModel, act: FragmentActivity) {
                         },
                         enabled = !vm.busy, modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(L("Otisk souhlasí – připojit", "Fingerprint matches – connect", "Fingerabdruck stimmt – verbinden"))
+                        Text(L("Otisk souhlasí – připojit", "Fingerprint matches – connect", "Fingerabdruck stimmt – verbinden", "La huella coincide: conectar", "A impressão digital confere: conectar"))
                     }
                     TextButton(onClick = { confirmFp = null }, Modifier.fillMaxWidth()) {
-                        Text(L("Nesouhlasí – zrušit", "Doesn't match – cancel", "Stimmt nicht – abbrechen"))
+                        Text(L("Nesouhlasí – zrušit", "Doesn't match – cancel", "Stimmt nicht – abbrechen", "No coincide: cancelar", "Não confere: cancelar"))
                     }
                 }
             }
@@ -868,7 +912,7 @@ fun LnSetupScreen(vm: WalletViewModel, act: FragmentActivity) {
                         Icon(Icons.Default.VerifiedUser, null, tint = Green)
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            L("Spojeno s uzlem „${info.alias}“", "Connected to node „${info.alias}“", "Verbunden mit Node „${info.alias}“"),
+                            L("Spojeno s uzlem „${info.alias}“", "Connected to node „${info.alias}“", "Verbunden mit Node „${info.alias}“", "Conectado al nodo „${info.alias}“", "Conectado ao nó „${info.alias}“"),
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -876,15 +920,17 @@ fun LnSetupScreen(vm: WalletViewModel, act: FragmentActivity) {
                         L(
                             "LND ${info.version} · aktivní kanály: ${info.activeChannels}",
                             "LND ${info.version} · active channels: ${info.activeChannels}",
-                            "LND ${info.version} · aktive Kanäle: ${info.activeChannels}"
+                            "LND ${info.version} · aktive Kanäle: ${info.activeChannels}",
+                            "LND ${info.version} · canales activos: ${info.activeChannels}",
+                            "LND ${info.version} · canais ativos: ${info.activeChannels}"
                         ) +
-                            if (!info.syncedToChain) L(" · ⚠ nesynchronizováno", " · ⚠ not synced", " · ⚠ nicht synchronisiert") else "",
+                            if (!info.syncedToChain) L(" · ⚠ nesynchronizováno", " · ⚠ not synced", " · ⚠ nicht synchronisiert", " · ⚠ no sincronizado", " · ⚠ não sincronizado") else "",
                         fontSize = 13.sp
                     )
                     Spacer(Modifier.height(6.dp))
                     @Suppress("UNUSED_VARIABLE") val pv = vm.pinVersion
                     Text(
-                        L("Certifikát uzlu (SHA-256) – připnutý:", "Node certificate (SHA-256) – pinned:", "Zertifikat der Node (SHA-256) – gepinnt:"),
+                        L("Certifikát uzlu (SHA-256) – připnutý:", "Node certificate (SHA-256) – pinned:", "Zertifikat der Node (SHA-256) – gepinnt:", "Certificado del nodo (SHA-256), fijado:", "Certificado do nó (SHA-256), fixado:"),
                         fontSize = 12.sp
                     )
                     Text(
@@ -895,7 +941,9 @@ fun LnSetupScreen(vm: WalletViewModel, act: FragmentActivity) {
                         L(
                             "Pro kontrolu na uzlu: openssl x509 -in /mnt/hdd/lnd/tls.cert -noout -fingerprint -sha256",
                             "To check on the node: openssl x509 -in /mnt/hdd/lnd/tls.cert -noout -fingerprint -sha256",
-                            "Zur Kontrolle auf der Node: openssl x509 -in /mnt/hdd/lnd/tls.cert -noout -fingerprint -sha256"
+                            "Zur Kontrolle auf der Node: openssl x509 -in /mnt/hdd/lnd/tls.cert -noout -fingerprint -sha256",
+                            "Para comprobarlo en el nodo: openssl x509 -in /mnt/hdd/lnd/tls.cert -noout -fingerprint -sha256",
+                            "Para conferir no nó: openssl x509 -in /mnt/hdd/lnd/tls.cert -noout -fingerprint -sha256"
                         ),
                         fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -903,7 +951,7 @@ fun LnSetupScreen(vm: WalletViewModel, act: FragmentActivity) {
                     HayekButton(
                         onClick = {
                             act.auth(
-                                vm, L("Uložit připojení k Lightning uzlu", "Save the Lightning node connection", "Verbindung zur Lightning-Node speichern"),
+                                vm, L("Uložit připojení k Lightning uzlu", "Save the Lightning node connection", "Verbindung zur Lightning-Node speichern", "Guardar la conexión con el nodo Lightning", "Salvar a conexão com o nó Lightning"),
                                 strong = true
                             ) {
                                 vm.lnSave(cfg)
@@ -913,7 +961,7 @@ fun LnSetupScreen(vm: WalletViewModel, act: FragmentActivity) {
                     ) {
                         Icon(Icons.Default.Fingerprint, null)
                         Spacer(Modifier.width(6.dp))
-                        Text(L("Uložit a používat", "Save and use", "Speichern und verwenden"))
+                        Text(L("Uložit a používat", "Save and use", "Speichern und verwenden", "Guardar y usar", "Salvar e usar"))
                     }
                 }
             }
@@ -927,7 +975,7 @@ fun LnSettingsSection(vm: WalletViewModel, act: FragmentActivity) {
     var confirm by remember { mutableStateOf(false) }
     var limit by remember { mutableStateOf(vm.lnLimit.toString()) }
     Text(
-        L("⚡ Lightning (váš LND uzel)", "⚡ Lightning (your LND node)", "⚡ Lightning (deine LND-Node)"),
+        L("⚡ Lightning (váš LND uzel)", "⚡ Lightning (your LND node)", "⚡ Lightning (deine LND-Node)", "⚡ Lightning (tu nodo LND)", "⚡ Lightning (seu nó LND)"),
         fontSize = 20.sp, fontWeight = FontWeight.Bold
     )
     if (!vm.lnConfigured) {
@@ -935,7 +983,9 @@ fun LnSettingsSection(vm: WalletViewModel, act: FragmentActivity) {
             L(
                 "Platby přes Lightning z vašeho RaspiBlitzu. Telefon dostane omezený klíč – nemůže poslat bitcoiny z uzlu na blockchain ani zavírat kanály.",
                 "Lightning payments from your RaspiBlitz. The phone gets a restricted key – it can't send bitcoin from the node on-chain or close channels.",
-                "Lightning-Zahlungen von deinem RaspiBlitz. Das Telefon bekommt einen eingeschränkten Schlüssel – es kann keine Bitcoin on-chain von der Node senden und keine Kanäle schließen."
+                "Lightning-Zahlungen von deinem RaspiBlitz. Das Telefon bekommt einen eingeschränkten Schlüssel – es kann keine Bitcoin on-chain von der Node senden und keine Kanäle schließen.",
+                "Pagos Lightning desde tu RaspiBlitz. El teléfono recibe una clave restringida: no puede enviar bitcoin on-chain desde el nodo ni cerrar canales.",
+                "Pagamentos Lightning a partir do seu RaspiBlitz. O telefone recebe uma chave restrita: ela não pode enviar bitcoin on-chain a partir do nó nem fechar canais."
             ),
             fontSize = 14.sp
         )
@@ -943,7 +993,7 @@ fun LnSettingsSection(vm: WalletViewModel, act: FragmentActivity) {
         HayekButton(onClick = { vm.screen = Screen.LnSetup }, Modifier.fillMaxWidth()) {
             Icon(Icons.Default.Bolt, null)
             Spacer(Modifier.width(6.dp))
-            Text(L("Připojit Lightning", "Connect Lightning", "Lightning verbinden"))
+            Text(L("Připojit Lightning", "Connect Lightning", "Lightning verbinden", "Conectar Lightning", "Conectar Lightning"))
         }
         return
     }
@@ -951,20 +1001,22 @@ fun LnSettingsSection(vm: WalletViewModel, act: FragmentActivity) {
         L(
             "Připojeno: ${vm.lnConfig?.hostPort ?: "(odemkněte peněženku)"}",
             "Connected: ${vm.lnConfig?.hostPort ?: "(unlock the wallet)"}",
-            "Verbunden: ${vm.lnConfig?.hostPort ?: "(Wallet entsperren)"}"
+            "Verbunden: ${vm.lnConfig?.hostPort ?: "(Wallet entsperren)"}",
+            "Conectado: ${vm.lnConfig?.hostPort ?: "(desbloquea la billetera)"}",
+            "Conectado: ${vm.lnConfig?.hostPort ?: "(desbloqueie a carteira)"}"
         ) + (vm.lnInfo?.let { " · ${it.alias}" } ?: ""),
         fontSize = 14.sp
     )
     vm.lnPinned()?.let {
         Text(
-            L("Certifikát: ${it.take(23)}…", "Certificate: ${it.take(23)}…", "Zertifikat: ${it.take(23)}…"),
+            L("Certifikát: ${it.take(23)}…", "Certificate: ${it.take(23)}…", "Zertifikat: ${it.take(23)}…", "Certificado: ${it.take(23)}…", "Certificado: ${it.take(23)}…"),
             fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
     Spacer(Modifier.height(8.dp))
     OutlinedTextField(
         value = limit, onValueChange = { wholeNumberInput(it)?.let { v -> limit = v } ?: run { vm.message = WHOLE_NUMBER_HINT } },
-        label = { Text(L("Limit na jednu platbu (sat)", "Limit per payment (sat)", "Limit pro Zahlung (sat)")) },
+        label = { Text(L("Limit na jednu platbu (sat)", "Limit per payment (sat)", "Limit pro Zahlung (sat)", "Límite por pago (sat)", "Limite por pagamento (sat)")) },
         singleLine = true, modifier = Modifier.fillMaxWidth(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         supportingText = {
@@ -972,21 +1024,23 @@ fun LnSettingsSection(vm: WalletViewModel, act: FragmentActivity) {
                 L(
                     "Pojistka pro případ, že by vám někdo vzal odemčený telefon. Klíč v telefonu umí utratit vše, co je v kanálech – limit hlídá aplikace. Zvýšení limitu vyžaduje otisk prstu.",
                     "A safeguard in case someone takes your unlocked phone. The key in the phone can spend everything in the channels – the app enforces the limit. Raising it requires your fingerprint.",
-                    "Eine Absicherung für den Fall, dass jemand dein entsperrtes Telefon nimmt. Der Schlüssel im Telefon kann alles in den Kanälen ausgeben – das Limit setzt die App durch. Zum Erhöhen ist dein Fingerabdruck nötig."
+                    "Eine Absicherung für den Fall, dass jemand dein entsperrtes Telefon nimmt. Der Schlüssel im Telefon kann alles in den Kanälen ausgeben – das Limit setzt die App durch. Zum Erhöhen ist dein Fingerabdruck nötig.",
+                    "Una protección por si alguien se lleva tu teléfono desbloqueado. La clave del teléfono puede gastar todo lo que hay en los canales; la app hace cumplir el límite. Subirlo requiere tu huella dactilar.",
+                    "Uma proteção caso alguém pegue o seu telefone desbloqueado. A chave no telefone pode gastar tudo o que está nos canais; o app faz valer o limite. Aumentá-lo exige a sua impressão digital."
                 )
             )
         }
     )
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        GlassButton(onClick = { confirm = true }, Modifier.weight(1f)) { Text(L("Odpojit", "Disconnect", "Trennen")) }
+        GlassButton(onClick = { confirm = true }, Modifier.weight(1f)) { Text(L("Odpojit", "Disconnect", "Trennen", "Desconectar", "Desconectar")) }
         HayekButton(onClick = {
             limit.toLongOrNull()?.let { l ->
                 val save = {
                     vm.saveLnLimit(l)
-                    vm.message = L("Limit uložen: ${formatSat(l)}.", "Limit saved: ${formatSat(l)}.", "Limit gespeichert: ${formatSat(l)}.")
+                    vm.message = L("Limit uložen: ${formatSat(l)}.", "Limit saved: ${formatSat(l)}.", "Limit gespeichert: ${formatSat(l)}.", "Límite guardado: ${formatSat(l)}.", "Limite salvo: ${formatSat(l)}.")
                 }
                 if (l > vm.lnLimit) act.auth(
-                    vm, L("Zvýšit limit Lightning plateb", "Raise the Lightning payment limit", "Limit für Lightning-Zahlungen erhöhen"),
+                    vm, L("Zvýšit limit Lightning plateb", "Raise the Lightning payment limit", "Limit für Lightning-Zahlungen erhöhen", "Subir el límite de pago Lightning", "Aumentar o limite de pagamento Lightning"),
                     strong = true
                 ) {
                     save()
@@ -994,17 +1048,19 @@ fun LnSettingsSection(vm: WalletViewModel, act: FragmentActivity) {
             }
         },
             enabled = limit.toLongOrNull() != null, modifier = Modifier.weight(1f)
-        ) { Text(L("Uložit limit", "Save limit", "Limit speichern")) }
+        ) { Text(L("Uložit limit", "Save limit", "Limit speichern", "Guardar límite", "Salvar limite")) }
     }
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
-        title = { Text(L("Odpojit Lightning?", "Disconnect Lightning?", "Lightning trennen?")) },
+        title = { Text(L("Odpojit Lightning?", "Disconnect Lightning?", "Lightning trennen?", "¿Desconectar Lightning?", "Desconectar a Lightning?")) },
         text = {
             Text(
                 L(
                     "Telefon zapomene přístupový klíč a certifikát uzlu. Peníze v kanálech zůstávají na uzlu. Klíč úplně zneplatníte na uzlu příkazem: lncli deletemacaroonid $LND_ROOT_KEY_ID",
                     "The phone forgets the access key and the node certificate. The money in the channels stays on the node. To fully revoke the key, run on the node: lncli deletemacaroonid $LND_ROOT_KEY_ID",
-                    "Das Telefon vergisst den Zugangsschlüssel und das Zertifikat der Node. Das Geld in den Kanälen bleibt auf der Node. Um den Schlüssel vollständig zu widerrufen, führe auf der Node aus: lncli deletemacaroonid $LND_ROOT_KEY_ID"
+                    "Das Telefon vergisst den Zugangsschlüssel und das Zertifikat der Node. Das Geld in den Kanälen bleibt auf der Node. Um den Schlüssel vollständig zu widerrufen, führe auf der Node aus: lncli deletemacaroonid $LND_ROOT_KEY_ID",
+                    "El teléfono olvida la clave de acceso y el certificado del nodo. El dinero de los canales se queda en el nodo. Para revocar del todo la clave, ejecuta en el nodo: lncli deletemacaroonid $LND_ROOT_KEY_ID",
+                    "O telefone esquece a chave de acesso e o certificado do nó. O dinheiro nos canais continua no nó. Para revogar a chave por completo, execute no nó: lncli deletemacaroonid $LND_ROOT_KEY_ID"
                 )
             )
         },
@@ -1012,11 +1068,11 @@ fun LnSettingsSection(vm: WalletViewModel, act: FragmentActivity) {
             TextButton(
                 onClick = {
                     confirm = false
-                    act.auth(vm, L("Odpojit Lightning", "Disconnect Lightning", "Lightning trennen")) { vm.lnRemove() }
+                    act.auth(vm, L("Odpojit Lightning", "Disconnect Lightning", "Lightning trennen", "Desconectar Lightning", "Desconectar Lightning")) { vm.lnRemove() }
                 }
-            ) { Text(L("Odpojit", "Disconnect", "Trennen")) }
+            ) { Text(L("Odpojit", "Disconnect", "Trennen", "Desconectar", "Desconectar")) }
         },
-        dismissButton = { TextButton(onClick = { confirm = false }) { Text(L("Zrušit", "Cancel", "Abbrechen")) } }
+        dismissButton = { TextButton(onClick = { confirm = false }) { Text(L("Zrušit", "Cancel", "Abbrechen", "Cancelar", "Cancelar")) } }
     )
 }
 
@@ -1040,13 +1096,13 @@ fun LnBackupCard(vm: WalletViewModel) {
             )
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f).clickable { info = true }) {
-                Text(L("Záloha kanálů", "Channel backup", "Kanal-Backup"), fontWeight = FontWeight.SemiBold)
+                Text(L("Záloha kanálů", "Channel backup", "Kanal-Backup", "Copia de seguridad de canales", "Backup dos canais"), fontWeight = FontWeight.SemiBold)
                 Text(
                     when {
-                        need && last == 0L -> L("Zatím nezálohováno", "Not backed up yet", "Noch nicht gesichert")
-                        need -> L("Kanály se od poslední zálohy změnily", "Channels changed since the last backup", "Kanäle seit dem letzten Backup geändert")
-                        last > 0 -> L("Aktuální · ", "Up to date · ", "Aktuell · ") + fmtDate(last)
-                        else -> L("Bez kanálů – není co zálohovat", "No channels – nothing to back up", "Keine Kanäle – nichts zu sichern")
+                        need && last == 0L -> L("Zatím nezálohováno", "Not backed up yet", "Noch nicht gesichert", "Aún sin copia de seguridad", "Ainda sem backup")
+                        need -> L("Kanály se od poslední zálohy změnily", "Channels changed since the last backup", "Kanäle seit dem letzten Backup geändert", "Los canales han cambiado desde la última copia", "Os canais mudaram desde o último backup")
+                        last > 0 -> L("Aktuální · ", "Up to date · ", "Aktuell · ", "Al día · ", "Em dia · ") + fmtDate(last)
+                        else -> L("Bez kanálů – není co zálohovat", "No channels – nothing to back up", "Keine Kanäle – nichts zu sichern", "Sin canales: nada que respaldar", "Sem canais: nada para fazer backup")
                     },
                     fontSize = 13.sp, color = if (need) HayekOrange else MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1055,42 +1111,52 @@ fun LnBackupCard(vm: WalletViewModel) {
                 val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
                 vm.pickerOpen = true
                 launcher.launch("channel-backup-$day.backup")
-            }, enabled = !vm.busy && vm.lnChannels != null) { Text(L("Zálohovat", "Back up", "Sichern")) }
+            }, enabled = !vm.busy && vm.lnChannels != null) { Text(L("Zálohovat", "Back up", "Sichern", "Hacer copia", "Fazer backup")) }
         }
     }
     if (info) AlertDialog(
         onDismissRequest = { info = false },
-        title = { Text(L("Záloha kanálů", "Channel backup", "Kanal-Backup")) },
+        title = { Text(L("Záloha kanálů", "Channel backup", "Kanal-Backup", "Copia de seguridad de canales", "Backup dos canais")) },
         text = {
             Text(
                 L(
                     "Peníze v Lightning kanálech jsou na vašem uzlu. Kdyby uzel odešel (vadný disk), obnovíte je z 24 slov LND a tohoto souboru: ",
                     "The money in your Lightning channels is on your node. If the node died (bad disk), you'd restore it from the 24 LND words and this file: ",
-                    "Das Geld in deinen Lightning-Kanälen liegt auf deiner Node. Fällt die Node aus (defekte Festplatte), stellst du sie aus den 24 LND-Wörtern und dieser Datei wieder her: "
+                    "Das Geld in deinen Lightning-Kanälen liegt auf deiner Node. Fällt die Node aus (defekte Festplatte), stellst du sie aus den 24 LND-Wörtern und dieser Datei wieder her: ",
+                    "El dinero de tus canales Lightning está en tu nodo. Si el nodo muriera (disco estropeado), lo restaurarías con las 24 palabras de LND y este archivo: ",
+                    "O dinheiro dos seus canais Lightning está no seu nó. Se o nó morresse (disco com defeito), você o restauraria com as 24 palavras do LND e este arquivo: "
                 ) +
                     L(
                         "uzel požádá protistrany o zavření kanálů a peníze se vrátí jako běžné bitcoiny.\n\n",
                         "the node asks the peers to close the channels and the money comes back as regular bitcoin.\n\n",
-                        "Die Node bittet die Gegenstellen, die Kanäle zu schließen, und das Geld kommt als normale Bitcoin zurück.\n\n"
+                        "Die Node bittet die Gegenstellen, die Kanäle zu schließen, und das Geld kommt als normale Bitcoin zurück.\n\n",
+                        "el nodo pide a los pares que cierren los canales y el dinero vuelve como bitcoin normal.\n\n",
+                        "o nó pede aos pares que fechem os canais e o dinheiro volta como bitcoin normal.\n\n"
                     ) +
                     L(
                         "• Zálohujte po každém otevření nebo zavření kanálu – aplikace vám to připomene.\n",
                         "• Back up after every channel open or close – the app will remind you.\n",
-                        "• Sichere nach jedem Öffnen oder Schließen eines Kanals – die App erinnert dich daran.\n"
+                        "• Sichere nach jedem Öffnen oder Schließen eines Kanals – die App erinnert dich daran.\n",
+                        "• Haz una copia después de cada apertura o cierre de canal; la app te lo recordará.\n",
+                        "• Faça backup depois de cada abertura ou fechamento de canal; o app vai lembrar você.\n"
                     ) +
                     L(
                         "• Soubor je zašifrovaný slovy LND, bez nich je k ničemu.\n",
                         "• The file is encrypted with the LND words, useless without them.\n",
-                        "• Die Datei ist mit den LND-Wörtern verschlüsselt und ohne sie nutzlos.\n"
+                        "• Die Datei ist mit den LND-Wörtern verschlüsselt und ohne sie nutzlos.\n",
+                        "• El archivo está cifrado con las palabras de LND; sin ellas no sirve de nada.\n",
+                        "• O arquivo é criptografado com as palavras do LND; sem elas não serve para nada.\n"
                     ) +
                     L(
                         "• Nikdy neobnovujte uzel ze staré kopie celé databáze LND – můžete přijít o peníze v kanálech.",
                         "• Never restore the node from an old copy of the whole LND database – you could lose the money in your channels.",
-                        "• Stelle die Node nie aus einer alten Kopie der gesamten LND-Datenbank wieder her – du könntest das Geld in deinen Kanälen verlieren."
+                        "• Stelle die Node nie aus einer alten Kopie der gesamten LND-Datenbank wieder her – du könntest das Geld in deinen Kanälen verlieren.",
+                        "• Nunca restaures el nodo desde una copia antigua de toda la base de datos de LND: podrías perder el dinero de tus canales.",
+                        "• Nunca restaure o nó a partir de uma cópia antiga de todo o banco de dados do LND: você pode perder o dinheiro dos seus canais."
                     ),
                 fontSize = 14.sp
             )
         },
-        confirmButton = { TextButton(onClick = { info = false }) { Text(L("Rozumím", "Got it", "Verstanden")) } },
+        confirmButton = { TextButton(onClick = { info = false }) { Text(L("Rozumím", "Got it", "Verstanden", "Entendido", "Entendi")) } },
     )
 }

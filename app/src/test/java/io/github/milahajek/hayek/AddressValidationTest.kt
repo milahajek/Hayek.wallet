@@ -214,9 +214,9 @@ class AddressValidationTest {
     /** BIP84 oficiální první přijímací adresa (bitcoin/bips bip-0084.mediawiki). */
     private val good = "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu"
 
-    private val invalidMsg get() = L("Neplatná bitcoinová adresa", "Invalid bitcoin address")
-    private val feeMsg get() = L("Poplatek musí být 1–500 sat/vB", "The fee must be 1–500 sat/vB")
-    private val unsupportedMsg get() = L("Nepodporovaný typ adresy", "Unsupported address type")
+    private val invalidMsg get() = L2("Neplatná bitcoinová adresa", "Invalid bitcoin address")
+    private val feeMsg get() = L2("Poplatek musí být 1–500 sat/vB", "The fee must be 1–500 sat/vB")
+    private val unsupportedMsg get() = L2("Nepodporovaný typ adresy", "Unsupported address type")
 
     private val empty by lazy { WalletCore(tmp.newFile(), words, "", noPins) }
 

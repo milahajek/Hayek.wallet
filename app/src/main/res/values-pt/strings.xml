@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_desc">A rede Bitcoin a partir do seu nó: último bloco, taxas, ajuste de dificuldade e halving. Não mostra nada sobre a sua carteira.</string>
+    <string name="widget_label">Hayek · Rede</string>
+</resources>

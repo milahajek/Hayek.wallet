@@ -58,7 +58,7 @@ fun verifyServerCert(host: String, port: Int, store: PinStore): String {
             throw CertificateException("not a server")
         override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String?) {
             if (chain.isEmpty()) throw CertificateException(
-                L("Server neposlal certifikát", "The server sent no certificate", "Der Server hat kein Zertifikat gesendet")
+                L("Server neposlal certifikát", "The server sent no certificate", "Der Server hat kein Zertifikat gesendet", "El servidor no envió ningún certificado", "O servidor não enviou nenhum certificado")
             )
             seen = sha256Fingerprint(chain[0])
         }
@@ -71,7 +71,7 @@ fun verifyServerCert(host: String, port: Int, store: PinStore): String {
         (ctx.socketFactory.createSocket(raw, host, port, false) as SSLSocket).use { it.startHandshake() }
     }
     val fp = seen ?: throw CertificateException(
-        L("Certifikát se nepodařilo přečíst", "Could not read the certificate", "Das Zertifikat konnte nicht gelesen werden")
+        L("Certifikát se nepodařilo přečíst", "Could not read the certificate", "Das Zertifikat konnte nicht gelesen werden", "No se pudo leer el certificado", "Não foi possível ler o certificado")
     )
     val pinned = store.get(hostPort)
     when {
@@ -109,14 +109,16 @@ data class ServerAddr(val ssl: Boolean, val host: String, val port: Int) {
                     L(
                         "Adresa obsahuje víc adres najednou – smažte pole (✕) a zadejte jednu",
                         "The field contains several addresses – clear it (✕) and enter one",
-                        "Das Feld enthält mehrere Adressen – leere es (✕) und gib eine ein"
+                        "Das Feld enthält mehrere Adressen – leere es (✕) und gib eine ein",
+                        "El campo contiene varias direcciones: bórralo (✕) e introduce una sola",
+                        "O campo contém vários endereços: limpe-o (✕) e digite apenas um"
                     )
                 )
             val ssl = when {
                 u.startsWith("ssl://") -> true
                 u.startsWith("tcp://") -> false
                 else -> throw IllegalArgumentException(
-                    L("Adresa musí začínat ssl:// nebo tcp://", "The address must start with ssl:// or tcp://", "Die Adresse muss mit ssl:// oder tcp:// beginnen")
+                    L("Adresa musí začínat ssl:// nebo tcp://", "The address must start with ssl:// or tcp://", "Die Adresse muss mit ssl:// oder tcp:// beginnen", "La dirección debe empezar por ssl:// o tcp://", "O endereço deve começar com ssl:// ou tcp://")
                 )
             }
             val rest = u.substringAfter("://").trimEnd('/')
@@ -127,16 +129,20 @@ data class ServerAddr(val ssl: Boolean, val host: String, val port: Int) {
                     if (!rest.contains(':')) L(
                         "V adrese chybí dvojtečka a číslo portu (např. :50002)",
                         "The address is missing a colon and port number (e.g. :50002)",
-                        "In der Adresse fehlen Doppelpunkt und Portnummer (z. B. :50002)"
+                        "In der Adresse fehlen Doppelpunkt und Portnummer (z. B. :50002)",
+                        "A la dirección le faltan los dos puntos y el número de puerto (p. ej. :50002)",
+                        "Faltam os dois-pontos e o número da porta no endereço (ex.: :50002)"
                     )
                     else L(
                         "Za poslední dvojtečkou musí být jen číslo portu, je tam „$portText“",
                         "Only a port number may follow the last colon, found „$portText“",
-                        "Nach dem letzten Doppelpunkt darf nur eine Portnummer stehen, gefunden: „$portText“"
+                        "Nach dem letzten Doppelpunkt darf nur eine Portnummer stehen, gefunden: „$portText“",
+                        "Tras los últimos dos puntos solo puede ir un número de puerto; se encontró „$portText“",
+                        "Depois dos últimos dois-pontos só pode vir um número de porta; encontrado „$portText“"
                     )
                 )
             require(host.isNotBlank()) {
-                L("V adrese chybí IP nebo název uzlu", "The address is missing the node's IP or name", "In der Adresse fehlt die IP oder der Name der Node")
+                L("V adrese chybí IP nebo název uzlu", "The address is missing the node's IP or name", "In der Adresse fehlt die IP oder der Name der Node", "A la dirección le falta la IP o el nombre del nodo", "Falta o IP ou o nome do nó no endereço")
             }
             // Nešifrované spojení jde odposlechnout i podvrhnout (falešné zůstatky, poplatky, „potvrzené“ platby).
             // Povolíme ho jen tam, kde to dává smysl: domácí síť, tento telefon,
@@ -145,7 +151,9 @@ data class ServerAddr(val ssl: Boolean, val host: String, val port: Int) {
                 L(
                     "Nešifrované tcp:// jde jen v domácí síti (192.168…, 10…, .local) nebo přes Tor (.onion). Pro server na internetu použijte ssl://.",
                     "Unencrypted tcp:// is only allowed on a home network (192.168…, 10…, .local) or over Tor (.onion). Use ssl:// for a server on the internet.",
-                    "Unverschlüsseltes tcp:// ist nur im Heimnetz (192.168…, 10…, .local) oder über Tor (.onion) erlaubt. Verwende ssl:// für einen Server im Internet."
+                    "Unverschlüsseltes tcp:// ist nur im Heimnetz (192.168…, 10…, .local) oder über Tor (.onion) erlaubt. Verwende ssl:// für einen Server im Internet.",
+                    "tcp:// sin cifrar solo se permite en una red doméstica (192.168…, 10…, .local) o a través de Tor (.onion). Usa ssl:// para un servidor en internet.",
+                    "tcp:// sem criptografia só é permitido em uma rede doméstica (192.168…, 10…, .local) ou via Tor (.onion). Use ssl:// para um servidor na internet."
                 )
             }
             return ServerAddr(ssl, host, port)
@@ -182,16 +190,18 @@ fun diagnoseConnection(url: String, pins: PinStore): String {
         }
     }
     val addr = try { ServerAddr.parse(url) } catch (e: Exception) {
-        return L("✘ Adresa: ${e.message}", "✘ Address: ${e.message}", "✘ Adresse: ${e.message}")
+        return L("✘ Adresa: ${e.message}", "✘ Address: ${e.message}", "✘ Adresse: ${e.message}", "✘ Dirección: ${e.message}", "✘ Endereço: ${e.message}")
     }
     out.append(
         L(
             "Diagnostika ${addr.hostPort} (${if (addr.ssl) "ssl" else "tcp"})\n",
             "Diagnostics ${addr.hostPort} (${if (addr.ssl) "ssl" else "tcp"})\n",
-            "Diagnose ${addr.hostPort} (${if (addr.ssl) "ssl" else "tcp"})\n"
+            "Diagnose ${addr.hostPort} (${if (addr.ssl) "ssl" else "tcp"})\n",
+            "Diagnóstico ${addr.hostPort} (${if (addr.ssl) "ssl" else "tcp"})\n",
+            "Diagnóstico ${addr.hostPort} (${if (addr.ssl) "ssl" else "tcp"})\n"
         )
     )
-    step(L("1 TCP spojení", "1 TCP connection", "1 TCP-Verbindung")) {
+    step(L("1 TCP spojení", "1 TCP connection", "1 TCP-Verbindung", "1 Conexión TCP", "1 Conexão TCP")) {
         Socket().use { it.connect(InetSocketAddress(addr.host, addr.port), 8000) }; ""
     }
     if (addr.ssl) {
@@ -208,36 +218,38 @@ fun diagnoseConnection(url: String, pins: PinStore): String {
                         "{\"id\":1,\"method\":\"server.version\",\"params\":[\"diag\",\"1.4\"]}\n".toByteArray()
                     )
                     s.outputStream.flush()
-                    val line = readLineBounded(s.inputStream, 4096) ?: L("(žádná odpověď)", "(no response)", "(keine Antwort)")
+                    val line = readLineBounded(s.inputStream, 4096) ?: L("(žádná odpověď)", "(no response)", "(keine Antwort)", "(sin respuesta)", "(sem resposta)")
                     L(
                         "${sess.protocol} ${sess.cipherSuite}\n   odpověď: ${untrusted(line, 80)}",
                         "${sess.protocol} ${sess.cipherSuite}\n   response: ${untrusted(line, 80)}",
-                        "${sess.protocol} ${sess.cipherSuite}\n   Antwort: ${untrusted(line, 80)}"
+                        "${sess.protocol} ${sess.cipherSuite}\n   Antwort: ${untrusted(line, 80)}",
+                        "${sess.protocol} ${sess.cipherSuite}\n   respuesta: ${untrusted(line, 80)}",
+                        "${sess.protocol} ${sess.cipherSuite}\n   resposta: ${untrusted(line, 80)}"
                     )
                 }
             }
         }
-        step(L("3 Otisk certifikátu", "3 Certificate fingerprint", "3 Fingerabdruck des Zertifikats")) {
+        step(L("3 Otisk certifikátu", "3 Certificate fingerprint", "3 Fingerabdruck des Zertifikats", "3 Huella del certificado", "3 Impressão digital do certificado")) {
             val fp = verifyServerCert(addr.host, addr.port, object : PinStore {
                 override fun get(hostPort: String) = pins.get(hostPort)
                 override fun set(hostPort: String, fingerprint: String) {}
             })
             val p = pins.get(addr.hostPort)
             "${fp.take(23)}… " + when (p) {
-                null -> L("(zatím neuložen)", "(not saved yet)", "(noch nicht gespeichert)")
-                fp -> L("(sedí s uloženým)", "(matches the saved one)", "(stimmt mit dem gespeicherten überein)")
-                else -> L("(NESEDÍ s uloženým ${p.take(11)}…)", "(DOES NOT match the saved ${p.take(11)}…)", "(stimmt NICHT mit dem gespeicherten ${p.take(11)}… überein)")
+                null -> L("(zatím neuložen)", "(not saved yet)", "(noch nicht gespeichert)", "(aún no guardada)", "(ainda não salva)")
+                fp -> L("(sedí s uloženým)", "(matches the saved one)", "(stimmt mit dem gespeicherten überein)", "(coincide con la guardada)", "(confere com a salva)")
+                else -> L("(NESEDÍ s uloženým ${p.take(11)}…)", "(DOES NOT match the saved ${p.take(11)}…)", "(stimmt NICHT mit dem gespeicherten ${p.take(11)}… überein)", "(NO coincide con la guardada ${p.take(11)}…)", "(NÃO confere com a salva ${p.take(11)}…)")
             }
         }
     }
-    step(L("4 BDK přímo", "4 BDK directly", "4 BDK direkt")) {
+    step(L("4 BDK přímo", "4 BDK directly", "4 BDK direkt", "4 BDK directamente", "4 BDK diretamente")) {
         val c = org.bitcoindevkit.ElectrumClient(url.trim(), null, 15.toUByte(), 0.toUByte(), false)
         val f = c.serverFeatures()
         untrusted(f.serverVersion, 60).let { v ->
-            L("$v, blok ${c.blockHeadersSubscribe().height}", "$v, block ${c.blockHeadersSubscribe().height}", "$v, Block ${c.blockHeadersSubscribe().height}")
+            L("$v, blok ${c.blockHeadersSubscribe().height}", "$v, block ${c.blockHeadersSubscribe().height}", "$v, Block ${c.blockHeadersSubscribe().height}", "$v, bloque ${c.blockHeadersSubscribe().height}", "$v, bloco ${c.blockHeadersSubscribe().height}")
         }
     }
-    step(L("5 BDK podruhé", "5 BDK second attempt", "5 BDK zweiter Versuch")) {
+    step(L("5 BDK podruhé", "5 BDK second attempt", "5 BDK zweiter Versuch", "5 BDK segundo intento", "5 BDK segunda tentativa")) {
         val c = org.bitcoindevkit.ElectrumClient(url.trim(), null, 15.toUByte(), 0.toUByte(), false)
         untrusted(c.serverFeatures().serverVersion, 60)
     }
@@ -245,14 +257,18 @@ fun diagnoseConnection(url: String, pins: PinStore): String {
         L(
             "6 Ověřené spojení (přeposílač s kontrolou certifikátu)",
             "6 Verified connection (relay with certificate check)",
-            "6 Geprüfte Verbindung (Relay mit Zertifikatsprüfung)"
+            "6 Geprüfte Verbindung (Relay mit Zertifikatsprüfung)",
+            "6 Conexión verificada (relé con comprobación del certificado)",
+            "6 Conexão verificada (relay com verificação do certificado)"
         )
     ) {
         val c = connect(url, pins)
         L(
             "${c.serverFeatures().serverVersion}, blok ${c.blockHeadersSubscribe().height}",
             "${c.serverFeatures().serverVersion}, block ${c.blockHeadersSubscribe().height}",
-            "${c.serverFeatures().serverVersion}, Block ${c.blockHeadersSubscribe().height}"
+            "${c.serverFeatures().serverVersion}, Block ${c.blockHeadersSubscribe().height}",
+            "${c.serverFeatures().serverVersion}, bloque ${c.blockHeadersSubscribe().height}",
+            "${c.serverFeatures().serverVersion}, bloco ${c.blockHeadersSubscribe().height}"
         )
     }
     if (!addr.ssl && out.contains("✘ 4") && out.contains("unexpected EOF"))
@@ -260,7 +276,9 @@ fun diagnoseConnection(url: String, pins: PinStore): String {
             L(
                 "\n→ Port nejspíš čeká šifrované spojení. Zkuste ssl://${addr.hostPort}",
                 "\n→ The port probably expects an encrypted connection. Try ssl://${addr.hostPort}",
-                "\n→ Der Port erwartet vermutlich eine verschlüsselte Verbindung. Versuche ssl://${addr.hostPort}"
+                "\n→ Der Port erwartet vermutlich eine verschlüsselte Verbindung. Versuche ssl://${addr.hostPort}",
+                "\n→ Probablemente el puerto espera una conexión cifrada. Prueba ssl://${addr.hostPort}",
+                "\n→ A porta provavelmente espera uma conexão criptografada. Tente ssl://${addr.hostPort}"
             )
         )
     return out.toString().trimEnd()
@@ -298,12 +316,12 @@ class PinnedRelay private constructor(private val host: String, private val port
                 throw CertificateException("not a server")
             override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String?) {
                 if (chain.isEmpty()) throw CertificateException(
-                    L("Server neposlal certifikát", "The server sent no certificate", "Der Server hat kein Zertifikat gesendet")
+                    L("Server neposlal certifikát", "The server sent no certificate", "Der Server hat kein Zertifikat gesendet", "El servidor no envió ningún certificado", "O servidor não enviou nenhum certificado")
                 )
                 val fp = sha256Fingerprint(chain[0])
                 // Relay se spouští až po verifyServerCert, otisk tedy už musí být uložený. Bez něj nic nepustíme.
                 val pinned = store.get(hostPort) ?: throw CertificateException(
-                    L("Certifikát uzlu není připnutý", "The node certificate is not pinned", "Das Zertifikat der Node ist nicht gepinnt")
+                    L("Certifikát uzlu není připnutý", "The node certificate is not pinned", "Das Zertifikat der Node ist nicht gepinnt", "El certificado del nodo no está fijado", "O certificado do nó não está fixado")
                 )
                 if (!pinned.equals(fp, ignoreCase = true)) {
                     lastMismatch = CertMismatchException(hostPort, pinned, fp)
@@ -311,7 +329,9 @@ class PinnedRelay private constructor(private val host: String, private val port
                         L(
                             "Certifikát uzlu nesouhlasí s připnutým otiskem",
                             "The node certificate does not match the pinned fingerprint",
-                            "Das Zertifikat der Node stimmt nicht mit dem gepinnten Fingerabdruck überein"
+                            "Das Zertifikat der Node stimmt nicht mit dem gepinnten Fingerabdruck überein",
+                            "El certificado del nodo no coincide con la huella fijada",
+                            "O certificado do nó não confere com a impressão digital fixada"
                         )
                     )
                 }

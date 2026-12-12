@@ -100,9 +100,11 @@ fun QrScanDialog(title: String, onResult: (String) -> Unit, onDismiss: () -> Uni
                 if (denied) L(
                     "Bez povolení fotoaparátu nelze QR kód načíst. Povolte ho v Nastavení telefonu → Aplikace → Hayek Wallet → Oprávnění.",
                     "Without camera permission the QR code can't be scanned. Allow it in phone Settings → Apps → Hayek Wallet → Permissions.",
-                    "Ohne Kameraberechtigung lässt sich der QR-Code nicht scannen. Erlaube sie in den Telefoneinstellungen → Apps → Hayek Wallet → Berechtigungen."
+                    "Ohne Kameraberechtigung lässt sich der QR-Code nicht scannen. Erlaube sie in den Telefoneinstellungen → Apps → Hayek Wallet → Berechtigungen.",
+                    "Sin permiso de cámara no se puede escanear el código QR. Permítelo en Ajustes del teléfono → Aplicaciones → Hayek Wallet → Permisos.",
+                    "Sem a permissão da câmera não dá para escanear o código QR. Permita em Configurações do telefone → Apps → Hayek Wallet → Permissões."
                 )
-                else L("Čekám na povolení fotoaparátu…", "Waiting for camera permission…", "Warte auf Kameraberechtigung…"),
+                else L("Čekám na povolení fotoaparátu…", "Waiting for camera permission…", "Warte auf Kameraberechtigung…", "Esperando el permiso de cámara…", "Aguardando a permissão da câmera…"),
                 color = Color.White, textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.Center).padding(32.dp)
             )
@@ -118,14 +120,14 @@ fun QrScanDialog(title: String, onResult: (String) -> Unit, onDismiss: () -> Uni
             ) {
                 Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    L("Namiřte fotoaparát na QR kód", "Point the camera at a QR code", "Richte die Kamera auf einen QR-Code"), color = Color(0xCCFFFFFF),
+                    L("Namiřte fotoaparát na QR kód", "Point the camera at a QR code", "Richte die Kamera auf einen QR-Code", "Apunta la cámara a un código QR", "Aponte a câmera para um código QR"), color = Color(0xCCFFFFFF),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
             FilledTonalIconButton(
                 onClick = onDismiss,
                 modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(32.dp).size(64.dp)
-            ) { Icon(Icons.Default.Close, L("Zavřít", "Close", "Schließen")) }
+            ) { Icon(Icons.Default.Close, L("Zavřít", "Close", "Schließen", "Cerrar", "Fechar")) }
         }
     }
 }

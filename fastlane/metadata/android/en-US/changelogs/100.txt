@@ -1,0 +1,2 @@
+New languages: Spanish and Portuguese (not yet checked by a native speaker). The app follows the phone language; you can change it in Settings.
+Fixed: when importing labels, a label such as "Casino KYC" could be read as No KYC.

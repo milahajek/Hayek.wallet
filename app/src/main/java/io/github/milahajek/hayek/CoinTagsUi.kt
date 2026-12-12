@@ -55,7 +55,7 @@ fun TagMenu(current: CoinTag?, enabled: Boolean = true, onPick: (CoinTag?) -> Un
     Box {
         IconButton(onClick = { open = true }, enabled = enabled) {
             Icon(
-                Icons.Default.Sell, L("Označit původ mince", "Tag coin origin", "Herkunft der Coins markieren"),
+                Icons.Default.Sell, L("Označit původ mince", "Tag coin origin", "Herkunft der Coins markieren", "Etiquetar el origen de la moneda", "Etiquetar a origem da moeda"),
                 tint = current?.color ?: MaterialTheme.colorScheme.outline
             )
         }
@@ -105,7 +105,7 @@ fun TagBalances(vm: WalletViewModel) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(CoinTag.UNTAGGED_COLOR))
             Spacer(Modifier.width(6.dp))
             Text(
-                L("Neoznačené: ${vm.amount(none)} · označit", "Untagged: ${vm.amount(none)} · tag", "Unmarkiert: ${vm.amount(none)} · markieren"),
+                L("Neoznačené: ${vm.amount(none)} · označit", "Untagged: ${vm.amount(none)} · tag", "Unmarkiert: ${vm.amount(none)} · markieren", "Sin etiqueta: ${vm.amount(none)} · etiquetar", "Sem etiqueta: ${vm.amount(none)} · etiquetar"),
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -135,12 +135,14 @@ fun PayFromPicker(vm: WalletViewModel) {
     if (vm.selected.isNotEmpty() || groups.size < 2) return
     GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Column(Modifier.padding(14.dp)) {
-            Text(L("Platit z mincí", "Pay from coins", "Mit Coins bezahlen"), fontWeight = FontWeight.SemiBold)
+            Text(L("Platit z mincí", "Pay from coins", "Mit Coins bezahlen", "Pagar con monedas", "Pagar com moedas"), fontWeight = FontWeight.SemiBold)
             Text(
                 L(
                     "Máte mince s různým původem. Platba použije jen zvolenou skupinu, takže se nesmíchají.",
                     "You have coins of different origin. The payment will only use the chosen group, so they don't get mixed.",
-                    "Du hast Coins unterschiedlicher Herkunft. Die Zahlung verwendet nur die gewählte Gruppe, damit sie sich nicht vermischen."
+                    "Du hast Coins unterschiedlicher Herkunft. Die Zahlung verwendet nur die gewählte Gruppe, damit sie sich nicht vermischen.",
+                    "Tienes monedas de distinto origen. El pago usará solo el grupo elegido, para que no se mezclen.",
+                    "Você tem moedas de origens diferentes. O pagamento usará apenas o grupo escolhido, para que não se misturem."
                 ),
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -160,7 +162,7 @@ fun PayFromPicker(vm: WalletViewModel) {
                 }
             }
             if (vm.payFrom == null) Text(
-                L("Vyberte skupinu.", "Choose a group.", "Wähle eine Gruppe."), color = HayekOrange, fontSize = 13.sp,
+                L("Vyberte skupinu.", "Choose a group.", "Wähle eine Gruppe.", "Elige un grupo.", "Escolha um grupo."), color = HayekOrange, fontSize = 13.sp,
                 modifier = Modifier.padding(top = 8.dp)
             )
         }
@@ -176,14 +178,16 @@ fun ReceiveTagPicker(vm: WalletViewModel, address: String) {
     GlassCard(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
         Column(Modifier.padding(14.dp)) {
             Text(
-                L("Původ platby na tuto adresu", "Origin of payments to this address", "Herkunft der Zahlungen an diese Adresse"),
+                L("Původ platby na tuto adresu", "Origin of payments to this address", "Herkunft der Zahlungen an diese Adresse", "Origen de los pagos a esta dirección", "Origem dos pagamentos para este endereço"),
                 fontWeight = FontWeight.SemiBold
             )
             Text(
                 L(
                     "Mince, které sem přijdou, se samy označí. Např. výběr z burzy = KYC, nákup na Bisq nebo osobně = Bez KYC.",
                     "Coins arriving here get tagged automatically. E.g. exchange withdrawal = KYC, Bisq or in-person purchase = No KYC.",
-                    "Coins, die hier ankommen, werden automatisch markiert. Z. B. Auszahlung von einer Börse = KYC, Bisq oder Kauf von Person zu Person = No-KYC."
+                    "Coins, die hier ankommen, werden automatisch markiert. Z. B. Auszahlung von einer Börse = KYC, Bisq oder Kauf von Person zu Person = No-KYC.",
+                    "Las monedas que lleguen aquí se etiquetan automáticamente. P. ej. retirada de un exchange = KYC, Bisq o compra en persona = Sin KYC.",
+                    "As moedas que chegarem aqui são etiquetadas automaticamente. Ex.: saque de corretora = KYC, Bisq ou compra presencial = Sem KYC."
                 ),
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -194,7 +198,7 @@ fun ReceiveTagPicker(vm: WalletViewModel, address: String) {
             ) {
                 (CoinTag.entries.map { it as CoinTag? } + null).forEach { t ->
                     TagPill(
-                        CoinTag.keyOf(t), if (t == null) L("Neoznačovat", "Don't tag", "Nicht markieren") else t.label,
+                        CoinTag.keyOf(t), if (t == null) L("Neoznačovat", "Don't tag", "Nicht markieren", "No etiquetar", "Não etiquetar") else t.label,
                         selected = cur == t
                     ) { vm.setAddressTag(address, t) }
                 }
@@ -209,7 +213,7 @@ fun MixWarning(tags: List<CoinTag?>, ack: Boolean, onAck: (Boolean) -> Unit) {
     val keys = tags.map { CoinTag.keyOf(it) }.distinct()
     if (keys.size > 1 || keys.firstOrNull() != CoinTag.NONE) {
         Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(L("Mince: ", "Coins: ", "Coins: "), fontSize = 14.sp)
+            Text(L("Mince: ", "Coins: ", "Coins: ", "Monedas: ", "Moedas: "), fontSize = 14.sp)
             keys.forEach {
                 TagPill(it)
                 Spacer(Modifier.width(4.dp))
@@ -222,21 +226,23 @@ fun MixWarning(tags: List<CoinTag?>, ack: Boolean, onAck: (Boolean) -> Unit) {
             .background(MaterialTheme.colorScheme.errorContainer).padding(12.dp)
     ) {
         Text(
-            L("⚠ Mícháte mince Bez KYC s ostatními", "⚠ You are mixing No-KYC coins with others", "⚠ Du mischst No-KYC-Coins mit anderen"),
+            L("⚠ Mícháte mince Bez KYC s ostatními", "⚠ You are mixing No-KYC coins with others", "⚠ Du mischst No-KYC-Coins mit anderen", "⚠ Estás mezclando monedas Sin KYC con otras", "⚠ Você está misturando moedas Sem KYC com outras"),
             fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onErrorContainer
         )
         Text(
             L(
                 "Po odeslání bude z blockchainu vidět, že patří stejnému majiteli – mince bez KYC se tím natrvalo propojí s vaší identitou. Vrátit to nejde.",
                 "After sending, the blockchain will show they belong to the same owner – your No-KYC coins get permanently linked to your identity. This cannot be undone.",
-                "Nach dem Senden zeigt die Blockchain, dass sie demselben Besitzer gehören – deine No-KYC-Coins werden dauerhaft mit deiner Identität verknüpft. Das lässt sich nicht rückgängig machen."
+                "Nach dem Senden zeigt die Blockchain, dass sie demselben Besitzer gehören – deine No-KYC-Coins werden dauerhaft mit deiner Identität verknüpft. Das lässt sich nicht rückgängig machen.",
+                "Tras el envío, la blockchain mostrará que pertenecen al mismo dueño: tus monedas Sin KYC quedarán vinculadas para siempre a tu identidad. Esto no se puede deshacer.",
+                "Depois do envio, a blockchain mostrará que elas pertencem ao mesmo dono: suas moedas Sem KYC ficarão ligadas para sempre à sua identidade. Isso não pode ser desfeito."
             ),
             fontSize = 13.sp, color = MaterialTheme.colorScheme.onErrorContainer
         )
         Row(Modifier.clickable { onAck(!ack) }, verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = ack, onCheckedChange = onAck)
             Text(
-                L("Rozumím, přesto je chci použít společně", "I understand, use them together anyway", "Verstanden, trotzdem zusammen verwenden"),
+                L("Rozumím, přesto je chci použít společně", "I understand, use them together anyway", "Verstanden, trotzdem zusammen verwenden", "Lo entiendo, usarlas juntas de todos modos", "Entendo, usar juntas mesmo assim"),
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onErrorContainer
             )
         }
@@ -258,10 +264,10 @@ fun TxTagChip(vm: WalletViewModel, txid: String, incoming: Boolean) {
     var open by remember { mutableStateOf(false) }
     Box(Modifier.padding(top = 4.dp)) {
         when {
-            tags.size > 1 -> TagPill(CoinTag.NONE, L("Různé značky ▾", "Mixed tags ▾", "Gemischte Markierungen ▾"), selected = false, compact = true) {
+            tags.size > 1 -> TagPill(CoinTag.NONE, L("Různé značky ▾", "Mixed tags ▾", "Gemischte Markierungen ▾", "Etiquetas mixtas ▾", "Etiquetas mistas ▾"), selected = false, compact = true) {
                 open = true
             }
-            tag == null -> TagPill(CoinTag.NONE, L("Označit původ ▾", "Tag origin ▾", "Herkunft markieren ▾"), selected = false, compact = true) {
+            tag == null -> TagPill(CoinTag.NONE, L("Označit původ ▾", "Tag origin ▾", "Herkunft markieren ▾", "Etiquetar origen ▾", "Etiquetar origem ▾"), selected = false, compact = true) {
                 open = true
             }
             else -> TagPill(tag.key, "${tag.label} ▾", compact = true) { open = true }
@@ -271,7 +277,7 @@ fun TxTagChip(vm: WalletViewModel, txid: String, incoming: Boolean) {
                 DropdownMenuItem(
                     text = {
                         TagPill(
-                            CoinTag.keyOf(t), if (t == null) L("Neoznačeno", "Untagged", "Unmarkiert") else t.label,
+                            CoinTag.keyOf(t), if (t == null) L("Neoznačeno", "Untagged", "Unmarkiert", "Sin etiqueta", "Sem etiqueta") else t.label,
                             selected = tags.size == 1 && t == tag
                         )
                     },
@@ -296,7 +302,7 @@ fun DustPill(frozen: Boolean = true) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            if (frozen) L("⚠ prach – zmrazeno", "⚠ dust – frozen", "⚠ Dust – eingefroren") else L("⚠ prach", "⚠ dust", "⚠ Dust"),
+            if (frozen) L("⚠ prach – zmrazeno", "⚠ dust – frozen", "⚠ Dust – eingefroren", "⚠ polvo – congelada", "⚠ poeira – congelada") else L("⚠ prach", "⚠ dust", "⚠ Dust", "⚠ polvo", "⚠ poeira"),
             fontSize = 12.sp, fontWeight = FontWeight.Medium
         )
     }
@@ -306,17 +312,21 @@ fun DustPill(frozen: Boolean = true) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DustSection(vm: WalletViewModel) {
-    Text(L("Ochrana proti prachu", "Dust protection", "Dust-Schutz"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    Text(L("Ochrana proti prachu", "Dust protection", "Dust-Schutz", "Protección contra el polvo", "Proteção contra poeira"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
     Text(
         L(
             "Útočníci posílají na cizí adresy drobné částky („dust attack“). Kdo by je utratil s ostatními mincemi, prozradí, že patří jednomu majiteli. ",
             "Attackers send tiny amounts to other people's addresses („dust attack“). Spending them together with other coins reveals they belong to one owner. ",
-            "Angreifer senden winzige Beträge an fremde Adressen („Dust-Angriff“). Gibt man sie zusammen mit anderen Coins aus, verrät das, dass sie einem Besitzer gehören. "
+            "Angreifer senden winzige Beträge an fremde Adressen („Dust-Angriff“). Gibt man sie zusammen mit anderen Coins aus, verrät das, dass sie einem Besitzer gehören. ",
+            "Los atacantes envían cantidades minúsculas a direcciones ajenas („dust attack“). Gastarlas junto con otras monedas revela que pertenecen a un mismo dueño. ",
+            "Atacantes enviam valores minúsculos para endereços de outras pessoas („dust attack“). Gastá-los junto com outras moedas revela que pertencem a um mesmo dono. "
         ) +
             L(
                 "Příchozí mince pod zvolenou hranicí se proto samy zmrazí. Vlastní drobné z plateb se to netýká.",
                 "So incoming coins below the chosen threshold are frozen automatically. Your own change is not affected.",
-                "Deshalb werden eingehende Coins unter dem gewählten Schwellenwert automatisch eingefroren. Dein eigenes Wechselgeld ist nicht betroffen."
+                "Deshalb werden eingehende Coins unter dem gewählten Schwellenwert automatisch eingefroren. Dein eigenes Wechselgeld ist nicht betroffen.",
+                "Por eso las monedas entrantes por debajo del umbral elegido se congelan automáticamente. Tu propio cambio no se ve afectado.",
+                "Por isso, as moedas recebidas abaixo do limite escolhido são congeladas automaticamente. O seu próprio troco não é afetado."
             ),
         fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
     )
@@ -329,7 +339,7 @@ fun DustSection(vm: WalletViewModel) {
             FilterChip(
                 selected = vm.dustThreshold == v, onClick = { vm.saveDustThreshold(v) },
                 label = {
-                    Text(if (v == 0L) L("Vypnuto", "Off", "Aus") else L("pod ${formatSat(v)}", "below ${formatSat(v)}", "unter ${formatSat(v)}"))
+                    Text(if (v == 0L) L("Vypnuto", "Off", "Aus", "Desactivada", "Desativada") else L("pod ${formatSat(v)}", "below ${formatSat(v)}", "unter ${formatSat(v)}", "por debajo de ${formatSat(v)}", "abaixo de ${formatSat(v)}"))
                 },
                 leadingIcon = if (vm.dustThreshold == v) {
                     { Icon(Icons.Default.Check, null, Modifier.size(18.dp)) }

@@ -94,7 +94,7 @@ class InvalidContactsTest {
     @Test fun newContactWithInvalidAddressIsNotSaved() {
         val vm = vmWith("[]")
         for (a in invalid + listOf("bitcoin:$typo", typo.uppercase(), "nesmysl")) {
-            assertEquals(a, L("Neplatná bitcoinová adresa.", "Invalid bitcoin address."), vm.saveContact("X", a))
+            assertEquals(a, L2("Neplatná bitcoinová adresa.", "Invalid bitcoin address."), vm.saveContact("X", a))
         }
         assertTrue(vm.contacts.isEmpty())
         assertTrue(Contacts.fromJson(savedJson()).isEmpty())
@@ -164,7 +164,7 @@ class InvalidContactsTest {
     @Test fun listMarksInvalidContacts() {
         val vm = uiVm()
         showDialog(vm, onPick = null)
-        rule.onAllNodesWithText(L("Neplatná adresa", "Invalid address")).assertCountEquals(3)
+        rule.onAllNodesWithText(L2("Neplatná adresa", "Invalid address")).assertCountEquals(3)
         rule.onNodeWithText("Brácha").assertExists()
     }
 
@@ -181,8 +181,8 @@ class InvalidContactsTest {
         rule.onNodeWithText("Překlep").performClick()
         repeat(10) { rule.mainClock.advanceTimeBy(100); shadowOf(Looper.getMainLooper()).idle() }
         assertTrue("na neplatný kontakt se dá zaplatit", picked.isEmpty())
-        rule.onNodeWithText(L("Upravit kontakt", "Edit contact")).assertExists()
-        rule.onNodeWithText(L("Adresa tohoto kontaktu je neplatná", "This contact's address is invalid"), substring = true).assertExists()
+        rule.onNodeWithText(L2("Upravit kontakt", "Edit contact")).assertExists()
+        rule.onNodeWithText(L2("Adresa tohoto kontaktu je neplatná", "This contact's address is invalid"), substring = true).assertExists()
     }
 
     @Test fun validContactCanStillBePicked() {

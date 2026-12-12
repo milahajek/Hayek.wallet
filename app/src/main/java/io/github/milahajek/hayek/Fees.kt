@@ -38,11 +38,11 @@ fun FeePicker(
 ) {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(L("Poplatek", "Fee", "Gebühr"), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(L("Poplatek", "Fee", "Gebühr", "Comisión", "Taxa"), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Text(
-                if (estimates != null) L("odhad serveru", "server estimate", "Schätzung des Servers")
-                else if (loading) L("zjišťuji…", "asking…", "frage an…")
-                else L("odhad není k dispozici", "estimate not available", "Schätzung nicht verfügbar"),
+                if (estimates != null) L("odhad serveru", "server estimate", "Schätzung des Servers", "estimación del servidor", "estimativa do servidor")
+                else if (loading) L("zjišťuji…", "asking…", "frage an…", "consultando…", "consultando…")
+                else L("odhad není k dispozici", "estimate not available", "Schätzung nicht verfügbar", "estimación no disponible", "estimativa indisponível"),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -64,7 +64,7 @@ fun FeePicker(
             verticalAlignment = Alignment.CenterVertically
         ) {
             RadioButton(selected = choice == FeeChoice.CUSTOM, onClick = { onChoice(FeeChoice.CUSTOM) })
-            Text(L("Vlastní poplatek", "Custom fee", "Eigene Gebühr"), fontSize = 14.sp)
+            Text(L("Vlastní poplatek", "Custom fee", "Eigene Gebühr", "Comisión personalizada", "Taxa personalizada"), fontSize = 14.sp)
         }
         if (choice == FeeChoice.CUSTOM) {
             OutlinedTextField(
@@ -75,19 +75,21 @@ fun FeePicker(
                     val v = rate.toLongOrNull()
                     Text(
                         when {
-                            v == null -> L("Zadejte celé číslo (1–500).", "Enter a whole number (1–500).", "Gib eine ganze Zahl ein (1–500).")
-                            v < minRate -> L("Musí být aspoň $minRate sat/vB.", "Must be at least $minRate sat/vB.", "Muss mindestens $minRate sat/vB sein.")
+                            v == null -> L("Zadejte celé číslo (1–500).", "Enter a whole number (1–500).", "Gib eine ganze Zahl ein (1–500).", "Introduce un número entero (1–500).", "Digite um número inteiro (1–500).")
+                            v < minRate -> L("Musí být aspoň $minRate sat/vB.", "Must be at least $minRate sat/vB.", "Muss mindestens $minRate sat/vB sein.", "Debe ser al menos $minRate sat/vB.", "Deve ser pelo menos $minRate sat/vB.")
                             else -> L(
                                 "Běžná platba ≈ ${formatSat(v * TYPICAL_TX_VBYTES)}",
                                 "Typical payment ≈ ${formatSat(v * TYPICAL_TX_VBYTES)}",
-                                "Typische Zahlung ≈ ${formatSat(v * TYPICAL_TX_VBYTES)}"
+                                "Typische Zahlung ≈ ${formatSat(v * TYPICAL_TX_VBYTES)}",
+                                "Pago típico ≈ ${formatSat(v * TYPICAL_TX_VBYTES)}",
+                                "Pagamento típico ≈ ${formatSat(v * TYPICAL_TX_VBYTES)}"
                             ) +
                                 (estimates?.let { e ->
                                     " · " + when {
-                                        v >= e.fast -> L("rychlé potvrzení", "fast confirmation", "schnelle Bestätigung")
-                                        v >= e.normal -> L("asi do hodiny", "within about an hour", "in etwa einer Stunde")
-                                        v >= e.slow -> L("do dne", "within a day", "innerhalb eines Tages")
-                                        else -> L("může trvat i dny", "may take days", "kann Tage dauern")
+                                        v >= e.fast -> L("rychlé potvrzení", "fast confirmation", "schnelle Bestätigung", "confirmación rápida", "confirmação rápida")
+                                        v >= e.normal -> L("asi do hodiny", "within about an hour", "in etwa einer Stunde", "en una hora aproximadamente", "em cerca de uma hora")
+                                        v >= e.slow -> L("do dne", "within a day", "innerhalb eines Tages", "en un día", "em um dia")
+                                        else -> L("může trvat i dny", "may take days", "kann Tage dauern", "puede tardar días", "pode levar dias")
                                     }
                                 } ?: "")
                         }
@@ -99,7 +101,9 @@ fun FeePicker(
                 L(
                     "sat/vB = satoshi za virtuální bajt velikosti transakce. Běžná platba má asi $TYPICAL_TX_VBYTES vB; přesný poplatek uvidíte v souhrnu před odesláním.",
                     "sat/vB = satoshi per virtual byte of transaction size. A typical payment is about $TYPICAL_TX_VBYTES vB; you'll see the exact fee in the summary before sending.",
-                    "sat/vB = Satoshi pro virtuellem Byte der Transaktionsgröße. Eine typische Zahlung hat etwa $TYPICAL_TX_VBYTES vB; die genaue Gebühr siehst du in der Zusammenfassung vor dem Senden."
+                    "sat/vB = Satoshi pro virtuellem Byte der Transaktionsgröße. Eine typische Zahlung hat etwa $TYPICAL_TX_VBYTES vB; die genaue Gebühr siehst du in der Zusammenfassung vor dem Senden.",
+                    "sat/vB = satoshis por byte virtual del tamaño de la transacción. Un pago típico ocupa unos $TYPICAL_TX_VBYTES vB; verás la comisión exacta en el resumen antes de enviar.",
+                    "sat/vB = satoshis por byte virtual do tamanho da transação. Um pagamento típico tem cerca de $TYPICAL_TX_VBYTES vB; você verá a taxa exata no resumo antes de enviar."
                 ),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )

@@ -48,10 +48,10 @@ class PromoTest {
     private fun base(vm: WalletViewModel) {
         vm.setThemeMode(0); vm.setServer("ssl://10.0.0.1:50002"); vm.connected = true; vm.state = state
         vm.coins = listOf(CoinItem(h(2), 0, 1_000_000, "bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g", true, 925_890, false), CoinItem(h(4), 1, 250_000, "bc1qp59yckz4ae5c4efgw2s5wfyvrz0ala7rgvuz8z", true, 925_330, false), CoinItem(h(6), 0, 75_000, "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4", true, 924_600, false), CoinItem(h(8), 0, 1_547_009, "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu", true, 923_700, false))
-        vm.setNote(h(1), L("Nájem – listopad", "Rent – November")); vm.setNote(h(2), L("Výplata – úspory", "Salary – savings"))
-        vm.setNote(h(3), L("Bisq – kauce za obchod", "Bisq – trade deposit")); vm.setNote(h(4), L("Bisq – nákup za CZK", "Bisq – bought for CZK")); vm.setNote(h(6), L("Bisq – vrácená kauce", "Bisq – deposit refund")); vm.setNote(h(7), L("Bisq – prodej za EUR", "Bisq – sold for EUR")); vm.setNote(h(5), L("Otevření kanálu ACINQ", "Opening ACINQ channel"))
-        vm.setNote(h(8), L("Bisq – nákup BTC (DCA)", "Bisq – BTC purchase (DCA)"))
-        vm.lnConfig = LndConfig("10.0.0.1:8080", "02".repeat(80)); vm.lnInfo = LnInfo(L("Můj uzel", "My node"), "03e4ba21", 4, true, "0.19.3-beta")
+        vm.setNote(h(1), L2("Nájem – listopad", "Rent – November")); vm.setNote(h(2), L2("Výplata – úspory", "Salary – savings"))
+        vm.setNote(h(3), L2("Bisq – kauce za obchod", "Bisq – trade deposit")); vm.setNote(h(4), L2("Bisq – nákup za CZK", "Bisq – bought for CZK")); vm.setNote(h(6), L2("Bisq – vrácená kauce", "Bisq – deposit refund")); vm.setNote(h(7), L2("Bisq – prodej za EUR", "Bisq – sold for EUR")); vm.setNote(h(5), L2("Otevření kanálu ACINQ", "Opening ACINQ channel"))
+        vm.setNote(h(8), L2("Bisq – nákup BTC (DCA)", "Bisq – BTC purchase (DCA)"))
+        vm.lnConfig = LndConfig("10.0.0.1:8080", "02".repeat(80)); vm.lnInfo = LnInfo(L2("Můj uzel", "My node"), "03e4ba21", 4, true, "0.19.3-beta")
         vm.lnBalance = LnBalance(1_163_920, 1_028_080, 0)
         vm.lnChannels = listOf(
             LnChannel("03864ef025fde8fb587d989186ce6a4a186895ee44a926bfc370e2c366597a3f8f", "ACINQ", "#49daaa",
@@ -65,7 +65,7 @@ class PromoTest {
         )
         vm.previewLnBackedUp()
         vm.lnHistory = listOf(
-            LnHistoryItem(false, 4_200, 1, now - 3_600, L("Káva", "Coffee"), "p:1"),
+            LnHistoryItem(false, 4_200, 1, now - 3_600, L2("Káva", "Coffee"), "p:1"),
             LnHistoryItem(true, 21_000, 0, now - 7_200, "Oběd od Petra", "i:1"),
             LnHistoryItem(false, 12_500, 3, now - d, "Dárková karta", "p:2"),
             LnHistoryItem(true, 100_000, 0, now - 2 * d, "Faktura – překlad", "i:2"),

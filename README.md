@@ -6,7 +6,7 @@
 
 🌐 **Official website:** [hayekwallet.org](https://hayekwallet.org) · 🇨🇿 [Česky](README.cs.md)
 
-> ⚠️ **Experimental, unaudited software.** Use with small amounts only. Provided "as is", without any warranty (see `LICENSE`). The app is available in English, German and Czech.
+> ⚠️ **Experimental, unaudited software.** Use with small amounts only. Provided "as is", without any warranty (see `LICENSE`). The app is available in English, German, Spanish, Portuguese and Czech (Spanish and Portuguese are new in 1.32.0 and not yet checked by a native speaker).
 
 ## Features
 

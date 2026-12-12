@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_desc">La red Bitcoin desde tu nodo: último bloque, comisiones, ajuste de dificultad y halving. No muestra nada sobre tu billetera.</string>
+    <string name="widget_label">Hayek · Red</string>
+</resources>

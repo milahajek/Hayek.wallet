@@ -1,0 +1,40 @@
+<p>A Hayek Wallet é uma carteira de Bitcoin de código aberto e com autocustódia. Uma carteira nova é criada apenas a partir das suas próprias jogadas de dados: a aleatoriedade vem de você, e é possível verificar o processo de forma independente.</p>
+<p><b>⚠ Software experimental. Use apenas com valores pequenos e sempre escreva as suas palavras de recuperação em papel.</b></p>
+<p><b>CHAVES E BACKUP</b></p>
+<ul>
+<li>24 palavras (BIP39) a partir de 99 ou mais jogadas de um dado de seis faces: o mesmo método da Coldcard e do SeedSigner</li>
+<li>Passphrase opcional com uma explicação clara</li>
+<li>Conferência do backup: todas as 24 palavras, em ordem aleatória, com sugestões</li>
+<li>Palavras criptografadas no Android Keystore (StrongBox quando o telefone tem)</li>
+<li>Endereços BIP84 padrão: restaure em qualquer carteira comum</li>
+</ul>
+<p><b>PRIVACIDADE</b></p>
+<ul>
+<li>Conecte-se ao seu próprio nó (servidor Electrum: Fulcrum, ElectRS) ou escolha conscientemente um servidor público</li>
+<li>O app nunca se conecta a lugar nenhum por conta própria</li>
+<li>O certificado do seu nó fica fixado</li>
+<li>Sem contas, análises, anúncios ou telemetria</li>
+<li>Etiquetas KYC / Sem KYC para que as moedas não se misturem por engano</li>
+<li>Proteção contra ataques de poeira (dust attack)</li>
+</ul>
+<p><b>PAGAMENTOS</b></p>
+<ul>
+<li>Controle de moedas (coin control) e congelamento de moedas</li>
+<li>Aceleração da taxa (RBF), solicitações de pagamento com valor, agenda de endereços</li>
+<li>Lightning pelo seu próprio nó LND</li>
+<li>Alertas de pagamentos recebidos</li>
+</ul>
+<p><b>VÁRIAS CARTEIRAS E COLDCARD</b></p>
+<ul>
+<li>Uma carteira de bolso para os gastos do dia a dia e uma somente leitura para as economias</li>
+<li>Assine pagamentos com uma carteira de hardware Coldcard por NFC: as chaves nunca saem dela</li>
+<li>Modo somente leitura (zpub / ypub / xpub ou descritor)</li>
+</ul>
+<p><b>SEGURANÇA</b></p>
+<ul>
+<li>Desbloqueio e confirmação de pagamentos com impressão digital ou PIN</li>
+<li>Bloqueio automático, capturas de tela bloqueadas</li>
+<li>Backup das etiquetas (BIP-329) e dos canais Lightning</li>
+</ul>
+<p>O app é gratuito e está disponível em português, espanhol, inglês, alemão e tcheco. A tradução para o português ainda não foi revisada por um falante nativo. Código-fonte: https://github.com/milahajek/Hayek.wallet</p>
+<p>Requer Android 11 ou superior e um bloqueio de tela. A Lightning requer o seu próprio nó LND.</p>

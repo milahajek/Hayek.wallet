@@ -51,8 +51,8 @@ class BumpedTxs(private val wPrefs: () -> SharedPreferences) {
 
 /** Text za „Čeká na potvrzení“ v seznamu transakcí. Urychlená má přednost před „lze urychlit“. */
 fun pendingSuffix(canBump: Boolean, bumped: Boolean): String = when {
-    bumped -> L(" · urychleno", " · sped up", " · beschleunigt")
-    canBump -> L(" · lze urychlit", " · can be sped up", " · kann beschleunigt werden")
+    bumped -> L(" · urychleno", " · sped up", " · beschleunigt", " · acelerada", " · acelerada")
+    canBump -> L(" · lze urychlit", " · can be sped up", " · kann beschleunigt werden", " · se puede acelerar", " · pode ser acelerada")
     else -> ""
 }
 
@@ -64,19 +64,25 @@ data class FeeAdvice(val feeRate: Long, val fastRate: Long) {
     fun recommendation(): String = L(
         "Doporučení sítě pro rychlé potvrzení: $fastRate sat/vB",
         "Network recommendation for fast confirmation: $fastRate sat/vB",
-        "Empfehlung des Netzwerks für schnelle Bestätigung: $fastRate sat/vB"
+        "Empfehlung des Netzwerks für schnelle Bestätigung: $fastRate sat/vB",
+        "Recomendación de la red para una confirmación rápida: $fastRate sat/vB",
+        "Recomendação da rede para confirmação rápida: $fastRate sat/vB"
     )
 
     fun text(): String =
         if (enough) L(
             "Poplatek stačí na rychlé potvrzení, urychlovat není potřeba.",
             "The fee is enough for fast confirmation, no need to speed it up.",
-            "Die Gebühr reicht für eine schnelle Bestätigung, Beschleunigen ist nicht nötig."
+            "Die Gebühr reicht für eine schnelle Bestätigung, Beschleunigen ist nicht nötig.",
+            "La comisión basta para una confirmación rápida, no hace falta acelerarla.",
+            "A taxa é suficiente para uma confirmação rápida, não é preciso acelerar."
         )
         else L(
             "Poplatek je nižší než aktuální doporučení ($fastRate sat/vB), urychlení může pomoct.",
             "The fee is lower than the current recommendation ($fastRate sat/vB), speeding up may help.",
-            "Die Gebühr liegt unter der aktuellen Empfehlung ($fastRate sat/vB), Beschleunigen kann helfen."
+            "Die Gebühr liegt unter der aktuellen Empfehlung ($fastRate sat/vB), Beschleunigen kann helfen.",
+            "La comisión es inferior a la recomendación actual ($fastRate sat/vB); acelerarla puede ayudar.",
+            "A taxa está abaixo da recomendação atual ($fastRate sat/vB); acelerar pode ajudar."
         )
 }
 

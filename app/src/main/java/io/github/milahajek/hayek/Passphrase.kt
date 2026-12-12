@@ -16,10 +16,10 @@ object Passphrase {
 
     /** Chybová hláška, nebo null, když je heslo v pořádku. */
     fun problem(p: String): String? = when {
-        p.isEmpty() -> L("Zadejte heslo.", "Enter the passphrase.", "Gib die Passphrase ein.")
-        p.length > MAX -> L("Heslo může mít nejvýš $MAX znaků.", "The passphrase can have at most $MAX characters.", "Die Passphrase darf höchstens $MAX Zeichen haben.")
+        p.isEmpty() -> L("Zadejte heslo.", "Enter the passphrase.", "Gib die Passphrase ein.", "Introduce la passphrase.", "Digite a passphrase.")
+        p.length > MAX -> L("Heslo může mít nejvýš $MAX znaků.", "The passphrase can have at most $MAX characters.", "Die Passphrase darf höchstens $MAX Zeichen haben.", "La passphrase puede tener como máximo $MAX caracteres.", "A passphrase pode ter no máximo $MAX caracteres.")
         p.any { it == '\n' || it == '\r' } ->
-            L("Heslo nesmí obsahovat nový řádek.", "The passphrase can't contain a line break.", "Die Passphrase darf keinen Zeilenumbruch enthalten.")
+            L("Heslo nesmí obsahovat nový řádek.", "The passphrase can't contain a line break.", "Die Passphrase darf keinen Zeilenumbruch enthalten.", "La passphrase no puede contener un salto de línea.", "A passphrase não pode conter quebra de linha.")
         else -> null
     }
 
@@ -28,17 +28,23 @@ object Passphrase {
         p.any { it.code > 126 } -> L(
             "Heslo obsahuje diakritiku nebo zvláštní znaky. Některé jiné peněženky je mohou zpracovat jinak – bezpečnější jsou jen písmena bez háčků a čárek, číslice a běžné znaky.",
             "The passphrase contains accents or special characters. Some other wallets may handle them differently – plain letters without accents, digits and common symbols are safer.",
-            "Die Passphrase enthält Umlaute, Akzente oder Sonderzeichen. Manche anderen Wallets behandeln sie anders – einfache Buchstaben ohne Akzente, Ziffern und gängige Symbole sind sicherer."
+            "Die Passphrase enthält Umlaute, Akzente oder Sonderzeichen. Manche anderen Wallets behandeln sie anders – einfache Buchstaben ohne Akzente, Ziffern und gängige Symbole sind sicherer.",
+            "La passphrase contiene acentos o caracteres especiales. Otras billeteras pueden tratarlos de forma distinta: son más seguras las letras sin acentos, las cifras y los símbolos comunes.",
+            "A passphrase contém acentos ou caracteres especiais. Outras carteiras podem tratá-los de forma diferente: letras sem acento, dígitos e símbolos comuns são mais seguros."
         )
         p != p.trim() -> L(
             "Pozor: heslo začíná nebo končí mezerou. I ta je jeho součástí.",
             "Careful: the passphrase starts or ends with a space. It is part of the passphrase too.",
-            "Achtung: Die Passphrase beginnt oder endet mit einem Leerzeichen. Auch das gehört zur Passphrase."
+            "Achtung: Die Passphrase beginnt oder endet mit einem Leerzeichen. Auch das gehört zur Passphrase.",
+            "Cuidado: la passphrase empieza o termina con un espacio. También forma parte de la passphrase.",
+            "Atenção: a passphrase começa ou termina com um espaço. Ele também faz parte da passphrase."
         )
         p.length < 6 -> L(
             "Krátké heslo jde snadno uhodnout. Doporučujeme aspoň 12 znaků.",
             "A short passphrase is easy to guess. We recommend at least 12 characters.",
-            "Eine kurze Passphrase ist leicht zu erraten. Wir empfehlen mindestens 12 Zeichen."
+            "Eine kurze Passphrase ist leicht zu erraten. Wir empfehlen mindestens 12 Zeichen.",
+            "Una passphrase corta es fácil de adivinar. Recomendamos al menos 12 caracteres.",
+            "Uma passphrase curta é fácil de adivinhar. Recomendamos pelo menos 12 caracteres."
         )
         else -> null
     }

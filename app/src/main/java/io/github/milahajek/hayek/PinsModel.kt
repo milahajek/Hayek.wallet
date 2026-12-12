@@ -39,7 +39,9 @@ class PinsModel(
             L(
                 "Nepřipojeno.\n\nZkontrolujte, že jste ve vlastní síti (ne na cizí Wi-Fi) a že adresa uzlu v Nastavení je správná. Při dalším spojení vám aplikace certifikát znovu ukáže k porovnání.",
                 "Not connected.\n\nMake sure you're on your own network (not a foreign Wi-Fi) and that the node address in Settings is correct. On the next connection the app shows you the certificate again for comparison.",
-                "Nicht verbunden.\n\nStelle sicher, dass du in deinem eigenen Netz bist (nicht in einem fremden WLAN) und dass die Adresse der Node in den Einstellungen stimmt. Bei der nächsten Verbindung zeigt dir die App das Zertifikat erneut zum Vergleich."
+                "Nicht verbunden.\n\nStelle sicher, dass du in deinem eigenen Netz bist (nicht in einem fremden WLAN) und dass die Adresse der Node in den Einstellungen stimmt. Bei der nächsten Verbindung zeigt dir die App das Zertifikat erneut zum Vergleich.",
+                "No conectado.\n\nAsegúrate de estar en tu propia red (no en una Wi-Fi ajena) y de que la dirección del nodo en Ajustes es correcta. En la próxima conexión la app te mostrará de nuevo el certificado para compararlo.",
+                "Não conectado.\n\nVerifique se você está na sua própria rede (não em um Wi-Fi de terceiros) e se o endereço do nó em Configurações está correto. Na próxima conexão o app mostra o certificado de novo para comparação."
             )
         )
     }

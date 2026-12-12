@@ -1,0 +1,2 @@
+Nové jazyky: španělština a portugalština (zatím bez kontroly rodilým mluvčím). Aplikace se řídí jazykem telefonu, změnit ho jde v Nastavení.
+Opraveno: při importu štítků se štítek jako „Casino KYC“ mohl přečíst jako Bez KYC.

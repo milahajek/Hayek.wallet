@@ -71,7 +71,7 @@ class KeyboardInsetsUiTest {
         FeePicker(estimates = null, choice = FeeChoice.CUSTOM, rate = rate, onChoice = {},
                   onCustomRate = { rate = it }, onRejected = {}, loading = false)
     }
-    private val feeHint get() = L("Běžná platba ≈", "Typical payment ≈")
+    private val feeHint get() = L2("Běžná platba ≈", "Typical payment ≈")
 
     private val amountField: @Composable () -> Unit = {
         var v by remember { mutableStateOf("") }

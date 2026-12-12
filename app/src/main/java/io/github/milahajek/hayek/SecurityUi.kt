@@ -27,7 +27,7 @@ fun FingerprintCheckDialog(vm: WalletViewModel, act: FragmentActivity) {
     AlertDialog(
         onDismissRequest = { vm.cancelFingerprintCheck() },
         icon = { Icon(Icons.Default.Fingerprint, null) },
-        title = { Text(L("V telefonu se změnily otisky prstů", "The fingerprints on this phone changed", "Die Fingerabdrücke auf diesem Telefon haben sich geändert")) },
+        title = { Text(L("V telefonu se změnily otisky prstů", "The fingerprints on this phone changed", "Die Fingerabdrücke auf diesem Telefon haben sich geändert", "Las huellas dactilares de este teléfono han cambiado", "As impressões digitais deste telefone mudaram")) },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
@@ -37,7 +37,9 @@ fun FingerprintCheckDialog(vm: WalletViewModel, act: FragmentActivity) {
                     L(
                         "Od posledního použití někdo přidal nebo odebral otisk prstu. Kdo zná váš PIN, mohl by si tak přidat vlastní otisk (nebo otisky smazat) a odesílat vaše peníze.",
                         "Since the last use someone added or removed a fingerprint. Whoever knows your PIN could add their own fingerprint this way (or delete the fingerprints) and send your money.",
-                        "Seit der letzten Nutzung hat jemand einen Fingerabdruck hinzugefügt oder entfernt. Wer deine PIN kennt, könnte so seinen eigenen Fingerabdruck hinzufügen (oder die Fingerabdrücke löschen) und dein Geld senden."
+                        "Seit der letzten Nutzung hat jemand einen Fingerabdruck hinzugefügt oder entfernt. Wer deine PIN kennt, könnte so seinen eigenen Fingerabdruck hinzufügen (oder die Fingerabdrücke löschen) und dein Geld senden.",
+                        "Desde el último uso alguien añadió o eliminó una huella. Quien conozca tu PIN podría añadir así su propia huella (o borrar las huellas) y enviar tu dinero.",
+                        "Desde o último uso alguém adicionou ou removeu uma impressão digital. Quem souber o seu PIN poderia adicionar a própria impressão digital desse jeito (ou apagar as impressões digitais) e enviar o seu dinheiro."
                     ),
                     fontSize = 14.sp
                 )
@@ -46,7 +48,9 @@ fun FingerprintCheckDialog(vm: WalletViewModel, act: FragmentActivity) {
                         L(
                             "Pokud jste otisk měnil vy, potvrďte to zadáním těchto slov ze své zálohy:",
                             "If you changed the fingerprint yourself, confirm it by entering these words from your backup:",
-                            "Wenn du den Fingerabdruck selbst geändert hast, bestätige es mit diesen Wörtern aus deinem Backup:"
+                            "Wenn du den Fingerabdruck selbst geändert hast, bestätige es mit diesen Wörtern aus deinem Backup:",
+                            "Si cambiaste la huella tú, confírmalo introduciendo estas palabras de tu copia de seguridad:",
+                            "Se foi você quem mudou a impressão digital, confirme digitando estas palavras do seu backup:"
                         ),
                         fontWeight = FontWeight.SemiBold, fontSize = 14.sp
                     )
@@ -55,7 +59,9 @@ fun FingerprintCheckDialog(vm: WalletViewModel, act: FragmentActivity) {
                             L(
                                 "Slova peněženky „${vm.walletName(id)}“.",
                                 "Words of the wallet „${vm.walletName(id)}“.",
-                                "Wörter der Wallet „${vm.walletName(id)}“."
+                                "Wörter der Wallet „${vm.walletName(id)}“.",
+                                "Palabras de la billetera „${vm.walletName(id)}“.",
+                                "Palavras da carteira „${vm.walletName(id)}“."
                             ),
                             fontSize = 13.sp
                         )
@@ -63,7 +69,7 @@ fun FingerprintCheckDialog(vm: WalletViewModel, act: FragmentActivity) {
                     // Vlastní klávesnice aplikace: slova se nedostanou do klávesnice telefonu.
                     idx.forEach { i ->
                         WordField(
-                            L("${i + 1}. slovo", "Word ${i + 1}", "Wort ${i + 1}"), answers[i] ?: "", Modifier.fillMaxWidth(),
+                            L("${i + 1}. slovo", "Word ${i + 1}", "Wort ${i + 1}", "Palabra ${i + 1}", "Palavra ${i + 1}"), answers[i] ?: "", Modifier.fillMaxWidth(),
                             active = i == current, onClick = { current = i }
                         )
                     }
@@ -86,13 +92,15 @@ fun FingerprintCheckDialog(vm: WalletViewModel, act: FragmentActivity) {
                         onNext = { idx.getOrNull(idx.indexOf(current) + 1)?.let { current = it } },
                         nextEnabled = idx.indexOf(current) < idx.size - 1, keyHeight = 40.dp,
                     )
-                    if (wrong) Text(L("Slova nesouhlasí.", "The words don't match.", "Die Wörter stimmen nicht."), color = MaterialTheme.colorScheme.error)
+                    if (wrong) Text(L("Slova nesouhlasí.", "The words don't match.", "Die Wörter stimmen nicht.", "Las palabras no coinciden.", "As palavras não conferem."), color = MaterialTheme.colorScheme.error)
                 } else {
                     Text(
                         L(
                             "Sledovací peněženka nemá slova. Pokud jste otisk měnil vy, potvrďte to PINem telefonu.",
                             "A watch-only wallet has no words. If you changed the fingerprint yourself, confirm with the phone PIN.",
-                            "Eine Watch-only-Wallet hat keine Wörter. Wenn du den Fingerabdruck selbst geändert hast, bestätige mit der PIN des Telefons."
+                            "Eine Watch-only-Wallet hat keine Wörter. Wenn du den Fingerabdruck selbst geändert hast, bestätige mit der PIN des Telefons.",
+                            "Una billetera de solo lectura no tiene palabras. Si cambiaste la huella tú, confírmalo con el PIN del teléfono.",
+                            "Uma carteira somente leitura não tem palavras. Se foi você quem mudou a impressão digital, confirme com o PIN do telefone."
                         ),
                         fontSize = 14.sp
                     )
@@ -100,7 +108,9 @@ fun FingerprintCheckDialog(vm: WalletViewModel, act: FragmentActivity) {
                         L(
                             "Z bezpečnosti se přitom odpojí Lightning uzel – pak ho znovu naskenujete ze svého uzlu.",
                             "For safety this disconnects the Lightning node – then scan it again from your node.",
-                            "Zur Sicherheit wird dabei die Lightning-Node getrennt – scanne sie danach erneut von deiner Node."
+                            "Zur Sicherheit wird dabei die Lightning-Node getrennt – scanne sie danach erneut von deiner Node.",
+                            "Por seguridad, esto desconecta el nodo Lightning; después escanéalo de nuevo desde tu nodo.",
+                            "Por segurança, isso desconecta o nó Lightning; depois escaneie-o de novo a partir do seu nó."
                         ),
                         fontSize = 14.sp, color = MaterialTheme.colorScheme.error
                     )
@@ -113,7 +123,7 @@ fun FingerprintCheckDialog(vm: WalletViewModel, act: FragmentActivity) {
                     if (!vm.confirmFingerprintCheck(idx.associateWith { answers[it] ?: "" })) wrong = true
                 } else {
                     authenticate(
-                        act, L("Potvrdit změnu otisků", "Confirm fingerprint change", "Änderung der Fingerabdrücke bestätigen"), strong = false,
+                        act, L("Potvrdit změnu otisků", "Confirm fingerprint change", "Änderung der Fingerabdrücke bestätigen", "Confirmar cambio de huella", "Confirmar mudança de impressão digital"), strong = false,
                         onOk = {
                             // PIN mohl odkoukat i ten, kdo otisk přidal –
                             // Lightning (jde z něj platit) proto odpojíme.
@@ -123,12 +133,12 @@ fun FingerprintCheckDialog(vm: WalletViewModel, act: FragmentActivity) {
                             vm.fingerprintCheck = null
                             next?.invoke()
                         },
-                        onFail = { vm.message = L("Ověření se nezdařilo: $it", "Verification failed: $it", "Prüfung fehlgeschlagen: $it") }
+                        onFail = { vm.message = L("Ověření se nezdařilo: $it", "Verification failed: $it", "Prüfung fehlgeschlagen: $it", "La verificación ha fallado: $it", "A verificação falhou: $it") }
                     )
                 }
-            }, enabled = words == null || idx.all { !answers[it].isNullOrBlank() }) { Text(L("Potvrdit", "Confirm", "Bestätigen")) }
+            }, enabled = words == null || idx.all { !answers[it].isNullOrBlank() }) { Text(L("Potvrdit", "Confirm", "Bestätigen", "Confirmar", "Confirmar")) }
         },
-        dismissButton = { TextButton(onClick = { vm.cancelFingerprintCheck() }) { Text(L("Zrušit", "Cancel", "Abbrechen")) } }
+        dismissButton = { TextButton(onClick = { vm.cancelFingerprintCheck() }) { Text(L("Zrušit", "Cancel", "Abbrechen", "Cancelar", "Cancelar")) } }
     )
 }
 
@@ -140,19 +150,21 @@ fun FingerprintCheckDialog(vm: WalletViewModel, act: FragmentActivity) {
 fun PinNoticeDialog(vm: WalletViewModel, hostPort: String, fingerprint: String) {
     AlertDialog(
         onDismissRequest = { vm.pinNotice = null },
-        title = { Text(L("Nový certifikát uzlu", "New node certificate", "Neues Zertifikat der Node")) },
+        title = { Text(L("Nový certifikát uzlu", "New node certificate", "Neues Zertifikat der Node", "Nuevo certificado del nodo", "Novo certificado do nó")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     L(
                         "První spojení s uzlem $hostPort. Zatím se mu nic neposlalo. Když certifikát potvrdíte, peněženka si ho zapamatuje a od teď se připojí jen k němu.",
                         "First connection to the node $hostPort. Nothing has been sent to it yet. If you confirm the certificate, the wallet remembers it and from now on connects only to it.",
-                        "Erste Verbindung zur Node $hostPort. Es wurde noch nichts an sie gesendet. Bestätigst du das Zertifikat, merkt es sich die Wallet und verbindet sich künftig nur noch damit."
+                        "Erste Verbindung zur Node $hostPort. Es wurde noch nichts an sie gesendet. Bestätigst du das Zertifikat, merkt es sich die Wallet und verbindet sich künftig nur noch damit.",
+                        "Primera conexión con el nodo $hostPort. Todavía no se le ha enviado nada. Si confirmas el certificado, la billetera lo recordará y a partir de ahora solo se conectará a él.",
+                        "Primeira conexão com o nó $hostPort. Nada foi enviado a ele ainda. Se você confirmar o certificado, a carteira vai lembrá-lo e, a partir de agora, só se conecta a ele."
                     ),
                     fontSize = 14.sp
                 )
                 Text(
-                    L("Otisk (SHA-256):", "Fingerprint (SHA-256):", "Fingerabdruck (SHA-256):"),
+                    L("Otisk (SHA-256):", "Fingerprint (SHA-256):", "Fingerabdruck (SHA-256):", "Huella (SHA-256):", "Impressão digital (SHA-256):"),
                     fontWeight = FontWeight.SemiBold, fontSize = 14.sp
                 )
                 androidx.compose.foundation.text.selection.SelectionContainer {
@@ -165,7 +177,9 @@ fun PinNoticeDialog(vm: WalletViewModel, hostPort: String, fingerprint: String) 
                     L(
                         "Jste doma ve vlastní síti? Pak je vše v pořádku. Pro úplnou jistotu můžete otisk porovnat s uzlem – přes SSH na něm spusťte:",
                         "Are you at home on your own network? Then all is fine. To be completely sure, compare the fingerprint with the node – run this on it over SSH:",
-                        "Bist du zu Hause in deinem eigenen Netz? Dann ist alles in Ordnung. Um ganz sicherzugehen, vergleiche den Fingerabdruck mit der Node – führe dort per SSH aus:"
+                        "Bist du zu Hause in deinem eigenen Netz? Dann ist alles in Ordnung. Um ganz sicherzugehen, vergleiche den Fingerabdruck mit der Node – führe dort per SSH aus:",
+                        "¿Estás en casa, en tu propia red? Entonces todo está bien. Para estar completamente seguro, compara la huella con el nodo; ejecuta esto en él por SSH:",
+                        "Você está em casa, na sua própria rede? Então está tudo certo. Para ter certeza absoluta, compare a impressão digital com o nó; execute isto nele por SSH:"
                     ),
                     fontSize = 13.sp
                 )
@@ -179,10 +193,10 @@ fun PinNoticeDialog(vm: WalletViewModel, hostPort: String, fingerprint: String) 
         },
         confirmButton = {
             TextButton(onClick = { vm.acceptPin(hostPort, fingerprint) }) {
-                Text(L("Důvěřovat a připojit", "Trust and connect", "Vertrauen und verbinden"))
+                Text(L("Důvěřovat a připojit", "Trust and connect", "Vertrauen und verbinden", "Confiar y conectar", "Confiar e conectar"))
             }
         },
-        dismissButton = { TextButton(onClick = { vm.rejectPin(hostPort) }) { Text(L("Nepřipojovat", "Don't connect", "Nicht verbinden")) } }
+        dismissButton = { TextButton(onClick = { vm.rejectPin(hostPort) }) { Text(L("Nepřipojovat", "Don't connect", "Nicht verbinden", "No conectar", "Não conectar")) } }
     )
 }
 
@@ -192,28 +206,32 @@ fun SealOfferDialog(vm: WalletViewModel, act: FragmentActivity) {
     AlertDialog(
         onDismissRequest = { vm.sealPending = false },
         icon = { Icon(Icons.Default.Fingerprint, null) },
-        title = { Text(L("Silnější ochrana slov", "Stronger protection of the words", "Stärkerer Schutz der Wörter")) },
+        title = { Text(L("Silnější ochrana slov", "Stronger protection of the words", "Stärkerer Schutz der Wörter", "Mayor protección de las palabras", "Proteção mais forte das palavras")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     L(
                         "Slova peněženky se zamknou klíčem v bezpečnostním čipu telefonu. Rozšifrují se pak jen na okamžik podpisu platby nebo zobrazení slov – ne už při každém odemčení aplikace.",
                         "The wallet's words get locked with a key in the phone's security chip. They are then decrypted only for the moment of signing a payment or showing the words – no longer on every unlock of the app.",
-                        "Die Wörter der Wallet werden mit einem Schlüssel im Sicherheitschip des Telefons eingeschlossen. Entschlüsselt werden sie dann nur für den Moment, in dem eine Zahlung signiert oder die Wörter angezeigt werden – nicht mehr bei jedem Entsperren der App."
+                        "Die Wörter der Wallet werden mit einem Schlüssel im Sicherheitschip des Telefons eingeschlossen. Entschlüsselt werden sie dann nur für den Moment, in dem eine Zahlung signiert oder die Wörter angezeigt werden – nicht mehr bei jedem Entsperren der App.",
+                        "Las palabras de la billetera se bloquean con una clave del chip de seguridad del teléfono. Después solo se descifran en el momento de firmar un pago o de mostrar las palabras, ya no en cada desbloqueo de la app.",
+                        "As palavras da carteira são trancadas com uma chave no chip de segurança do telefone. Depois disso, elas só são descriptografadas no momento de assinar um pagamento ou de mostrar as palavras, e não mais a cada desbloqueio do app."
                     ),
                     fontSize = 14.sp
                 )
                 Text(
-                    if (vm.store.hasDek()) L("Potvrdíte to jedním ověřením.", "You confirm it with one verification.", "Du bestätigst es mit einer Prüfung.")
+                    if (vm.store.hasDek()) L("Potvrdíte to jedním ověřením.", "You confirm it with one verification.", "Du bestätigst es mit einer Prüfung.", "Lo confirmas con una sola verificación.", "Você confirma com uma verificação.")
                     else L(
                         "Potvrdíte to dvěma ověřeními hned po sobě (zamčení a kontrola).",
                         "You confirm it with two verifications in a row (locking and a check).",
-                        "Du bestätigst es mit zwei Prüfungen hintereinander (Einschließen und Kontrolle)."
+                        "Du bestätigst es mit zwei Prüfungen hintereinander (Einschließen und Kontrolle).",
+                        "Lo confirmas con dos verificaciones seguidas (el bloqueo y una comprobación).",
+                        "Você confirma com duas verificações seguidas (a tranca e uma conferência)."
                     ),
                     fontSize = 14.sp
                 )
                 Text(
-                    L("Mějte po ruce zálohu slov na papíře – jako vždy.", "Keep your paper backup of the words at hand – as always.", "Halte dein Papier-Backup der Wörter bereit – wie immer."),
+                    L("Mějte po ruce zálohu slov na papíře – jako vždy.", "Keep your paper backup of the words at hand – as always.", "Halte dein Papier-Backup der Wörter bereit – wie immer.", "Ten a mano tu copia en papel de las palabras, como siempre.", "Mantenha à mão o seu backup em papel das palavras, como sempre."),
                     fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -222,8 +240,8 @@ fun SealOfferDialog(vm: WalletViewModel, act: FragmentActivity) {
             TextButton(onClick = {
                 vm.sealPending = false
                 act.sealWallets(vm)
-            }) { Text(L("Zapnout", "Turn on", "Einschalten")) }
+            }) { Text(L("Zapnout", "Turn on", "Einschalten", "Activar", "Ativar")) }
         },
-        dismissButton = { TextButton(onClick = { vm.sealPending = false }) { Text(L("Později", "Later", "Später")) } }
+        dismissButton = { TextButton(onClick = { vm.sealPending = false }) { Text(L("Později", "Later", "Später", "Más tarde", "Depois")) } }
     )
 }

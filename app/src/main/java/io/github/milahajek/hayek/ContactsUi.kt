@@ -36,14 +36,16 @@ fun ContactsDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Default.Person, null) },
         title = {
-            Text(if (onPick != null) L("Vybrat příjemce", "Choose recipient", "Empfänger wählen") else L("Adresář", "Address book", "Adressbuch"))
+            Text(if (onPick != null) L("Vybrat příjemce", "Choose recipient", "Empfänger wählen", "Elegir destinatario", "Escolher destinatário") else L("Adresář", "Address book", "Adressbuch", "Libreta de direcciones", "Agenda de endereços"))
         },
         text = {
             if (vm.contacts.isEmpty()) Text(
                 L(
                     "Adresář je prázdný. Adresu uložíte při odesílání tlačítkem „Uložit do adresáře“, nebo ji přidejte tady.",
                     "The address book is empty. Save an address when sending with „Save to address book“, or add it here.",
-                    "Das Adressbuch ist leer. Speichere eine Adresse beim Senden mit „Im Adressbuch speichern“ oder füge sie hier hinzu."
+                    "Das Adressbuch ist leer. Speichere eine Adresse beim Senden mit „Im Adressbuch speichern“ oder füge sie hier hinzu.",
+                    "La libreta de direcciones está vacía. Guarda una dirección al enviar con „Guardar en la libreta“, o añádela aquí.",
+                    "A agenda de endereços está vazia. Salve um endereço ao enviar com „Salvar na agenda“, ou adicione-o aqui."
                 ),
                 fontSize = 14.sp
             )
@@ -59,7 +61,7 @@ fun ContactsDialog(
                         supportingContent = {
                             Column {
                                 if (!c.valid) Text(
-                                    L("Neplatná adresa", "Invalid address", "Ungültige Adresse"), fontSize = 12.sp,
+                                    L("Neplatná adresa", "Invalid address", "Ungültige Adresse", "Dirección no válida", "Endereço inválido"), fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.error
                                 )
                                 Text(short(c.address), fontFamily = FontFamily.Monospace, fontSize = 12.sp)
@@ -68,7 +70,7 @@ fun ContactsDialog(
                         trailingContent = if (onPick == null) {
                             {
                                 IconButton(onClick = { confirmDelete = c }) {
-                                    Icon(Icons.Default.Delete, L("Smazat", "Delete", "Löschen"))
+                                    Icon(Icons.Default.Delete, L("Smazat", "Delete", "Löschen", "Eliminar", "Excluir"))
                                 }
                             }
                         } else null,
@@ -76,8 +78,8 @@ fun ContactsDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(L("Zavřít", "Close", "Schließen")) } },
-        dismissButton = { TextButton(onClick = { adding = true }) { Text(L("Přidat kontakt", "Add contact", "Kontakt hinzufügen")) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(L("Zavřít", "Close", "Schließen", "Cerrar", "Fechar")) } },
+        dismissButton = { TextButton(onClick = { adding = true }) { Text(L("Přidat kontakt", "Add contact", "Kontakt hinzufügen", "Añadir contacto", "Adicionar contato")) } },
     )
     if (adding || edit != null) SaveContactDialog(
         vm, edit?.address ?: "", edit?.name ?: "", editing = edit != null, replacing = edit?.takeIf { !it.valid }
@@ -88,17 +90,17 @@ fun ContactsDialog(
     confirmDelete?.let { c ->
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
-            title = { Text(L("Smazat kontakt?", "Delete contact?", "Kontakt löschen?")) },
+            title = { Text(L("Smazat kontakt?", "Delete contact?", "Kontakt löschen?", "¿Eliminar contacto?", "Excluir contato?")) },
             text = { Text("${c.name}\n${short(c.address)}") },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = null
-                    (ctx as? FragmentActivity)?.auth(vm, L("Smazat kontakt", "Delete contact", "Kontakt löschen"), strong = true) {
+                    (ctx as? FragmentActivity)?.auth(vm, L("Smazat kontakt", "Delete contact", "Kontakt löschen", "Eliminar contacto", "Excluir contato"), strong = true) {
                         vm.removeContact(c)
                     }
-                }) { Text(L("Smazat", "Delete", "Löschen")) }
+                }) { Text(L("Smazat", "Delete", "Löschen", "Eliminar", "Excluir")) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(L("Zrušit", "Cancel", "Abbrechen")) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(L("Zrušit", "Cancel", "Abbrechen", "Cancelar", "Cancelar")) } },
         )
     }
 }
@@ -120,7 +122,7 @@ fun SaveContactDialog(
     AlertDialog(
         onDismissRequest = onDone,
         title = {
-            Text(if (editing) L("Upravit kontakt", "Edit contact", "Kontakt bearbeiten") else L("Uložit do adresáře", "Save to address book", "Im Adressbuch speichern"))
+            Text(if (editing) L("Upravit kontakt", "Edit contact", "Kontakt bearbeiten", "Editar contacto", "Editar contato") else L("Uložit do adresáře", "Save to address book", "Im Adressbuch speichern", "Guardar en la libreta", "Salvar na agenda"))
         },
         text = {
             Column {
@@ -130,7 +132,7 @@ fun SaveContactDialog(
                         n = it.take(60)
                         err = null
                     },
-                    label = { Text(L("Jméno", "Name", "Name")) }, singleLine = true,
+                    label = { Text(L("Jméno", "Name", "Name", "Nombre", "Nome")) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -141,7 +143,7 @@ fun SaveContactDialog(
                         a = it.trim()
                         err = null
                     },
-                    label = { Text(L("Bitcoinová adresa", "Bitcoin address", "Bitcoin-Adresse")) }, enabled = addressEditable,
+                    label = { Text(L("Bitcoinová adresa", "Bitcoin address", "Bitcoin-Adresse", "Dirección de bitcoin", "Endereço de bitcoin")) }, enabled = addressEditable,
                     textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
                     modifier = Modifier.fillMaxWidth(),
                     trailingIcon = if (addressEditable) {
@@ -149,7 +151,7 @@ fun SaveContactDialog(
                             IconButton(onClick = {
                                 paste(ctx)?.let { p -> a = parsePaymentQr(p)?.address ?: p.trim() }
                             }) {
-                                Icon(Icons.Default.ContentPaste, L("Vložit", "Paste", "Einfügen"))
+                                Icon(Icons.Default.ContentPaste, L("Vložit", "Paste", "Einfügen", "Pegar", "Colar"))
                             }
                         }
                     } else null
@@ -158,7 +160,9 @@ fun SaveContactDialog(
                     L(
                         "Adresa tohoto kontaktu je neplatná (překlep, jiná síť nebo nepovolený znak). Opravte ji podle příjemce, nebo kontakt smažte.",
                         "This contact's address is invalid (typo, another network or a disallowed character). Correct it with the recipient, or delete the contact.",
-                        "Die Adresse dieses Kontakts ist ungültig (Tippfehler, anderes Netzwerk oder unzulässiges Zeichen). Korrigiere sie mit dem Empfänger oder lösche den Kontakt."
+                        "Die Adresse dieses Kontakts ist ungültig (Tippfehler, anderes Netzwerk oder unzulässiges Zeichen). Korrigiere sie mit dem Empfänger oder lösche den Kontakt.",
+                        "La dirección de este contacto no es válida (errata, otra red o un carácter no permitido). Corrígela con el destinatario o elimina el contacto.",
+                        "O endereço deste contato é inválido (erro de digitação, outra rede ou caractere não permitido). Corrija-o com o destinatário ou exclua o contato."
                     ),
                     color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)
                 )
@@ -172,7 +176,9 @@ fun SaveContactDialog(
                     L(
                         "Adresu si před uložením ověřte s příjemcem – adresář ji pak bude nabízet při každé platbě.",
                         "Verify the address with the recipient before saving – the address book will offer it for every payment.",
-                        "Prüfe die Adresse vor dem Speichern mit dem Empfänger – das Adressbuch bietet sie bei jeder Zahlung an."
+                        "Prüfe die Adresse vor dem Speichern mit dem Empfänger – das Adressbuch bietet sie bei jeder Zahlung an.",
+                        "Verifica la dirección con el destinatario antes de guardarla: la libreta la ofrecerá en cada pago.",
+                        "Verifique o endereço com o destinatário antes de salvar: a agenda vai oferecê-lo em todos os pagamentos."
                     ),
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp)
@@ -183,17 +189,17 @@ fun SaveContactDialog(
             TextButton(onClick = {
                 // Adresář určuje, kam půjdou peníze – změna jen s otiskem (stejně jako platba).
                 val act = ctx as? FragmentActivity
-                if (act == null) err = L("Nelze ověřit.", "Can't verify.", "Prüfung nicht möglich.")
+                if (act == null) err = L("Nelze ověřit.", "Can't verify.", "Prüfung nicht möglich.", "No se puede verificar.", "Não é possível verificar.")
                 else act.auth(
-                    vm, if (editing) L("Upravit kontakt", "Edit contact", "Kontakt bearbeiten") else L("Uložit kontakt", "Save contact", "Kontakt speichern"),
+                    vm, if (editing) L("Upravit kontakt", "Edit contact", "Kontakt bearbeiten", "Editar contacto", "Editar contato") else L("Uložit kontakt", "Save contact", "Kontakt speichern", "Guardar contacto", "Salvar contato"),
                     strong = true
                 ) {
                     err = vm.saveContact(n, a, replacing)
                     if (err == null) onDone()
                 }
-            }) { Text(L("Uložit", "Save", "Speichern")) }
+            }) { Text(L("Uložit", "Save", "Speichern", "Guardar", "Salvar")) }
         },
-        dismissButton = { TextButton(onClick = onDone) { Text(L("Zrušit", "Cancel", "Abbrechen")) } },
+        dismissButton = { TextButton(onClick = onDone) { Text(L("Zrušit", "Cancel", "Abbrechen", "Cancelar", "Cancelar")) } },
     )
 }
 
@@ -208,9 +214,9 @@ fun ContactHint(vm: WalletViewModel, address: String) {
         Spacer(Modifier.width(6.dp))
         Text(c.name, fontWeight = FontWeight.SemiBold)
         Text(
-            L("  · z adresáře", "  · from address book", "  · aus dem Adressbuch"), fontSize = 13.sp,
+            L("  · z adresáře", "  · from address book", "  · aus dem Adressbuch", "  · de la libreta", "  · da agenda"), fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-    } else TextButton(onClick = { save = true }) { Text(L("+ Uložit do adresáře", "+ Save to address book", "+ Im Adressbuch speichern")) }
+    } else TextButton(onClick = { save = true }) { Text(L("+ Uložit do adresáře", "+ Save to address book", "+ Im Adressbuch speichern", "+ Guardar en la libreta", "+ Salvar na agenda")) }
     if (save) SaveContactDialog(vm, address) { save = false }
 }

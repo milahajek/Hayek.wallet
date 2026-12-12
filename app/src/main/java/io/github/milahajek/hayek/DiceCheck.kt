@@ -52,22 +52,30 @@ object DiceCheck {
             distinct <= 2 -> L(
                 "Padla jen ${if (distinct == 1) "jedna hodnota" else "dvě různé hodnoty"}. Tohle skutečná kostka neudělá.",
                 "Only ${if (distinct == 1) "one value" else "two different values"} came up. A real die doesn't do that.",
-                "Es ${if (distinct == 1) "kam nur ein Wert" else "kamen nur zwei verschiedene Werte"} vor. Das macht ein echter Würfel nicht."
+                "Es ${if (distinct == 1) "kam nur ein Wert" else "kamen nur zwei verschiedene Werte"} vor. Das macht ein echter Würfel nicht.",
+                "Solo ${if (distinct == 1) "ha salido un valor" else "han salido dos valores distintos"}. Un dado real no hace eso.",
+                "Só ${if (distinct == 1) "saiu um valor" else "saíram dois valores diferentes"}. Um dado de verdade não faz isso."
             )
             s.period != null -> L(
                 "Hody se opakují ve vzorci (každý ${s.period}. hod je skoro vždy stejný). Házejte opravdu kostkou, nevymýšlejte si.",
                 "The rolls repeat in a pattern (every ${s.period}th roll is almost always the same). Really roll a die, don't make the numbers up.",
-                "Die Würfe wiederholen sich in einem Muster (jeder ${s.period}. Wurf ist fast immer gleich). Würfle wirklich, denk dir die Zahlen nicht aus."
+                "Die Würfe wiederholen sich in einem Muster (jeder ${s.period}. Wurf ist fast immer gleich). Würfle wirklich, denk dir die Zahlen nicht aus.",
+                "Las tiradas se repiten siguiendo un patrón (cada ${s.period}.ª tirada es casi siempre igual). Tira un dado de verdad, no te inventes los números.",
+                "As jogadas se repetem em um padrão (a cada ${s.period} jogadas o resultado é quase sempre o mesmo). Jogue um dado de verdade, não invente os números."
             )
             s.longestRun >= MAX_RUN -> L(
                 "Číslo ${s.runFace} padlo ${s.longestRun}× za sebou. U skutečné kostky je to krajně nepravděpodobné.",
                 "The number ${s.runFace} came up ${s.longestRun} times in a row. With a real die that is extremely unlikely.",
-                "Die Zahl ${s.runFace} kam ${s.longestRun}-mal hintereinander. Mit einem echten Würfel ist das extrem unwahrscheinlich."
+                "Die Zahl ${s.runFace} kam ${s.longestRun}-mal hintereinander. Mit einem echten Würfel ist das extrem unwahrscheinlich.",
+                "El número ${s.runFace} ha salido ${s.longestRun} veces seguidas. Con un dado real eso es extremadamente improbable.",
+                "O número ${s.runFace} saiu ${s.longestRun} vezes seguidas. Com um dado de verdade isso é extremamente improvável."
             )
             rolls.length >= MIN_ROLLS && s.chi2 > CHI2_LIMIT -> L(
                 "Některá čísla padají výrazně častěji než jiná (${countsText(s.counts)}). Kostka je možná nevyvážená, nebo hody nejsou náhodné.",
                 "Some numbers come up much more often than others (${countsText(s.counts)}). The die may be unbalanced, or the rolls aren't random.",
-                "Einige Zahlen kommen viel häufiger vor als andere (${countsText(s.counts)}). Der Würfel ist vielleicht unausgewogen, oder die Würfe sind nicht zufällig."
+                "Einige Zahlen kommen viel häufiger vor als andere (${countsText(s.counts)}). Der Würfel ist vielleicht unausgewogen, oder die Würfe sind nicht zufällig.",
+                "Algunos números salen mucho más que otros (${countsText(s.counts)}). Puede que el dado esté desequilibrado o que las tiradas no sean aleatorias.",
+                "Alguns números saem muito mais do que outros (${countsText(s.counts)}). O dado pode estar desbalanceado, ou as jogadas não são aleatórias."
             )
             else -> null
         }

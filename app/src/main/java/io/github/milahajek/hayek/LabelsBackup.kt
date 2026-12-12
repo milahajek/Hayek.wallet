@@ -72,16 +72,20 @@ class LabelsBackup(
         labelChanges = 0
         wPrefs().edit().putInt("label_changes", 0).putLong("labels_backup_at", System.currentTimeMillis()).apply()
         setMessage(
-            L("Štítky uloženy ✔\n", "Labels saved ✔\n", "Labels gespeichert ✔\n") + (
+            L("Štítky uloženy ✔\n", "Labels saved ✔\n", "Labels gespeichert ✔\n", "Etiquetas guardadas ✔\n", "Etiquetas salvas ✔\n") + (
                 if (password.isEmpty()) L(
                     "Soubor není šifrovaný – uložte ho na bezpečné místo.",
                     "The file is not encrypted – keep it somewhere safe.",
-                    "Die Datei ist nicht verschlüsselt – bewahre sie sicher auf."
+                    "Die Datei ist nicht verschlüsselt – bewahre sie sicher auf.",
+                    "El archivo no está cifrado: guárdalo en un lugar seguro.",
+                    "O arquivo não está criptografado: guarde-o em um lugar seguro."
                 )
                 else L(
                     "Soubor je zašifrovaný heslem. Bez hesla ho nikdo nepřečte.",
                     "The file is encrypted with a password. Without the password nobody can read it.",
-                    "Die Datei ist mit einem Passwort verschlüsselt. Ohne das Passwort kann sie niemand lesen."
+                    "Die Datei ist mit einem Passwort verschlüsselt. Ohne das Passwort kann sie niemand lesen.",
+                    "El archivo está cifrado con contraseña. Sin la contraseña nadie puede leerlo.",
+                    "O arquivo está criptografado com senha. Sem a senha ninguém consegue lê-lo."
                 )
                 )
         )
@@ -102,7 +106,9 @@ class LabelsBackup(
             L(
                 "V souboru nejsou žádné štítky, které by Hayek Wallet znala.",
                 "The file contains no labels Hayek Wallet understands.",
-                "Die Datei enthält keine Labels, die Hayek Wallet versteht."
+                "Die Datei enthält keine Labels, die Hayek Wallet versteht.",
+                "El archivo no contiene etiquetas que Hayek Wallet entienda.",
+                "O arquivo não contém etiquetas que a Hayek Wallet entenda."
             )
         }
         // Soubor jen doplňuje, co chybí: existující poznámky a značky (KYC / Bez KYC) nepřepíše. Jinak by cizí
@@ -149,17 +155,23 @@ class LabelsBackup(
             L(
                 "Štítky načteny ✔\nPoznámky: ${l.notes.size} · značky mincí: ${l.outputs.count { it.value.tag != null }} · značky adres: ${l.addresses.size} · kontakty: ${l.contacts.size}",
                 "Labels imported ✔\nNotes: ${l.notes.size} · coin tags: ${l.outputs.count { it.value.tag != null }} · address tags: ${l.addresses.size} · contacts: ${l.contacts.size}",
-                "Labels importiert ✔\nNotizen: ${l.notes.size} · Coin-Markierungen: ${l.outputs.count { it.value.tag != null }} · Adress-Markierungen: ${l.addresses.size} · Kontakte: ${l.contacts.size}"
+                "Labels importiert ✔\nNotizen: ${l.notes.size} · Coin-Markierungen: ${l.outputs.count { it.value.tag != null }} · Adress-Markierungen: ${l.addresses.size} · Kontakte: ${l.contacts.size}",
+                "Etiquetas importadas ✔\nNotas: ${l.notes.size} · etiquetas de monedas: ${l.outputs.count { it.value.tag != null }} · etiquetas de direcciones: ${l.addresses.size} · contactos: ${l.contacts.size}",
+                "Etiquetas importadas ✔\nNotas: ${l.notes.size} · etiquetas de moedas: ${l.outputs.count { it.value.tag != null }} · etiquetas de endereços: ${l.addresses.size} · contatos: ${l.contacts.size}"
             ) +
-                (if (frozen > 0) L(" · zmrazeno mincí: $frozen", " · coins frozen: $frozen", " · eingefrorene Coins: $frozen") else "") +
+                (if (frozen > 0) L(" · zmrazeno mincí: $frozen", " · coins frozen: $frozen", " · eingefrorene Coins: $frozen", " · monedas congeladas: $frozen", " · moedas congeladas: $frozen") else "") +
                 (if (added.isNotEmpty()) L(
                     "\n\nNové kontakty – zkontrolujte jejich adresy: ", "\n\nNew contacts – check their addresses: ",
-                    "\n\nNeue Kontakte – prüfe ihre Adressen: "
+                    "\n\nNeue Kontakte – prüfe ihre Adressen: ",
+                    "\n\nContactos nuevos; comprueba sus direcciones: ",
+                    "\n\nContatos novos; confira os endereços deles: "
                 ) + added.joinToString(", ") else "") +
                 (if (skipped > 0) L(
                     "\n⚠ Přeskočeno kontaktů: $skipped (stejné jméno s jinou adresou, nebo by přejmenovaly existující kontakt).",
                     "\n⚠ Contacts skipped: $skipped (same name with a different address, or they would rename an existing contact).",
-                    "\n⚠ Übersprungene Kontakte: $skipped (gleicher Name mit anderer Adresse, oder sie würden einen bestehenden Kontakt umbenennen)."
+                    "\n⚠ Übersprungene Kontakte: $skipped (gleicher Name mit anderer Adresse, oder sie würden einen bestehenden Kontakt umbenennen).",
+                    "\n⚠ Contactos omitidos: $skipped (mismo nombre con otra dirección, o cambiarían el nombre de un contacto existente).",
+                    "\n⚠ Contatos ignorados: $skipped (mesmo nome com outro endereço, ou renomeariam um contato existente)."
                 ) else "")
         )
     }

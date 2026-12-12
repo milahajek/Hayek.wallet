@@ -1,0 +1,2 @@
+Novo: o app agora está em português (tradução ainda não revisada por um falante nativo). Ele segue o idioma do telefone; você pode mudar em Configurações.
+Corrigido: ao importar etiquetas, uma etiqueta como „Casino KYC“ podia ser lida como Sem KYC.

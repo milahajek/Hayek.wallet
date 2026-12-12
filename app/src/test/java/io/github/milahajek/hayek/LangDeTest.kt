@@ -17,13 +17,9 @@ class LangDeTest {
     @After fun reset() { Locale.setDefault(saved); Lang.set(ctx, "auto") }
 
     @Test fun `each language returns its own text`() {
-        Lang.set(ctx, "cs"); assertEquals("a", L("a", "b", "c"))
-        Lang.set(ctx, "en"); assertEquals("b", L("a", "b", "c"))
-        Lang.set(ctx, "de"); assertEquals("c", L("a", "b", "c"))
-    }
-
-    @Test fun `missing German text falls back to English, never to Czech`() {
-        Lang.set(ctx, "de"); assertEquals("b", L("a", "b"))
+        Lang.set(ctx, "cs"); assertEquals("a", L("a", "b", "c", "d", "e"))
+        Lang.set(ctx, "en"); assertEquals("b", L("a", "b", "c", "d", "e"))
+        Lang.set(ctx, "de"); assertEquals("c", L("a", "b", "c", "d", "e"))
     }
 
     @Test fun `auto follows the phone - German, Czech and Slovak, everything else English`() {

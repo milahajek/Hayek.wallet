@@ -27,10 +27,15 @@ object Bip329 {
 
     fun tagLabel(t: CoinTag) = t.label   // „Bez KYC“ / „KYC“ – čitelné i ve Sparrow
 
-    /** Rozpozná značku v cizím štítku: „Bez KYC“, „nokyc“, „no-kyc“, „non-KYC“, „#kyc“… */
+    /**
+     * Rozpozná značku v cizím štítku: „Bez KYC“, „nokyc“, „no-kyc“, „non-KYC“, „#kyc“… Zápor se zkouší první, a to ve všech
+     * jazycích aplikace („Sin KYC“, „Sem KYC“) – jinak by se štítek „bez KYC“ přečetl jako KYC, tedy přesně naopak.
+     */
     fun tagFromLabel(label: String?): CoinTag? {
         val l = label?.lowercase() ?: return null
-        if (Regex("""(bez[\s_-]*kyc|no[nt]?[\s_-]*kyc|kyc[\s_-]*free)""").containsMatchIn(l)) return CoinTag.NOKYC
+        // Zápor musí být samostatné slovo: „Casino KYC“ nebo „Juno KYC“ končí na „no“, ale bez KYC nejsou.
+        if (Regex("""(^|[^\p{L}])(bez|no[nt]?|sin|sem|ohne|sans|senza)[\s_-]*kyc""").containsMatchIn(l)) return CoinTag.NOKYC
+        if (Regex("""kyc[\s_-]*free""").containsMatchIn(l)) return CoinTag.NOKYC
         if (Regex("""(^|[^a-z])kyc([^a-z]|$)""").containsMatchIn(l)) return CoinTag.KYC
         return null
     }
@@ -104,7 +109,7 @@ object Bip329 {
 
     fun decrypt(data: ByteArray, password: String): String {
         require(isEncrypted(data) && data.size > MAGIC.size + 28) {
-            L("Soubor není zašifrovaná záloha Hayek.", "The file is not an encrypted Hayek backup.", "Die Datei ist kein verschlüsseltes Hayek-Backup.")
+            L("Soubor není zašifrovaná záloha Hayek.", "The file is not an encrypted Hayek backup.", "Die Datei ist kein verschlüsseltes Hayek-Backup.", "El archivo no es una copia de seguridad cifrada de Hayek.", "O arquivo não é um backup criptografado da Hayek.")
         }
         var p = MAGIC.size
         val salt = data.copyOfRange(p, p + 16); p += 16
@@ -114,7 +119,7 @@ object Bip329 {
         }
         return try { String(c.doFinal(data.copyOfRange(p, data.size)), UTF_8) }
         catch (_: Exception) {
-            throw IllegalArgumentException(L("Špatné heslo nebo poškozený soubor.", "Wrong password or damaged file.", "Falsches Passwort oder beschädigte Datei."))
+            throw IllegalArgumentException(L("Špatné heslo nebo poškozený soubor.", "Wrong password or damaged file.", "Falsches Passwort oder beschädigte Datei.", "Contraseña incorrecta o archivo dañado.", "Senha incorreta ou arquivo danificado."))
         }
     }
 }

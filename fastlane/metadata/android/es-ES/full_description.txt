@@ -1,0 +1,40 @@
+<p>Hayek Wallet es una billetera de Bitcoin de código abierto y con autocustodia. Una billetera nueva se crea únicamente a partir de tus propias tiradas de dados: la aleatoriedad la pones tú y puedes verificar el proceso de forma independiente.</p>
+<p><b>⚠ Software experimental. Úsala solo con cantidades pequeñas y escribe siempre tus palabras de recuperación en papel.</b></p>
+<p><b>CLAVES Y COPIA DE SEGURIDAD</b></p>
+<ul>
+<li>24 palabras (BIP39) a partir de 99 o más tiradas de un dado de seis caras: el mismo método que Coldcard y SeedSigner</li>
+<li>Passphrase opcional con una explicación clara</li>
+<li>Comprobación de la copia: las 24 palabras, en orden aleatorio, con sugerencias</li>
+<li>Palabras cifradas en Android Keystore (StrongBox si el teléfono lo tiene)</li>
+<li>Direcciones BIP84 estándar: restaura en cualquier billetera habitual</li>
+</ul>
+<p><b>PRIVACIDAD</b></p>
+<ul>
+<li>Conéctate a tu propio nodo (servidor Electrum: Fulcrum, ElectRS) o elige conscientemente un servidor público</li>
+<li>La app nunca se conecta a ningún sitio por su cuenta</li>
+<li>El certificado de tu nodo queda fijado</li>
+<li>Sin cuentas, analíticas, anuncios ni telemetría</li>
+<li>Etiquetas KYC / Sin KYC para que las monedas no se mezclen por accidente</li>
+<li>Protección contra ataques de polvo (dust attack)</li>
+</ul>
+<p><b>PAGOS</b></p>
+<ul>
+<li>Control de monedas (coin control) y congelación de monedas</li>
+<li>Aceleración de la comisión (RBF), solicitudes de pago con importe, libreta de direcciones</li>
+<li>Lightning a través de tu propio nodo LND</li>
+<li>Avisos de pagos entrantes</li>
+</ul>
+<p><b>VARIAS BILLETERAS Y COLDCARD</b></p>
+<ul>
+<li>Una billetera de bolsillo para el gasto diario y una de solo lectura para los ahorros</li>
+<li>Firma los pagos con una billetera de hardware Coldcard por NFC: las claves nunca salen de ella</li>
+<li>Modo de solo lectura (zpub / ypub / xpub o descriptor)</li>
+</ul>
+<p><b>SEGURIDAD</b></p>
+<ul>
+<li>Desbloqueo y confirmación de pagos con huella dactilar o PIN</li>
+<li>Bloqueo automático, capturas de pantalla bloqueadas</li>
+<li>Copia de seguridad de etiquetas (BIP-329) y de canales Lightning</li>
+</ul>
+<p>La app es gratuita y está disponible en español, portugués, inglés, alemán y checo. La traducción al español aún no la ha revisado un hablante nativo. Código fuente: https://github.com/milahajek/Hayek.wallet</p>
+<p>Requiere Android 11 o posterior y un bloqueo de pantalla. Lightning requiere tu propio nodo LND.</p>

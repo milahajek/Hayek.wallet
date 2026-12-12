@@ -26,12 +26,15 @@ import kotlin.math.roundToLong
 object SpendCost {
     const val INPUT_VB = 68L
 
-    enum class Level(private val cs: String, private val en: String, private val de: String, val color: Color) {
-        CHEAP("Levná", "Cheap", "Günstig", Color(0xFF2E9E5B)),
-        FAIR("Dražší", "Pricier", "Teurer", Color(0xFFE0A100)),
-        COSTLY("Drahá", "Costly", "Teuer", Color(0xFFE0612B)),
-        DUST("Nevyplatí se", "Not worth it", "Lohnt sich nicht", Color(0xFFB03A3A));
-        val label get() = L(cs, en, de)
+    enum class Level(
+        private val cs: String, private val en: String, private val de: String,
+        private val es: String, private val pt: String, val color: Color,
+    ) {
+        CHEAP("Levná", "Cheap", "Günstig", "Barata", "Barata", Color(0xFF2E9E5B)),
+        FAIR("Dražší", "Pricier", "Teurer", "Algo cara", "Meio cara", Color(0xFFE0A100)),
+        COSTLY("Drahá", "Costly", "Teuer", "Cara", "Cara", Color(0xFFE0612B)),
+        DUST("Nevyplatí se", "Not worth it", "Lohnt sich nicht", "No compensa", "Não compensa", Color(0xFFB03A3A));
+        val label get() = L(cs, en, de, es, pt)
     }
 
     fun cost(rate: Long) = INPUT_VB * rate
@@ -51,10 +54,10 @@ object SpendCost {
 
     fun pct(share: Double): String = when {
         share.isInfinite() || share >= 10 -> ">999 %"
-        share < 0.001 -> L("<0,1 %", "<0.1%", "<0,1 %")
+        share < 0.001 -> L("<0,1 %", "<0.1%", "<0,1 %", "<0,1 %", "<0,1%")
         share < 0.1 -> String.format(Locale.US, "%.1f", share * 100)
-            .let { L("${it.replace('.', ',')} %", "$it%", "${it.replace('.', ',')} %") }
-        else -> "${(share * 100).roundToLong()}" + L(" %", "%", " %")
+            .let { L("${it.replace('.', ',')} %", "$it%", "${it.replace('.', ',')} %", "${it.replace('.', ',')} %", "${it.replace('.', ',')}%") }
+        else -> "${(share * 100).roundToLong()}" + L(" %", "%", " %", " %", "%")
     }
 }
 
@@ -66,6 +69,8 @@ private fun fmtNum(n: Long) =
 
 private fun coinsWord(n: Int) = when {
     Lang.german -> if (n == 1) "Coin" else "Coins"
+    Lang.code == "es" -> if (n == 1) "moneda" else "monedas"
+    Lang.code == "pt" -> if (n == 1) "moeda" else "moedas"
     Lang.english -> if (n == 1) "coin" else "coins"
     n == 1 -> "mince"
     n in 2..4 -> "mince"
@@ -86,7 +91,7 @@ fun SpendCostCard(vm: WalletViewModel) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    L("Cena utracení", "Spending cost", "Kosten des Ausgebens"), fontWeight = FontWeight.Bold, fontSize = 16.sp,
+                    L("Cena utracení", "Spending cost", "Kosten des Ausgebens", "Coste de gastar", "Custo para gastar"), fontWeight = FontWeight.Bold, fontSize = 16.sp,
                     modifier = Modifier.weight(1f)
                 )
                 Text("$rate sat/vB", fontWeight = FontWeight.Bold, color = HayekOrange)
@@ -95,7 +100,9 @@ fun SpendCostCard(vm: WalletViewModel) {
                 L(
                     "Každá mince stojí při platbě ${SpendCost.INPUT_VB} vB poplatku navíc.",
                     "Each coin adds ${SpendCost.INPUT_VB} vB of fee to a payment.",
-                    "Jeder Coin erhöht die Gebühr einer Zahlung um ${SpendCost.INPUT_VB} vB."
+                    "Jeder Coin erhöht die Gebühr einer Zahlung um ${SpendCost.INPUT_VB} vB.",
+                    "Cada moneda añade ${SpendCost.INPUT_VB} vB de comisión a un pago.",
+                    "Cada moeda acrescenta ${SpendCost.INPUT_VB} vB de taxa a um pagamento."
                 ),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -104,7 +111,7 @@ fun SpendCostCard(vm: WalletViewModel) {
             // Rychlá volba podle aktuálních odhadů + posuvník „co kdyby“.
             if (est != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
-                    L("Pomalu", "Slow", "Langsam") to est.slow, L("Běžně", "Normal", "Normal") to est.normal, L("Rychle", "Fast", "Schnell") to est.fast
+                    L("Pomalu", "Slow", "Langsam", "Lenta", "Lenta") to est.slow, L("Běžně", "Normal", "Normal", "Normal", "Normal") to est.normal, L("Rychle", "Fast", "Schnell", "Rápida", "Rápida") to est.fast
                 ).forEach { (name, r) ->
                     FilterChip(
                         selected = rate == r, onClick = { vm.spendRateChoice = r },
@@ -120,7 +127,9 @@ fun SpendCostCard(vm: WalletViewModel) {
                 L(
                     "Posuňte a zjistěte, co by mince stály při vysokých poplatcích (1–500 sat/vB).",
                     "Slide to see what your coins would cost at high fees (1–500 sat/vB).",
-                    "Schiebe den Regler und sieh, was deine Coins bei hohen Gebühren kosten würden (1–500 sat/vB)."
+                    "Schiebe den Regler und sieh, was deine Coins bei hohen Gebühren kosten würden (1–500 sat/vB).",
+                    "Desliza para ver cuánto costarían tus monedas con comisiones altas (1–500 sat/vB).",
+                    "Deslize para ver quanto as suas moedas custariam com taxas altas (1–500 sat/vB)."
                 ),
                 fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -156,7 +165,9 @@ fun SpendCostCard(vm: WalletViewModel) {
                 L(
                     "Utratit všechny ${coins.size} ${coinsWord(coins.size)} najednou: ${formatSat(allCost)} (${SpendCost.pct(allCost.toDouble() / total)} hodnoty)",
                     "Spending all ${coins.size} ${coinsWord(coins.size)} at once: ${formatSat(allCost)} (${SpendCost.pct(allCost.toDouble() / total)} of value)",
-                    "Alle ${coins.size} ${coinsWord(coins.size)} auf einmal ausgeben: ${formatSat(allCost)} (${SpendCost.pct(allCost.toDouble() / total)} des Werts)"
+                    "Alle ${coins.size} ${coinsWord(coins.size)} auf einmal ausgeben: ${formatSat(allCost)} (${SpendCost.pct(allCost.toDouble() / total)} des Werts)",
+                    "Gastar las ${coins.size} ${coinsWord(coins.size)} a la vez: ${formatSat(allCost)} (${SpendCost.pct(allCost.toDouble() / total)} del valor)",
+                    "Gastar todas as ${coins.size} ${coinsWord(coins.size)} de uma vez: ${formatSat(allCost)} (${SpendCost.pct(allCost.toDouble() / total)} do valor)"
                 ),
                 fontSize = 13.sp, fontWeight = FontWeight.Medium
             )
@@ -165,7 +176,9 @@ fun SpendCostCard(vm: WalletViewModel) {
                 L(
                     "$dust ${coinsWord(dust)} by při této sazbě ${when (dust) { 1 -> "stála"; in 2..4 -> "stály"; else -> "stálo" }} víc, než je ${if (dust == 1) "její" else "jejich"} hodnota.",
                     "$dust ${coinsWord(dust)} would cost more than ${if (dust == 1) "its" else "their"} value at this rate.",
-                    "$dust ${coinsWord(dust)} ${if (dust == 1) "würde bei diesem Satz mehr kosten, als er wert ist" else "würden bei diesem Satz mehr kosten, als sie wert sind"}."
+                    "$dust ${coinsWord(dust)} ${if (dust == 1) "würde bei diesem Satz mehr kosten, als er wert ist" else "würden bei diesem Satz mehr kosten, als sie wert sind"}.",
+                    "A esta tarifa, gastar $dust ${coinsWord(dust)} costaría más de lo que ${if (dust == 1) "vale" else "valen"}.",
+                    "Com esta taxa, gastar $dust ${coinsWord(dust)} custaria mais do que ${if (dust == 1) "ela vale" else "elas valem"}."
                 ),
                 fontSize = 12.sp, color = SpendCost.Level.DUST.color
             )
@@ -177,7 +190,9 @@ fun SpendCostCard(vm: WalletViewModel) {
                     L(
                         "💡 Poplatky jsou teď nízko – dobrá chvíle sloučit $small ${coinsWord(small)}, které jsou za běžných poplatků drahé. Vyberte je (vždy jen ze stejné skupiny KYC) a pošlete na vlastní adresu.",
                         "💡 Fees are low right now – a good moment to consolidate $small ${coinsWord(small)} that are costly at normal fees. Select them (only from the same KYC group) and send them to your own address.",
-                        "💡 Die Gebühren sind gerade niedrig – ein guter Moment, um $small ${coinsWord(small)} zusammenzulegen, die bei normalen Gebühren teuer sind. Wähle sie aus (nur aus derselben KYC-Gruppe) und sende sie an deine eigene Adresse."
+                        "💡 Die Gebühren sind gerade niedrig – ein guter Moment, um $small ${coinsWord(small)} zusammenzulegen, die bei normalen Gebühren teuer sind. Wähle sie aus (nur aus derselben KYC-Gruppe) und sende sie an deine eigene Adresse.",
+                        "💡 Ahora las comisiones están bajas: buen momento para consolidar $small ${coinsWord(small)} que salen caras con comisiones normales. Selecciónalas (solo del mismo grupo KYC) y envíalas a tu propia dirección.",
+                        "💡 As taxas estão baixas agora: um bom momento para consolidar $small ${coinsWord(small)} que saem caras com taxas normais. Selecione-as (apenas do mesmo grupo KYC) e envie-as para o seu próprio endereço."
                     ),
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -207,18 +222,24 @@ fun CoinSpendCost(valueSat: Long, rate: Long) {
             if (level == SpendCost.Level.DUST) L(
                 "Utracení stojí ${formatSat(SpendCost.cost(rate))} – víc než mince",
                 "Spending costs ${formatSat(SpendCost.cost(rate))} – more than the coin",
-                "Ausgeben kostet ${formatSat(SpendCost.cost(rate))} – mehr als der Coin"
+                "Ausgeben kostet ${formatSat(SpendCost.cost(rate))} – mehr als der Coin",
+                "Gastarla cuesta ${formatSat(SpendCost.cost(rate))}: más que la moneda",
+                "Gastar custa ${formatSat(SpendCost.cost(rate))}: mais do que a moeda"
             )
             else L(
                 "Poplatek ${formatSat(SpendCost.cost(rate))} · ${SpendCost.pct(share)}",
                 "Fee ${formatSat(SpendCost.cost(rate))} · ${SpendCost.pct(share)}",
-                "Gebühr ${formatSat(SpendCost.cost(rate))} · ${SpendCost.pct(share)}"
+                "Gebühr ${formatSat(SpendCost.cost(rate))} · ${SpendCost.pct(share)}",
+                "Comisión ${formatSat(SpendCost.cost(rate))} · ${SpendCost.pct(share)}",
+                "Taxa ${formatSat(SpendCost.cost(rate))} · ${SpendCost.pct(share)}"
             ) +
                 // Hranice má smysl jen u dražších mincí; u velkých by to bylo nesmyslně vysoké číslo.
                 if (level != SpendCost.Level.CHEAP) L(
                     " · nevyplatí se nad ${fmtNum(SpendCost.breakEven(valueSat))} sat/vB",
                     " · not worth it above ${fmtNum(SpendCost.breakEven(valueSat))} sat/vB",
-                    " · lohnt sich nicht über ${fmtNum(SpendCost.breakEven(valueSat))} sat/vB"
+                    " · lohnt sich nicht über ${fmtNum(SpendCost.breakEven(valueSat))} sat/vB",
+                    " · no compensa por encima de ${fmtNum(SpendCost.breakEven(valueSat))} sat/vB",
+                    " · não compensa acima de ${fmtNum(SpendCost.breakEven(valueSat))} sat/vB"
                 ) else "",
             fontSize = 11.sp, color = color
         )

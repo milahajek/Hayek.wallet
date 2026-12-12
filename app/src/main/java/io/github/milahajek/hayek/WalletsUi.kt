@@ -36,8 +36,8 @@ fun walletColor(w: WalletInfo?): Color = if (w?.isWatch == true) VaultBlue else 
 fun walletIcon(w: WalletInfo?): ImageVector =
     if (w?.isWatch == true) Icons.Default.Lock else Icons.Default.PhoneAndroid
 fun walletKindText(w: WalletInfo): String =
-    if (w.isWatch) L("jen sledování · podpis Coldcardem", "watch-only · signed by Coldcard", "Watch-only · signiert die Coldcard")
-    else L("klíče v telefonu", "keys on this phone", "Schlüssel auf diesem Telefon")
+    if (w.isWatch) L("jen sledování · podpis Coldcardem", "watch-only · signed by Coldcard", "Watch-only · signiert die Coldcard", "solo lectura · firma la Coldcard", "somente leitura · assinado pela Coldcard")
+    else L("klíče v telefonu", "keys on this phone", "Schlüssel auf diesem Telefon", "claves en este teléfono", "chaves neste telefone")
 
 /** Přepínač peněženek nahoře na hlavní obrazovce (jen když jich je víc). */
 @Composable
@@ -76,7 +76,7 @@ fun WalletSwitcher(vm: WalletViewModel) {
                 }
                 Text(
                     vm.balances[w.id]?.let { vm.amount(it) }
-                        ?: if (vm.isBroken(w.id)) L("nejde otevřít", "can't open", "lässt sich nicht öffnen") else "…",
+                        ?: if (vm.isBroken(w.id)) L("nejde otevřít", "can't open", "lässt sich nicht öffnen", "no se puede abrir", "não abre") else "…",
                     fontSize = 13.sp,
                     color = if (active) MaterialTheme.colorScheme.onSurface
                     else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -86,7 +86,7 @@ fun WalletSwitcher(vm: WalletViewModel) {
         }
     }
     Text(
-        L("Celkem ve všech peněženkách: ", "Total in all wallets: ", "Gesamt in allen Wallets: ") + vm.amount(vm.totalAll),
+        L("Celkem ve všech peněženkách: ", "Total in all wallets: ", "Gesamt in allen Wallets: ", "Total en todas las billeteras: ", "Total em todas as carteiras: ") + vm.amount(vm.totalAll),
         fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 6.dp, start = 4.dp)
     )
@@ -114,7 +114,7 @@ fun WalletBadge(vm: WalletViewModel) {
 fun OwnWalletChips(vm: WalletViewModel, onPick: (String) -> Unit) {
     val others = vm.wallets.filter { it.id != vm.activeId && vm.balances.containsKey(it.id) }
     if (others.isEmpty()) return
-    Text(L("Do mé peněženky:", "To my wallet:", "An meine Wallet:"), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(L("Do mé peněženky:", "To my wallet:", "An meine Wallet:", "A mi billetera:", "Para a minha carteira:"), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Row(
         Modifier.horizontalScroll(rememberScrollState()).padding(top = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -143,7 +143,9 @@ fun OwnWalletHint(vm: WalletViewModel, address: String) {
             L(
                 "Vaše peněženka „${vm.walletName(w)}“ – značka KYC / bez KYC i poznámka se přenesou.",
                 "Your wallet „${vm.walletName(w)}“ – the KYC / no-KYC tag and note will carry over.",
-                "Deine Wallet „${vm.walletName(w)}“ – KYC-/No-KYC-Markierung und Notiz werden übernommen."
+                "Deine Wallet „${vm.walletName(w)}“ – KYC-/No-KYC-Markierung und Notiz werden übernommen.",
+                "Tu billetera „${vm.walletName(w)}“: la etiqueta KYC / sin KYC y la nota se conservarán.",
+                "Sua carteira „${vm.walletName(w)}“: a etiqueta KYC / sem KYC e a nota serão mantidas."
             ),
             fontSize = 13.sp
         )
@@ -155,12 +157,14 @@ fun OwnWalletHint(vm: WalletViewModel, address: String) {
 fun WalletsSection(vm: WalletViewModel, act: androidx.fragment.app.FragmentActivity) {
     var rename by remember { mutableStateOf<WalletInfo?>(null) }
     var remove by remember { mutableStateOf<WalletInfo?>(null) }
-    Text(L("Peněženky", "Wallets", "Wallets"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    Text(L("Peněženky", "Wallets", "Wallets", "Billeteras", "Carteiras"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
     Text(
         L(
             "Můžete mít víc peněženek – např. Kapesní na běžné placení a Chlaďák jen pro sledování úspor na Coldcardu. Každá má svá slova, adresy, poznámky i značky.",
             "You can have several wallets – e.g. Pocket for everyday spending and a Cold storage that only watches savings on your Coldcard. Each has its own words, addresses, notes and tags.",
-            "Du kannst mehrere Wallets haben – z. B. Unterwegs für den Alltag und ein Cold Storage, das nur die Ersparnisse auf deiner Coldcard beobachtet. Jede hat eigene Wörter, Adressen, Notizen und Markierungen."
+            "Du kannst mehrere Wallets haben – z. B. Unterwegs für den Alltag und ein Cold Storage, das nur die Ersparnisse auf deiner Coldcard beobachtet. Jede hat eigene Wörter, Adressen, Notizen und Markierungen.",
+            "Puedes tener varias billeteras, p. ej. Bolsillo para el gasto diario y un Almacenamiento en frío que solo vigila los ahorros de tu Coldcard. Cada una tiene sus propias palabras, direcciones, notas y etiquetas.",
+            "Você pode ter várias carteiras, ex.: Bolso para os gastos do dia a dia e um Armazenamento a frio que só acompanha as economias na sua Coldcard. Cada uma tem as próprias palavras, endereços, notas e etiquetas."
         ),
         fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
     )
@@ -177,11 +181,11 @@ fun WalletsSection(vm: WalletViewModel, act: androidx.fragment.app.FragmentActiv
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    vm.walletName(w) + if (active && vm.wallets.size > 1) L(" · zobrazená", " · shown", " · angezeigt") else "",
+                    vm.walletName(w) + if (active && vm.wallets.size > 1) L(" · zobrazená", " · shown", " · angezeigt", " · mostrada", " · exibida") else "",
                     fontWeight = FontWeight.SemiBold
                 )
                 if (vm.isBroken(w.id)) Text(
-                    L("⚠ nejde otevřít", "⚠ can't be opened", "⚠ lässt sich nicht öffnen"), fontSize = 12.sp,
+                    L("⚠ nejde otevřít", "⚠ can't be opened", "⚠ lässt sich nicht öffnen", "⚠ no se puede abrir", "⚠ não pode ser aberta"), fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.error
                 )
                 else Text(
@@ -190,36 +194,38 @@ fun WalletsSection(vm: WalletViewModel, act: androidx.fragment.app.FragmentActiv
                 )
             }
             if (vm.isBroken(w.id)) IconButton(onClick = { remove = w }) {
-                Icon(Icons.Default.Delete, L("Odebrat", "Remove", "Entfernen"), tint = MaterialTheme.colorScheme.error)
+                Icon(Icons.Default.Delete, L("Odebrat", "Remove", "Entfernen", "Quitar", "Remover"), tint = MaterialTheme.colorScheme.error)
             }
-            else IconButton(onClick = { rename = w }) { Icon(Icons.Default.Edit, L("Přejmenovat", "Rename", "Umbenennen")) }
+            else IconButton(onClick = { rename = w }) { Icon(Icons.Default.Edit, L("Přejmenovat", "Rename", "Umbenennen", "Cambiar nombre", "Renomear")) }
         }
     }
     GlassButton(onClick = { vm.startAddWallet() }, Modifier.fillMaxWidth().padding(top = 4.dp)) {
         Icon(Icons.Default.Add, null)
         Spacer(Modifier.width(6.dp))
-        Text(L("Přidat peněženku", "Add wallet", "Hinzufügen"))
+        Text(L("Přidat peněženku", "Add wallet", "Hinzufügen", "Añadir billetera", "Adicionar carteira"))
     }
     remove?.let { w ->
         AlertDialog(
             onDismissRequest = { remove = null },
-            title = { Text(L("Odebrat „${vm.walletName(w)}“?", "Remove „${vm.walletName(w)}“?", "„${vm.walletName(w)}“ entfernen?")) },
+            title = { Text(L("Odebrat „${vm.walletName(w)}“?", "Remove „${vm.walletName(w)}“?", "„${vm.walletName(w)}“ entfernen?", "¿Quitar „${vm.walletName(w)}“?", "Remover „${vm.walletName(w)}“?")) },
             text = {
                 Text(
                     L(
                         "Peněženku nejde otevřít, a tak ji z telefonu odeberu. Peníze na ní zůstanou – obnovíte ji ze svých slov (u Chlaďáku novým načtením z Coldcardu).",
                         "The wallet can't be opened, so it will be removed from the phone. The funds stay – restore it from your words (for a Cold storage wallet, load it again from the Coldcard).",
-                        "Die Wallet lässt sich nicht öffnen und wird daher vom Telefon entfernt. Das Guthaben bleibt – stelle sie aus deinen Wörtern wieder her (eine Cold-Storage-Wallet lädst du erneut von der Coldcard)."
+                        "Die Wallet lässt sich nicht öffnen und wird daher vom Telefon entfernt. Das Guthaben bleibt – stelle sie aus deinen Wörtern wieder her (eine Cold-Storage-Wallet lädst du erneut von der Coldcard).",
+                        "La billetera no se puede abrir, así que se quitará del teléfono. Los fondos se conservan: restáurala con tus palabras (si es una billetera de Almacenamiento en frío, cárgala de nuevo desde la Coldcard).",
+                        "A carteira não pode ser aberta, então será removida do telefone. Os fundos continuam: restaure-a com as suas palavras (no caso de uma carteira de Armazenamento a frio, carregue-a de novo da Coldcard)."
                     )
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     remove = null
-                    act.auth(vm, L("Odebrat peněženku", "Remove wallet", "Wallet entfernen"), strong = true) { vm.removeWallet(w.id) }
-                }) { Text(L("Odebrat", "Remove", "Entfernen")) }
+                    act.auth(vm, L("Odebrat peněženku", "Remove wallet", "Wallet entfernen", "Quitar billetera", "Remover carteira"), strong = true) { vm.removeWallet(w.id) }
+                }) { Text(L("Odebrat", "Remove", "Entfernen", "Quitar", "Remover")) }
             },
-            dismissButton = { TextButton(onClick = { remove = null }) { Text(L("Zrušit", "Cancel", "Abbrechen")) } }
+            dismissButton = { TextButton(onClick = { remove = null }) { Text(L("Zrušit", "Cancel", "Abbrechen", "Cancelar", "Cancelar")) } }
         )
     }
     rename?.let { w ->
@@ -227,7 +233,7 @@ fun WalletsSection(vm: WalletViewModel, act: androidx.fragment.app.FragmentActiv
         var err by remember(w.id) { mutableStateOf<String?>(null) }
         AlertDialog(
             onDismissRequest = { rename = null },
-            title = { Text(L("Název peněženky", "Wallet name", "Wallet-Name")) },
+            title = { Text(L("Název peněženky", "Wallet name", "Wallet-Name", "Nombre de la billetera", "Nome da carteira")) },
             text = { Column {
                 OutlinedTextField(
                     name,
@@ -235,17 +241,17 @@ fun WalletsSection(vm: WalletViewModel, act: androidx.fragment.app.FragmentActiv
                         name = it.take(30)
                         err = null
                     },
-                    singleLine = true, label = { Text(L("Název", "Name", "Name")) }
+                    singleLine = true, label = { Text(L("Název", "Name", "Name", "Nombre", "Nome")) }
                 )
                 err?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
             } },
             confirmButton = { TextButton(onClick = {
-                act.auth(vm, L("Přejmenovat peněženku", "Rename wallet", "Wallet umbenennen"), strong = true) {
+                act.auth(vm, L("Přejmenovat peněženku", "Rename wallet", "Wallet umbenennen", "Cambiar nombre de la billetera", "Renomear carteira"), strong = true) {
                     err = vm.renameWallet(w.id, name)
                     if (err == null) rename = null
                 }
-            }, enabled = name.isNotBlank()) { Text(L("Uložit", "Save", "Speichern")) } },
-            dismissButton = { TextButton(onClick = { rename = null }) { Text(L("Zrušit", "Cancel", "Abbrechen")) } }
+            }, enabled = name.isNotBlank()) { Text(L("Uložit", "Save", "Speichern", "Guardar", "Salvar")) } },
+            dismissButton = { TextButton(onClick = { rename = null }) { Text(L("Zrušit", "Cancel", "Abbrechen", "Cancelar", "Cancelar")) } }
         )
     }
 }
