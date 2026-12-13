@@ -108,7 +108,7 @@ The wallet is developed by one person with AI help, and every real-use experienc
 
 ## Installation and updates
 
-Download the APK from [Releases](https://github.com/milahajek/Hayek.wallet/releases/latest), or add the repository to [Obtainium](https://github.com/ImranR98/Obtainium) to get updates automatically (instructions on [hayekwallet.org](https://hayekwallet.org)).
+Download the APK from [Releases](https://github.com/milahajek/Hayek.wallet/releases/latest), or add the repository to [Obtainium](https://github.com/ImranR98/Obtainium) to get updates automatically (instructions on [hayekwallet.org](https://hayekwallet.org)). The wallet is also on [Zapstore](https://zapstore.dev/apps/io.github.milahajek.hayek). These two, the author's GitHub and Zapstore, are the only official sources.
 
 ## Requirements
 

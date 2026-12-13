@@ -105,6 +105,10 @@ Peněženku vyvíjí jeden člověk s pomocí AI a každá zkušenost z běžné
 - Běžné chyby a nápady: [Issues](https://github.com/milahajek/Hayek.wallet/issues). Uveďte verzi aplikace, výrobce telefonu a verzi Androidu, typ serveru (vlastní / veřejný) a co přesně jste udělali. Snímky obrazovky vítány – nikdy ne z obrazovek se slovy.
 - **Bezpečnostní chyby prosím ne veřejně**, ale soukromě přes [nahlášení zranitelnosti](https://github.com/milahajek/Hayek.wallet/security/advisories/new) (viz `SECURITY.md`).
 
+## Instalace a aktualizace
+
+APK stáhněte z [Vydání](https://github.com/milahajek/Hayek.wallet/releases/latest), nebo si repozitář přidejte do [Obtainia](https://github.com/ImranR98/Obtainium), které nové verze nabídne samo (návod na [hayekwallet.org](https://hayekwallet.org)). Peněženka je také na [Zapstore](https://zapstore.dev/apps/io.github.milahajek.hayek). Tyto dva zdroje, GitHub autora a Zapstore, jsou jediné oficiální.
+
 ## Požadavky
 
 - Android 11 nebo novější, nastavený zámek obrazovky (PIN / otisk).
