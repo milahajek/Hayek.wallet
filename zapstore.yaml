@@ -52,7 +52,7 @@ description: |
   - Auto-lock, screenshots blocked
   - Backup of labels (BIP-329) and Lightning channels
 
-  The app is free and available in English, German and Czech. Requires Android 11 or later and a screen lock. Lightning requires your own LND node.
+  The app is free and available in English, Spanish, Portuguese, German and Czech. Requires Android 11 or later and a screen lock. Lightning requires your own LND node.
 
   Seed-from-dice guide without any app: https://hayekwallet.org/dice/
 
