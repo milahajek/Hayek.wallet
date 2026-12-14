@@ -180,7 +180,7 @@ class LabelsBackup(
                     "\nNic nového – všechno už v peněžence bylo.",
                     "\nNothing new – the wallet already had all of it.",
                     "\nNichts Neues – alles war schon in der Wallet.",
-                    "\nNada nuevo: la cartera ya lo tenía todo.",
+                    "\nNada nuevo: la billetera ya lo tenía todo.",
                     "\nNada novo: a carteira já tinha tudo.",
                     "\nNiente di nuovo – il portafoglio aveva già tutto.",
                     "\nNic nowego – portfel miał już wszystko.",

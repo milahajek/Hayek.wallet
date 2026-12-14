@@ -198,7 +198,7 @@ fun SpendCostCard(vm: WalletViewModel) {
                     "A esta tarifa, gastar $dust ${coinsWord(dust)} costaría más de lo que ${if (dust == 1) "vale" else "valen"}.",
                     "Com esta taxa, gastar $dust ${coinsWord(dust)} custaria mais do que ${if (dust == 1) "ela vale" else "elas valem"}.",
                     "$dust ${coinsWord(dust)} costerebbe${if (dust == 1) " più del suo" else "ro più del loro"} valore con questa tariffa.",
-                    "$dust ${coinsWord(dust)} przy tej stawce kosztowałoby więcej, niż ${if (dust == 1) "jest warta" else "są warte"}.",
+                    "$dust ${coinsWord(dust)} przy tej stawce ${when { dust == 1 -> "kosztowałaby"; dust % 10 in 2..4 && dust % 100 !in 12..14 -> "kosztowałyby"; else -> "kosztowałoby" }} więcej, niż wynosi ${if (dust == 1) "jej" else "ich"} wartość.",
                     "$dust ${coinsWord(dust)} coûterai${if (dust == 1) "t plus que sa" else "ent plus que leur"} valeur à ce taux."
                 ),
                 fontSize = 12.sp, color = SpendCost.Level.DUST.color
