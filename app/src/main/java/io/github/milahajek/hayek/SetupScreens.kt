@@ -236,6 +236,20 @@ fun DiceScreen(vm: WalletViewModel) {
             ),
             fontSize = 14.sp
         )
+        Text(
+            L(
+                "Hody si nikam nezapisujte a nefoťte. Kdo zná vaše hody, zná i vaše slova. Zálohou jsou jen slova.",
+                "Don't write the rolls down or photograph them. Whoever knows your rolls knows your words. Only the words are your backup.",
+                "Schreib die Würfe nirgends auf und fotografiere sie nicht. Wer deine Würfe kennt, kennt auch deine Wörter. Deine Sicherung sind nur die Wörter.",
+                "No apuntes las tiradas ni les hagas fotos. Quien conoce tus tiradas conoce tus palabras. Tu copia de seguridad son solo las palabras.",
+                "Não anote as jogadas nem tire fotos delas. Quem conhece suas jogadas conhece suas palavras. Seu backup são só as palavras.",
+                "Non scrivere i lanci da nessuna parte e non fotografarli. Chi conosce i tuoi lanci conosce le tue parole. Il tuo backup sono solo le parole.",
+                "Nie zapisuj nigdzie rzutów i nie rób im zdjęć. Kto zna twoje rzuty, zna twoje słowa. Kopią zapasową są tylko słowa.",
+                "N'écrivez les lancers nulle part et ne les photographiez pas. Qui connaît vos lancers connaît vos mots. Votre sauvegarde, ce sont uniquement les mots."
+            ),
+            fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.tertiary,
+            modifier = Modifier.padding(top = 8.dp)
+        )
         Spacer(Modifier.height(12.dp))
         LinearProgressIndicator(
             progress = { (count / MIN_ROLLS.toFloat()).coerceAtMost(1f) },
@@ -275,6 +289,44 @@ fun DiceScreen(vm: WalletViewModel) {
                 }
             }
         }
+        val unevenWarning = remember(vm.rolls) { DiceCheck.unevenWarning(vm.rolls) }
+        if (unevenWarning != null) {
+            GlassCard(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                Column(Modifier.padding(12.dp)) {
+                    Text(
+                        L("Některá čísla padají častěji", "Some numbers come up more often", "Manche Zahlen kommen öfter", "Algunos números salen más", "Alguns números saem mais", "Alcuni numeri escono più spesso", "Niektóre liczby wypadają częściej", "Certains nombres sortent plus souvent"),
+                        fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary
+                    )
+                    Text(unevenWarning, fontSize = 13.sp)
+                    Text(
+                        L(
+                            "U poctivé kostky se to stane zhruba jednou z tisíce. Když jste opravdu házeli, můžete hody ponechat: mírně nerovná kostka dá o trochu méně náhody a pár hodů navíc to vyrovná. Jinak je smažte a hoďte novou sadu.",
+                            "With a fair die this happens about once in a thousand. If you really rolled, you can keep them: a slightly uneven die gives a little less randomness, and a few extra rolls make up for it. Otherwise delete them and roll a fresh set.",
+                            "Bei einem fairen Würfel passiert das etwa einmal in tausend Fällen. Wenn du wirklich gewürfelt hast, kannst du die Würfe behalten: Ein leicht ungleichmäßiger Würfel liefert etwas weniger Zufall, ein paar zusätzliche Würfe gleichen das aus. Sonst lösche sie und würfle einen neuen Satz.",
+                            "Con un dado justo esto pasa más o menos una vez de cada mil. Si de verdad has tirado, puedes conservarlas: un dado algo desequilibrado da un poco menos de aleatoriedad y unas cuantas tiradas más lo compensan. Si no, bórralas y haz una tanda nueva.",
+                            "Com um dado justo isso acontece mais ou menos uma vez em mil. Se você realmente jogou, pode mantê-las: um dado um pouco desbalanceado dá um pouco menos de aleatoriedade, e algumas jogadas a mais compensam. Caso contrário, apague-as e faça uma nova série.",
+                            "Con un dado onesto succede circa una volta su mille. Se hai lanciato davvero, puoi tenerli: un dado leggermente squilibrato dà un po' meno casualità e qualche lancio in più la compensa. Altrimenti cancellali e fai una nuova serie.",
+                            "Przy uczciwej kostce zdarza się to mniej więcej raz na tysiąc. Jeśli naprawdę rzucałeś, możesz je zostawić: lekko nierówna kostka daje trochę mniej losowości, a kilka dodatkowych rzutów to wyrównuje. W przeciwnym razie usuń je i rzuć nową serię.",
+                            "Avec un dé équilibré, cela arrive environ une fois sur mille. Si vous avez vraiment lancé, vous pouvez les garder\u00A0: un dé légèrement déséquilibré donne un peu moins de hasard, et quelques lancers de plus le compensent. Sinon, effacez-les et faites une nouvelle série."
+                        ),
+                        fontSize = 13.sp
+                    )
+                    if (vm.unevenKept) {
+                        Text(
+                            L("Hody ponechány.", "Rolls kept.", "Würfe behalten.", "Tiradas conservadas.", "Jogadas mantidas.", "Lanci tenuti.", "Rzuty zostawione.", "Lancers conservés."),
+                            fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp)
+                        )
+                    } else Row {
+                        TextButton(onClick = { vm.keepUnevenRolls() }) {
+                            Text(L("Ponechat hody", "Keep these rolls", "Würfe behalten", "Conservar las tiradas", "Manter as jogadas", "Tieni i lanci", "Zostaw rzuty", "Garder les lancers"))
+                        }
+                        TextButton(onClick = { vm.clearRolls() }) {
+                            Text(L("Hodit novou sadu", "Roll a fresh set", "Neuen Satz würfeln", "Tirar una tanda nueva", "Jogar uma nova série", "Nuova serie", "Nowa seria", "Nouvelle série"))
+                        }
+                    }
+                }
+            }
+        }
         for (row in listOf(listOf(1, 2, 3), listOf(4, 5, 6))) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEach { n -> DiceFace(n, { vm.addRoll(n) }, Modifier.weight(1f)) }
@@ -288,7 +340,7 @@ fun DiceScreen(vm: WalletViewModel) {
                 Text(L("Smazat poslední", "Delete last", "Letzten löschen", "Borrar la última", "Apagar a última", "Cancella l'ultimo", "Usuń ostatni", "Effacer le dernier"))
             }
             HayekButton(
-                onClick = { vm.finishDice() }, enabled = done && diceProblem == null,
+                onClick = { vm.finishDice() }, enabled = done && diceProblem == null && (unevenWarning == null || vm.unevenKept),
                 modifier = Modifier.weight(1f)
             ) { Text(L("Vytvořit slova", "Create words", "Wörter erstellen", "Crear palabras", "Criar palavras", "Crea le parole", "Utwórz słowa", "Créer les mots")) }
         }

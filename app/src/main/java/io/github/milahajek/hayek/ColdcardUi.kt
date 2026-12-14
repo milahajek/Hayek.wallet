@@ -104,6 +104,8 @@ fun ColdcardSignDialog(vm: WalletViewModel, onDismiss: () -> Unit) {
         },
         text = {
             Column {
+                val p = vm.prepared
+                if (psbt != null && p != null && step < 3) ColdcardSignSummary(p)
                 when {
                     psbt == null -> Text(L("Platba není připravená.", "The payment isn't prepared.", "Die Zahlung ist nicht vorbereitet.", "El pago no está preparado.", "O pagamento não está preparado.", "Il pagamento non è preparato.", "Płatność nie jest przygotowana.", "Le paiement n'est pas préparé."))
                     nfc == "none" -> Text(
@@ -276,4 +278,36 @@ fun ColdcardImportDialog(onDismiss: () -> Unit, onResult: (String) -> Unit) {
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(L("Zavřít", "Close", "Schließen", "Cerrar", "Fechar", "Chiudi", "Zamknij", "Fermer")) } },
     )
+}
+
+/** Co musí ukázat displej Coldcardu – aby bylo s čím porovnat (příjemce, částka, výdavek, poplatek). */
+@Composable
+private fun ColdcardSignSummary(p: PreparedTx) {
+    val mono = androidx.compose.ui.text.font.FontFamily.Monospace
+    Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+        Text(
+            L("Na Coldcardu musí sedět:", "The Coldcard must show:", "Auf der Coldcard muss stehen:", "La Coldcard debe mostrar:", "A Coldcard deve mostrar:", "La Coldcard deve mostrare:", "Coldcard musi pokazać:", "La Coldcard doit afficher\u00A0:"),
+            fontWeight = FontWeight.SemiBold, fontSize = 14.sp
+        )
+        Text(
+            L("Příjemce", "Recipient", "Empfänger", "Destinatario", "Destinatário", "Destinatario", "Odbiorca", "Destinataire"),
+            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp)
+        )
+        Text(p.to.chunked(4).joinToString(" "), fontFamily = mono, fontSize = 13.sp)
+        SummaryRow(L("Částka", "Amount", "Betrag", "Importe", "Valor", "Importo", "Kwota", "Montant"), formatBtc(p.amountSat))
+        SummaryRow(
+            L("Výdavek zpět (change back)", "Change back", "Wechselgeld zurück (change back)", "Cambio de vuelta (change back)", "Troco de volta (change back)", "Resto che torna (change back)", "Reszta wraca (change back)", "Monnaie rendue (change back)"),
+            if (p.changeSat > 0) formatBtc(p.changeSat)
+            else L("žádný", "none", "keins", "ninguno", "nenhum", "nessuno", "brak", "aucune")
+        )
+        SummaryRow(L("Poplatek", "Fee", "Gebühr", "Comisión", "Taxa", "Commissione", "Opłata", "Frais"), formatBtc(p.feeSat))
+    }
+}
+
+@Composable
+private fun SummaryRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, fontSize = 13.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+    }
 }

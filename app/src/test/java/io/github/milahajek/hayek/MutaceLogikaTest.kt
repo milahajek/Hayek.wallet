@@ -72,8 +72,9 @@ class MutaceLogikaTest {
     @Test fun kostka_nevyvazenostSePosuzujeAzOdPlnehoPoctuHodu() {
         val biased = "213115126151113311153161161663111512315162511661215161614532464221111625424261153121431156222646411"
         assertEquals(MIN_ROLLS, biased.length)
-        assertNull("o jeden hod méně se rozložení ještě neposuzuje", DiceCheck.problem(biased.dropLast(1)))
-        val msg = DiceCheck.problem(biased)!!
+        assertNull("o jeden hod méně se rozložení ještě neposuzuje", DiceCheck.unevenWarning(biased.dropLast(1)))
+        assertNull("nerovnoměrnost hody neodmítá, jen varuje", DiceCheck.problem(biased))
+        val msg = DiceCheck.unevenWarning(biased)!!
         // hláška vypisuje, kolikrát které číslo padlo
         assertTrue(msg, msg.contains("1: 40×") && msg.contains("2: 15×") && msg.contains("6: 16×"))
     }

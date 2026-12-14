@@ -207,4 +207,25 @@ class SendCheckTest {
         assertFalse(sent.message, sent.message.orEmpty().let { it.contains("podepsat") || it.contains("sign") || it.contains("nepatří") })
         assertEquals(1, p.psbt.extractTx().input().size)   // podpis je hotový, transakce jde vytáhnout
     }
+    /** Částka výdavku, kterou ukazuje dialog Coldcardu, musí sedět: vstupy = příjemce + výdavek + poplatek. */
+    @Test fun preparedPaymentKnowsItsChange() {
+        val w = WalletCore(tmp.newFile(), words, "", noPins)
+        val fund = funding(w.state().address, listOf(100_000, 60_000), 3)
+        w.injectUnconfirmed(fund, sentByUs = true)
+        val values = listOf(100_000L, 60_000L)
+        fun inputSum(p: PreparedTx) = p.inputIds.sumOf { values[it.substringAfter(':').toInt()] }
+
+        val p = w.prepare(dest, 30_000, 2, false)
+        assertTrue(p.changeSat > 0)
+        assertEquals(inputSum(p), p.amountSat + p.changeSat + p.feeSat)
+
+        // Platba sobě: výstup příjemce se do výdavku nepočítá.
+        val self = w.prepare(w.state().address, 30_000, 2, false)
+        assertEquals(30_000, self.amountSat)
+        assertEquals(inputSum(self), self.amountSat + self.changeSat + self.feeSat)
+
+        // Poslat vše: žádný výdavek.
+        val all = w.prepare(dest, 0, 2, true)
+        assertEquals(0, all.changeSat)
+    }
 }

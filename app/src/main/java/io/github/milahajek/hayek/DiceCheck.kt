@@ -8,10 +8,11 @@ package io.github.milahajek.hayek
  * odmítneme hody, které náhodné být téměř jistě nemohou:
  *  - padla jen 1–2 různá čísla,
  *  - stejné číslo padlo 8× a víckrát za sebou (u 99 poctivých hodů zhruba 1 : 3000),
- *  - hody se opakují ve vzorci (1212…, 123456123456…, 112233…), perioda do 12,
- *  - rozložení čísel neodpovídá férové kostce (chí-kvadrát, 5 stupňů volnosti, p < 0,001).
+ *  - hody se opakují ve vzorci (1212…, 123456123456…, 112233…), perioda do 12.
  *
- * Poctivé hody tím neprojdou zhruba v 1 případě z 500; pak stačí hodit znovu.
+ * Nerovnoměrné rozložení čísel (chí-kvadrát) jen varuje – viz [unevenWarning].
+ *
+ * Poctivé hody tím neprojdou jen výjimečně (dlouhá série zhruba 1 : 3000); pak stačí hodit znovu.
  */
 object DiceCheck {
     const val MAX_RUN = 8
@@ -79,18 +80,29 @@ object DiceCheck {
                 "Liczba ${s.runFace} wypadła ${s.longestRun} razy z rzędu. Przy prawdziwej kostce to skrajnie mało prawdopodobne.",
                 "Le nombre ${s.runFace} est sorti ${s.longestRun} fois de suite. Avec un vrai dé, c'est extrêmement improbable."
             )
-            rolls.length >= MIN_ROLLS && s.chi2 > CHI2_LIMIT -> L(
-                "Některá čísla padají výrazně častěji než jiná (${countsText(s.counts)}). Kostka je možná nevyvážená, nebo hody nejsou náhodné.",
-                "Some numbers come up much more often than others (${countsText(s.counts)}). The die may be unbalanced, or the rolls aren't random.",
-                "Einige Zahlen kommen viel häufiger vor als andere (${countsText(s.counts)}). Der Würfel ist vielleicht unausgewogen, oder die Würfe sind nicht zufällig.",
-                "Algunos números salen mucho más que otros (${countsText(s.counts)}). Puede que el dado esté desequilibrado o que las tiradas no sean aleatorias.",
-                "Alguns números saem muito mais do que outros (${countsText(s.counts)}). O dado pode estar desbalanceado, ou as jogadas não são aleatórias.",
-                "Alcuni numeri escono molto più spesso di altri (${countsText(s.counts)}). Il dado potrebbe essere sbilanciato, oppure i lanci non sono casuali.",
-                "Niektóre liczby wypadają dużo częściej niż inne (${countsText(s.counts)}). Kostka może być niewyważona albo rzuty nie są losowe.",
-                "Certains nombres sortent bien plus souvent que d'autres (${countsText(s.counts)}). Le dé est peut-être déséquilibré, ou les lancers ne sont pas aléatoires."
-            )
             else -> null
         }
+    }
+
+    /**
+     * Nerovnoměrné rozložení čísel (chí-kvadrát, p < 0,001). Na rozdíl od [problem] jen varuje: poctivé hody
+     * sem spadnou zhruba 1× z 1000 a uživatel je může vědomě ponechat. Null, když je rozložení v pořádku
+     * nebo když hody už odmítá [problem].
+     */
+    fun unevenWarning(rolls: String): String? {
+        if (rolls.length < MIN_ROLLS || problem(rolls) != null) return null
+        val s = stats(rolls)
+        if (s.chi2 <= CHI2_LIMIT) return null
+        return L(
+            "Některá čísla padají výrazně častěji než jiná (${countsText(s.counts)}). Kostka je možná nevyvážená, nebo hody nejsou náhodné.",
+            "Some numbers come up much more often than others (${countsText(s.counts)}). The die may be unbalanced, or the rolls aren't random.",
+            "Einige Zahlen kommen viel häufiger vor als andere (${countsText(s.counts)}). Der Würfel ist vielleicht unausgewogen, oder die Würfe sind nicht zufällig.",
+            "Algunos números salen mucho más que otros (${countsText(s.counts)}). Puede que el dado esté desequilibrado o que las tiradas no sean aleatorias.",
+            "Alguns números saem muito mais do que outros (${countsText(s.counts)}). O dado pode estar desbalanceado, ou as jogadas não são aleatórias.",
+            "Alcuni numeri escono molto più spesso di altri (${countsText(s.counts)}). Il dado potrebbe essere sbilanciato, oppure i lanci non sono casuali.",
+            "Niektóre liczby wypadają dużo częściej niż inne (${countsText(s.counts)}). Kostka może być niewyważona albo rzuty nie są losowe.",
+            "Certains nombres sortent bien plus souvent que d'autres (${countsText(s.counts)}). Le dé est peut-être déséquilibré, ou les lancers ne sont pas aléatoires."
+        )
     }
 
     private fun countsText(c: IntArray) = c.withIndex().joinToString(", ") { (i, n) -> "${i + 1}: $n×" }

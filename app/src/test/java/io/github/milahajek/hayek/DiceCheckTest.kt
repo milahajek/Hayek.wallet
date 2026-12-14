@@ -24,10 +24,27 @@ class DiceCheckTest {
         assertNotNull(DiceCheck.problem(base.substring(0, 40) + "55555555" + base.substring(48)))
         // Samé jedničky a dvojky střídané nepravidelně: jen dvě hodnoty.
         assertNotNull(DiceCheck.problem(random(99, Random(3)).map { if (it <= '3') '1' else '2' }.joinToString("")))
-        // Čtyřikrát víc šestek, než by mělo být.
-        val skewed = random(99, Random(5)).mapIndexed { i, c -> if (i % 2 == 0) '6' else c }.joinToString("")
+        // Jednička padla 40× místo zhruba 16×.
+        val skewed = "213115126151113311153161161663111512315162511661215161614532464221111625424261153121431156222646411"   // 40× jednička
         assertTrue(DiceCheck.stats(skewed).chi2 > DiceCheck.CHI2_LIMIT)
-        assertNotNull(DiceCheck.problem(skewed))
+        // Nerovnoměrnost jen varuje, neodmítá (uživatel může hody vědomě ponechat).
+        assertNull(DiceCheck.problem(skewed))
+        assertNotNull(DiceCheck.unevenWarning(skewed))
+    }
+
+    @Test fun unevenWarningOnlyForFullSetsThatPassTheHardChecks() {
+        val skewed = "213115126151113311153161161663111512315162511661215161614532464221111625424261153121431156222646411"   // 40× jednička
+        assertNull(DiceCheck.unevenWarning(skewed.take(98)))          // ještě není dost hodů
+        assertNull(DiceCheck.unevenWarning("1".repeat(99)))           // to odmítá už problem()
+        assertNull(DiceCheck.unevenWarning("123456".repeat(17)))      // dokonale rovnoměrné, ale vzorec → problem()
+        assertNotNull(DiceCheck.problem("123456".repeat(17)))
+    }
+
+    @Test fun honestRollsRarelyWarn() {
+        val rnd = SecureRandom().let { s -> Random(s.nextLong()) }
+        val warned = (1..5000).count { DiceCheck.unevenWarning(random(99, rnd)) != null }
+        // Očekávání kolem 0,1 %; tolerance na náhodu.
+        assertTrue("varováno $warned z 5000", warned < 30)
     }
 
     @Test fun acceptsAlmostAllHonestRolls() {

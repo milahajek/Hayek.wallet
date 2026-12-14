@@ -665,6 +665,9 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         return try { lock.withLock { withContext(Dispatchers.IO) { c.feeEstimates() } } } catch (_: Exception) { null }
     }
     var rolls by mutableStateOf("")
+    /** Uživatel vědomě ponechal nerovnoměrné rozložení hodů (DiceCheck.unevenWarning). Každá změna hodů ho zruší. */
+    var unevenKept by mutableStateOf(false)
+        private set
     var revealSeed by mutableStateOf(false)
     var connected by mutableStateOf<Boolean?>(null)
     /** 0 = podle telefonu, 1 = světlý, 2 = tmavý */
@@ -1181,14 +1184,16 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         try { syncNow() } finally { syncOthersQuietly() }
     }
 
-    fun startDice() { rolls = ""; newPassphrase = null; screen = Screen.Dice }
-    fun addRoll(n: Int) { rolls += n.toString() }
-    fun undoRoll() { rolls = rolls.dropLast(1) }
-    fun clearRolls() { rolls = "" }
+    fun startDice() { rolls = ""; unevenKept = false; newPassphrase = null; screen = Screen.Dice }
+    fun addRoll(n: Int) { rolls += n.toString(); unevenKept = false }
+    fun undoRoll() { rolls = rolls.dropLast(1); unevenKept = false }
+    fun clearRolls() { rolls = ""; unevenKept = false }
+    fun keepUnevenRolls() { unevenKept = true }
 
     fun finishDice() {
         try {
             DiceCheck.problem(rolls)?.let { throw IllegalArgumentException(it) }
+            DiceCheck.unevenWarning(rolls)?.let { if (!unevenKept) throw IllegalArgumentException(it) }
             val words = Seed.fromDice(rolls)
             rolls = ""
             screen = Screen.ShowSeed(words)

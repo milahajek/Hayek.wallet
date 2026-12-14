@@ -96,6 +96,10 @@ class PromoTest {
     @Test fun p27_watch_check() = shoot("p27_watch_check") {
         base(it); multi(it, "w2"); it.watchFirstAddress = "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu"; it.watchAddrConfirmed = false; it.screen = Screen.Home
     }
+    @Test fun p28_dice_uneven() = shoot("p28_dice_uneven") {
+        base(it); it.startDice()
+        "213115126151113311153161161663111512315162511661215161614532464221111625424261153121431156222646411".forEach { c -> it.addRoll(c - '0') }
+    }
     @Test fun p12_send_own() = shoot("p12_send_own") { base(it); multi(it); it.feeEstimates = FeeEstimates(14, 6, 2); it.screen = Screen.Send }
     @Test fun p13_add_wallet() = shoot("p13_add_wallet") { base(it); it.previewWallets(two.take(1), mapOf("w1" to 1L), "w1", addingMode = true); it.screen = Screen.Welcome }
     @Test fun p14_new_seed() = shoot("p14_new_seed") { base(it); it.screen = Screen.ShowSeed("abandon ".repeat(23) + "art") }
