@@ -1,0 +1,4 @@
+Nowy wygląd kostek: szczotkowany mosiądz.
+Ekran kostki ostrzega, że rzuty są tak samo tajne jak słowa – nie zapisuj ich i nie fotografuj.
+Nierówne rzuty nie są już odrzucane, tylko oznaczane: zostaw je albo rzuć nową serię.
+Coldcard: okno podpisu pokazuje odbiorcę, kwotę, resztę i opłatę do porównania z ekranem.

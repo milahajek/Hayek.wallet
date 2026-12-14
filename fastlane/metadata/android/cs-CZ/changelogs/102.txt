@@ -1,0 +1,4 @@
+Nový vzhled kostek: broušená mosaz.
+Obrazovka s kostkou upozorňuje, že hody jsou stejně tajné jako slova – nezapisujte je ani nefoťte.
+Nerovnoměrné hody už aplikace neodmítá, jen varuje: můžete je ponechat, nebo hodit novou sadu.
+Coldcard: dialog podpisu ukazuje příjemce, částku, výdavek zpět a poplatek k porovnání s displejem.

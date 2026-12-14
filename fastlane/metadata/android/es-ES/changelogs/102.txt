@@ -1,0 +1,4 @@
+Nuevo aspecto de los dados: latón cepillado.
+La pantalla de dados avisa de que las tiradas son tan secretas como las palabras: no las apuntes ni les hagas fotos.
+Las tiradas desiguales ya no se rechazan, solo se señalan: consérvalas o tira una tanda nueva.
+Coldcard: el diálogo de firma muestra destinatario, importe, cambio y comisión para compararlos con la pantalla.

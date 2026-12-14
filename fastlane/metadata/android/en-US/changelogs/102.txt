@@ -1,0 +1,4 @@
+New look for the dice: brushed brass.
+The dice screen warns that the rolls are as secret as the words – don't write them down or photograph them.
+Uneven rolls are no longer refused, only flagged: keep them or roll a fresh set.
+Coldcard: the signing dialog shows recipient, amount, change back and fee to compare with the device screen.

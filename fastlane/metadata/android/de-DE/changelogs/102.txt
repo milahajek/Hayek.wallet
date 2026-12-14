@@ -1,0 +1,4 @@
+Neuer Look der Würfel: gebürstetes Messing.
+Der Würfelbildschirm weist darauf hin, dass die Würfe so geheim sind wie die Wörter – nicht aufschreiben, nicht fotografieren.
+Ungleichmäßige Würfe werden nicht mehr abgelehnt, nur markiert: behalten oder neu würfeln.
+Coldcard: Der Signierdialog zeigt Empfänger, Betrag, Wechselgeld und Gebühr zum Vergleich mit dem Display.

@@ -1,0 +1,4 @@
+Nuovo aspetto dei dadi: ottone spazzolato.
+La schermata dei dadi avvisa che i lanci sono segreti quanto le parole: non scriverli né fotografarli.
+I lanci squilibrati non vengono più rifiutati, solo segnalati: tienili o fai una nuova serie.
+Coldcard: la finestra di firma mostra destinatario, importo, resto e commissione da confrontare con lo schermo.

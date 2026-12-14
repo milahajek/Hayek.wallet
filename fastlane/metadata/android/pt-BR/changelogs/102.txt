@@ -1,0 +1,4 @@
+Novo visual dos dados: latão escovado.
+A tela de dados avisa que as jogadas são tão secretas quanto as palavras: não anote nem fotografe.
+Jogadas desiguais não são mais recusadas, só sinalizadas: mantenha-as ou jogue uma nova série.
+Coldcard: o diálogo de assinatura mostra destinatário, valor, troco e taxa para comparar com a tela.

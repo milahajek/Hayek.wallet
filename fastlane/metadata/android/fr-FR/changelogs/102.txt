@@ -1,0 +1,4 @@
+Nouveau look des dés : laiton brossé.
+L'écran des dés rappelle que les lancers sont aussi secrets que les mots – ne les notez pas, ne les photographiez pas.
+Les lancers déséquilibrés ne sont plus refusés, seulement signalés : gardez-les ou relancez une série.
+Coldcard : la fenêtre de signature affiche destinataire, montant, monnaie rendue et frais à comparer avec l'écran.
