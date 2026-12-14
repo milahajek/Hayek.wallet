@@ -38,14 +38,20 @@ class NotifyModel(
                     "Alerts on ✔\nAbout every 15 minutes the phone will check your node. ",
                     "Benachrichtigungen an ✔\nEtwa alle 15 Minuten fragt das Telefon deine Node ab. ",
                     "Avisos activados ✔\nAproximadamente cada 15 minutos el teléfono consultará tu nodo. ",
-                    "Alertas ativados ✔\nA cada 15 minutos, aproximadamente, o telefone vai consultar o seu nó. "
+                    "Alertas ativados ✔\nA cada 15 minutos, aproximadamente, o telefone vai consultar o seu nó. ",
+                    "Avvisi attivi ✔\nCirca ogni 15 minuti il telefono interrogherà il tuo nodo. ",
+                    "Powiadomienia włączone ✔\nMniej więcej co 15 minut telefon zapyta twój węzeł. ",
+                    "Alertes activées ✔\nEnviron toutes les 15 minutes, le téléphone interrogera votre nœud. "
                 ) +
                     L(
                         "Mimo domácí síť to funguje jen se zapnutou VPN (Teleport).",
                         "Away from your home network it only works with VPN (Teleport) on.",
                         "Außerhalb deines Heimnetzes funktioniert das nur mit eingeschaltetem VPN (Teleport).",
                         "Fuera de tu red doméstica solo funciona con la VPN (Teleport) activada.",
-                        "Fora da sua rede doméstica só funciona com a VPN (Teleport) ligada."
+                        "Fora da sua rede doméstica só funciona com a VPN (Teleport) ligada.",
+                        "Fuori dalla rete di casa funziona solo con la VPN (Teleport) attiva.",
+                        "Poza siecią domową działa to tylko z włączonym VPN (Teleport).",
+                        "Hors de votre réseau domestique, cela ne fonctionne qu'avec le VPN (Teleport) activé."
                     )
             )
         } else {

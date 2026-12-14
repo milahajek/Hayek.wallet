@@ -36,7 +36,10 @@ fun explorerOffMessage(): String = L(
     "Transaction links are off. Set the Mempool address in ⚙ Settings.",
     "Transaktionslinks sind aus. Stelle die Mempool-Adresse unter ⚙ Einstellungen ein.",
     "Los enlaces de transacciones están desactivados. Configura la dirección de Mempool en ⚙ Ajustes.",
-    "Os links de transações estão desativados. Defina o endereço do Mempool em ⚙ Configurações."
+    "Os links de transações estão desativados. Defina o endereço do Mempool em ⚙ Configurações.",
+    "I link alle transazioni sono disattivati. Imposta l'indirizzo di Mempool in ⚙ Impostazioni.",
+    "Linki do transakcji są wyłączone. Ustaw adres Mempool w ⚙ Ustawieniach.",
+    "Les liens des transactions sont désactivés. Définissez l'adresse de Mempool dans ⚙ Réglages."
 )
 
 fun openTx(ctx: Context, vm: WalletViewModel, link: String?) {
@@ -207,7 +210,10 @@ fun serverSays(text: String?): String =
         "Message from the server (not from the app – never enter your words anywhere because of it): ",
         "Nachricht vom Server (nicht von der App – gib deswegen nie irgendwo deine Wörter ein): ",
         "Mensaje del servidor (no de la app; nunca introduzcas tus palabras en ningún sitio por su causa): ",
-        "Mensagem do servidor (não do app; nunca digite as suas palavras em lugar nenhum por causa dela): "
+        "Mensagem do servidor (não do app; nunca digite as suas palavras em lugar nenhum por causa dela): ",
+        "Messaggio dal server (non dall'app – non inserire mai le tue parole da nessuna parte per questo): ",
+        "Wiadomość od serwera (nie od aplikacji – nigdy nie wpisuj nigdzie swoich słów z jej powodu): ",
+        "Message du serveur (pas de l'appli – ne saisissez jamais vos mots nulle part à cause de lui) : "
     ) + "„" + untrusted(text) + "“"
 
 /** Přečte nejvýš [max] bajtů; delší odpověď je chyba (server nesmí zahltit paměť telefonu). */
@@ -217,7 +223,7 @@ fun readBounded(inp: java.io.InputStream, max: Int): ByteArray {
     while (true) {
         val n = inp.read(buf)
         if (n < 0) break
-        if (out.size() + n > max) throw java.io.IOException(L("Odpověď serveru je příliš dlouhá.", "The server response is too long.", "Die Antwort des Servers ist zu lang.", "La respuesta del servidor es demasiado larga.", "A resposta do servidor é longa demais."))
+        if (out.size() + n > max) throw java.io.IOException(L("Odpověď serveru je příliš dlouhá.", "The server response is too long.", "Die Antwort des Servers ist zu lang.", "La respuesta del servidor es demasiado larga.", "A resposta do servidor é longa demais.", "La risposta del server è troppo lunga.", "Odpowiedź serwera jest za długa.", "La réponse du serveur est trop longue."))
         out.write(buf, 0, n)
     }
     return out.toByteArray()
@@ -230,7 +236,7 @@ fun readLineBounded(inp: java.io.InputStream, max: Int): String? {
         val ch = inp.read()
         if (ch < 0) { if (out.size() == 0) return null; break }
         if (ch == '\n'.code) break
-        if (out.size() >= max) throw java.io.IOException(L("Odpověď serveru je příliš dlouhá.", "The server response is too long.", "Die Antwort des Servers ist zu lang.", "La respuesta del servidor es demasiado larga.", "A resposta do servidor é longa demais."))
+        if (out.size() >= max) throw java.io.IOException(L("Odpověď serveru je příliš dlouhá.", "The server response is too long.", "Die Antwort des Servers ist zu lang.", "La respuesta del servidor es demasiado larga.", "A resposta do servidor é longa demais.", "La risposta del server è troppo lunga.", "Odpowiedź serwera jest za długa.", "La réponse du serveur est trop longue."))
         out.write(ch)
     }
     return out.toString(Charsets.UTF_8.name()).trimEnd('\r')

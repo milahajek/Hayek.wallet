@@ -137,7 +137,10 @@ val WHOLE_NUMBER_HINT get() = L(
     "Enter a whole number (at most 16 digits) without a decimal point, comma, sign or other characters.\n\n1 BTC = 100,000,000 sat, so for example 0.001 BTC = 100,000 sat.",
     "Gib eine ganze Zahl ein (höchstens 16 Ziffern), ohne Punkt, Komma, Vorzeichen oder andere Zeichen.\n\n1 BTC = 100.000.000 sat, also zum Beispiel 0,001 BTC = 100.000 sat.",
     "Introduce un número entero (máximo 16 cifras), sin punto decimal, coma, signo ni otros caracteres.\n\n1 BTC = 100.000.000 sat, así que por ejemplo 0,001 BTC = 100.000 sat.",
-    "Digite um número inteiro (no máximo 16 dígitos), sem ponto decimal, vírgula, sinal ou outros caracteres.\n\n1 BTC = 100.000.000 sat, então por exemplo 0,001 BTC = 100.000 sat."
+    "Digite um número inteiro (no máximo 16 dígitos), sem ponto decimal, vírgula, sinal ou outros caracteres.\n\n1 BTC = 100.000.000 sat, então por exemplo 0,001 BTC = 100.000 sat.",
+    "Inserisci un numero intero (al massimo 16 cifre), senza punto decimale, virgola, segno o altri caratteri.\n\n1 BTC = 100.000.000 sat, quindi per esempio 0,001 BTC = 100.000 sat.",
+    "Wpisz liczbę całkowitą (najwyżej 16 cyfr) bez kropki dziesiętnej, przecinka, znaku ani innych symboli.\n\n1 BTC = 100 000 000 sat, więc na przykład 0,001 BTC = 100 000 sat.",
+    "Saisissez un nombre entier (16 chiffres au maximum), sans point décimal, virgule, signe ni autres caractères.\n\n1 BTC = 100 000 000 sat, donc par exemple 0,001 BTC = 100 000 sat."
 )
 
 /** Nápověda k poli „Vlastní poplatek“ (wholeNumberInput s délkou 3 číslice). */
@@ -146,5 +149,8 @@ val FEE_RATE_HINT get() = L(
     "Enter the fee as a whole number 1–500 sat/vB, without a decimal point, comma or other characters.",
     "Gib die Gebühr als ganze Zahl von 1–500 sat/vB ein, ohne Punkt, Komma oder andere Zeichen.",
     "Introduce la comisión como un número entero de 1 a 500 sat/vB, sin punto decimal, coma ni otros caracteres.",
-    "Digite a taxa como um número inteiro de 1 a 500 sat/vB, sem ponto decimal, vírgula ou outros caracteres."
+    "Digite a taxa como um número inteiro de 1 a 500 sat/vB, sem ponto decimal, vírgula ou outros caracteres.",
+    "Inserisci la commissione come numero intero da 1 a 500 sat/vB, senza punto decimale, virgola o altri caratteri.",
+    "Wpisz opłatę jako liczbę całkowitą od 1 do 500 sat/vB, bez kropki dziesiętnej, przecinka ani innych znaków.",
+    "Saisissez les frais sous forme de nombre entier de 1 à 500 sat/vB, sans point décimal, virgule ni autres caractères."
 )

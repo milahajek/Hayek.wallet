@@ -55,7 +55,7 @@ fun parseLndConnect(raw: String, fallbackHost: String? = null): LndConfig {
             it.substringBefore("=").lowercase() to urlDecode(it.substringAfter("=", ""))
         }
         val mac = params["macaroon"] ?: throw IllegalArgumentException(
-            L("V QR kódu chybí přístupový klíč (macaroon).", "The QR code is missing the access key (macaroon).", "Im QR-Code fehlt der Zugangsschlüssel (Macaroon).", "Al código QR le falta la clave de acceso (macaroon).", "Falta a chave de acesso (macaroon) no código QR.")
+            L("V QR kódu chybí přístupový klíč (macaroon).", "The QR code is missing the access key (macaroon).", "Im QR-Code fehlt der Zugangsschlüssel (Macaroon).", "Al código QR le falta la clave de acceso (macaroon).", "Falta a chave de acesso (macaroon) no código QR.", "Al codice QR manca la chiave di accesso (macaroon).", "W kodzie QR brakuje klucza dostępu (macaroon).", "Il manque la clé d'accès (macaroon) dans le code QR.")
         )
         val fp = params["certfp"]?.trim()?.uppercase()?.takeIf { it.matches(Regex("([0-9A-F]{2}:){31}[0-9A-F]{2}")) }
             ?: params["cert"]?.takeIf { it.isNotBlank() }?.let { certFingerprintFromBase64(it) }
@@ -68,7 +68,10 @@ fun parseLndConnect(raw: String, fallbackHost: String? = null): LndConfig {
                 "Enter the node address (e.g. 192.168.1.10:8080), or scan an lndconnect QR code.",
                 "Gib die Adresse der Node ein (z. B. 192.168.1.10:8080) oder scanne einen lndconnect-QR-Code.",
                 "Introduce la dirección del nodo (p. ej. 192.168.1.10:8080) o escanea un código QR lndconnect.",
-                "Digite o endereço do nó (ex.: 192.168.1.10:8080) ou escaneie um código QR lndconnect."
+                "Digite o endereço do nó (ex.: 192.168.1.10:8080) ou escaneie um código QR lndconnect.",
+                "Inserisci l'indirizzo del nodo (es. 192.168.1.10:8080) oppure scansiona un codice QR lndconnect.",
+                "Wpisz adres węzła (np. 192.168.1.10:8080) albo zeskanuj kod QR lndconnect.",
+                "Saisissez l'adresse du nœud (p. ex. 192.168.1.10:8080), ou scannez un code QR lndconnect."
             )
         )
     return LndConfig(normalizeLndHost(host), macaroonToHex(text))
@@ -76,26 +79,29 @@ fun parseLndConnect(raw: String, fallbackHost: String? = null): LndConfig {
 
 fun normalizeLndHost(input: String): String {
     val s = input.trim().removePrefix("https://").removePrefix("http://").trimEnd('/')
-    if (s.isEmpty()) throw IllegalArgumentException(L("Chybí adresa uzlu.", "The node address is missing.", "Die Adresse der Node fehlt.", "Falta la dirección del nodo.", "Falta o endereço do nó."))
+    if (s.isEmpty()) throw IllegalArgumentException(L("Chybí adresa uzlu.", "The node address is missing.", "Die Adresse der Node fehlt.", "Falta la dirección del nodo.", "Falta o endereço do nó.", "Manca l'indirizzo del nodo.", "Brakuje adresu węzła.", "L'adresse du nœud manque."))
     if (s.contains(".onion")) throw IllegalArgumentException(
         L(
             "Adresy přes Tor (.onion) zatím nepodporuji. Použijte IP adresu uzlu v domácí síti, např. 192.168.1.10:8080.",
             "Tor addresses (.onion) aren't supported yet. Use the node's IP address in your home network, e.g. 192.168.1.10:8080.",
             "Tor-Adressen (.onion) werden noch nicht unterstützt. Verwende die IP-Adresse der Node in deinem Heimnetz, z. B. 192.168.1.10:8080.",
             "Las direcciones Tor (.onion) aún no se admiten. Usa la dirección IP del nodo en tu red doméstica, p. ej. 192.168.1.10:8080.",
-            "Endereços Tor (.onion) ainda não são suportados. Use o endereço IP do nó na sua rede doméstica, ex.: 192.168.1.10:8080."
+            "Endereços Tor (.onion) ainda não são suportados. Use o endereço IP do nó na sua rede doméstica, ex.: 192.168.1.10:8080.",
+            "Gli indirizzi Tor (.onion) non sono ancora supportati. Usa l'indirizzo IP del nodo nella rete di casa, es. 192.168.1.10:8080.",
+            "Adresy Tor (.onion) nie są jeszcze obsługiwane. Użyj adresu IP węzła w sieci domowej, np. 192.168.1.10:8080.",
+            "Les adresses Tor (.onion) ne sont pas encore prises en charge. Utilisez l'adresse IP du nœud sur votre réseau domestique, p. ex. 192.168.1.10:8080."
         )
     )
     val hasPort = s.substringAfterLast(":", "").toIntOrNull() != null && !s.endsWith("]")
     val hp = if (hasPort) s else "$s:8080"
     val host = hp.substringBeforeLast(":")
     val port = hp.substringAfterLast(":").toIntOrNull()
-        ?: throw IllegalArgumentException(L("Neplatný port.", "Invalid port.", "Ungültiger Port.", "Puerto no válido.", "Porta inválida."))
+        ?: throw IllegalArgumentException(L("Neplatný port.", "Invalid port.", "Ungültiger Port.", "Puerto no válido.", "Porta inválida.", "Porta non valida.", "Nieprawidłowy port.", "Port invalide."))
     // Jen IP adresa nebo běžné jméno – žádné „@“, lomítka, uvozovky ani znaky pro příkazovou řádku.
     val okHost = host.matches(Regex("[A-Za-z0-9]([A-Za-z0-9.-]{0,250}[A-Za-z0-9])?")) ||
         host.matches(Regex("\\[[0-9A-Fa-f:.]+]"))
-    if (!okHost) throw IllegalArgumentException(L("Neplatná adresa uzlu: $host", "Invalid node address: $host", "Ungültige Node-Adresse: $host", "Dirección de nodo no válida: $host", "Endereço do nó inválido: $host"))
-    if (port !in 1..65535) throw IllegalArgumentException(L("Neplatný port.", "Invalid port.", "Ungültiger Port.", "Puerto no válido.", "Porta inválida."))
+    if (!okHost) throw IllegalArgumentException(L("Neplatná adresa uzlu: $host", "Invalid node address: $host", "Ungültige Node-Adresse: $host", "Dirección de nodo no válida: $host", "Endereço do nó inválido: $host", "Indirizzo del nodo non valido: $host", "Nieprawidłowy adres węzła: $host", "Adresse de nœud invalide : $host"))
+    if (port !in 1..65535) throw IllegalArgumentException(L("Neplatný port.", "Invalid port.", "Ungültiger Port.", "Puerto no válido.", "Porta inválida.", "Porta non valida.", "Nieprawidłowy port.", "Port invalide."))
     return "$host:$port"
 }
 
@@ -108,7 +114,7 @@ fun certFingerprintFromBase64(b64: String): String? = runCatching {
 fun macaroonToHex(mac: String): String {
     val m = mac.trim().replace("\\s".toRegex(), "")
     if (m.isEmpty()) throw IllegalArgumentException(
-        L("Chybí přístupový klíč (macaroon).", "The access key (macaroon) is missing.", "Der Zugangsschlüssel (Macaroon) fehlt.", "Falta la clave de acceso (macaroon).", "Falta a chave de acesso (macaroon).")
+        L("Chybí přístupový klíč (macaroon).", "The access key (macaroon) is missing.", "Der Zugangsschlüssel (Macaroon) fehlt.", "Falta la clave de acceso (macaroon).", "Falta a chave de acesso (macaroon).", "Manca la chiave di accesso (macaroon).", "Brakuje klucza dostępu (macaroon).", "La clé d'accès (macaroon) manque.")
     )
     val hex = if (m.length % 2 == 0 && m.all { it in "0123456789abcdefABCDEF" }) m.lowercase()
     else try {
@@ -121,12 +127,15 @@ fun macaroonToHex(mac: String): String {
                 "The access key (macaroon) has the wrong format.",
                 "Der Zugangsschlüssel (Macaroon) hat das falsche Format.",
                 "La clave de acceso (macaroon) tiene un formato incorrecto.",
-                "A chave de acesso (macaroon) está em formato incorreto."
+                "A chave de acesso (macaroon) está em formato incorreto.",
+                "La chiave di accesso (macaroon) ha un formato errato.",
+                "Klucz dostępu (macaroon) ma zły format.",
+                "La clé d'accès (macaroon) a un format incorrect."
             )
         )
     }
     if (hex.length < 100) throw IllegalArgumentException(
-        L("Přístupový klíč (macaroon) je neúplný.", "The access key (macaroon) is incomplete.", "Der Zugangsschlüssel (Macaroon) ist unvollständig.", "La clave de acceso (macaroon) está incompleta.", "A chave de acesso (macaroon) está incompleta.")
+        L("Přístupový klíč (macaroon) je neúplný.", "The access key (macaroon) is incomplete.", "Der Zugangsschlüssel (Macaroon) ist unvollständig.", "La clave de acceso (macaroon) está incompleta.", "A chave de acesso (macaroon) está incompleta.", "La chiave di accesso (macaroon) è incompleta.", "Klucz dostępu (macaroon) jest niekompletny.", "La clé d'accès (macaroon) est incomplète.")
     )
     return hex
 }
@@ -138,7 +147,10 @@ class LnPayUnknownException : java.io.IOException(
         "The payment result could not be determined – the connection to the node dropped after the request was sent. The payment MAY have gone through. Before paying again (especially a new invoice), check the Lightning history or the node itself.",
         "Das Ergebnis der Zahlung ließ sich nicht feststellen – die Verbindung zur Node brach nach dem Absenden der Anfrage ab. Die Zahlung KANN durchgegangen sein. Prüfe vor einer erneuten Zahlung (besonders bei einer neuen Rechnung) den Lightning-Verlauf oder die Node selbst.",
         "No se pudo determinar el resultado del pago: la conexión con el nodo se cortó después de enviar la solicitud. Es POSIBLE que el pago se haya realizado. Antes de volver a pagar (sobre todo una factura nueva), revisa el historial de Lightning o el propio nodo.",
-        "Não foi possível determinar o resultado do pagamento: a conexão com o nó caiu depois que a solicitação foi enviada. O pagamento PODE ter sido concluído. Antes de pagar de novo (principalmente uma fatura nova), confira o histórico da Lightning ou o próprio nó."
+        "Não foi possível determinar o resultado do pagamento: a conexão com o nó caiu depois que a solicitação foi enviada. O pagamento PODE ter sido concluído. Antes de pagar de novo (principalmente uma fatura nova), confira o histórico da Lightning ou o próprio nó.",
+        "Non è stato possibile determinare l'esito del pagamento – la connessione al nodo si è interrotta dopo l'invio della richiesta. Il pagamento POTREBBE essere andato a buon fine. Prima di pagare di nuovo (soprattutto una nuova fattura) controlla la cronologia Lightning o il nodo stesso.",
+        "Nie udało się ustalić wyniku płatności – połączenie z węzłem zerwało się po wysłaniu żądania. Płatność MOGŁA przejść. Zanim zapłacisz ponownie (zwłaszcza nową fakturę), sprawdź historię Lightning albo sam węzeł.",
+        "Le résultat du paiement n'a pas pu être déterminé – la connexion au nœud a été coupée après l'envoi de la demande. Le paiement est PEUT-ÊTRE passé. Avant de payer à nouveau (surtout une nouvelle facture), vérifiez l'historique Lightning ou le nœud lui-même."
     )
 )
 
@@ -210,11 +222,11 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
             throw CertificateException("not a server")
         override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String?) {
             if (chain.isEmpty()) throw CertificateException(
-                L("Uzel neposlal certifikát", "The node sent no certificate", "Die Node hat kein Zertifikat gesendet", "El nodo no envió ningún certificado", "O nó não enviou nenhum certificado")
+                L("Uzel neposlal certifikát", "The node sent no certificate", "Die Node hat kein Zertifikat gesendet", "El nodo no envió ningún certificado", "O nó não enviou nenhum certificado", "Il nodo non ha inviato alcun certificato", "Węzeł nie wysłał certyfikatu", "Le nœud n'a envoyé aucun certificat")
             )
             val fp = sha256Fingerprint(chain[0])
             val pinned = pins.get(pinKey) ?: throw CertificateException(
-                L("Certifikát Lightning uzlu není ověřený", "The Lightning node certificate is not verified", "Das Zertifikat der Lightning-Node ist nicht geprüft", "El certificado del nodo Lightning no está verificado", "O certificado do nó Lightning não foi verificado")
+                L("Certifikát Lightning uzlu není ověřený", "The Lightning node certificate is not verified", "Das Zertifikat der Lightning-Node ist nicht geprüft", "El certificado del nodo Lightning no está verificado", "O certificado do nó Lightning não foi verificado", "Il certificato del nodo Lightning non è verificato", "Certyfikat węzła Lightning nie jest zweryfikowany", "Le certificat du nœud Lightning n'est pas vérifié")
             )
             if (!pinned.equals(fp, ignoreCase = true)) throw CertificateException("PIN:" + pinned + "|" + fp)
         }
@@ -271,7 +283,10 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
                     "The node rejected the access key ($msg). Create a new one on the node and connect again.",
                     "Die Node hat den Zugangsschlüssel abgelehnt ($msg). Erstelle auf der Node einen neuen und verbinde dich erneut.",
                     "El nodo rechazó la clave de acceso ($msg). Crea una nueva en el nodo y vuelve a conectar.",
-                    "O nó rejeitou a chave de acesso ($msg). Crie uma nova no nó e conecte de novo."
+                    "O nó rejeitou a chave de acesso ($msg). Crie uma nova no nó e conecte de novo.",
+                    "Il nodo ha rifiutato la chiave di accesso ($msg). Creane una nuova sul nodo e riconnettiti.",
+                    "Węzeł odrzucił klucz dostępu ($msg). Utwórz nowy na węźle i połącz się ponownie.",
+                    "Le nœud a refusé la clé d'accès ($msg). Créez-en une nouvelle sur le nœud et reconnectez-vous."
                 ) to LndException.Kind.AUTH
             msg.contains("wallet locked", true) || msg.contains("not yet ready", true) ||
                 msg.contains("unlock", true) ->
@@ -280,9 +295,12 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
                     "LND on the node is locked. Unlock it on RaspiBlitz (menu → LND → UNLOCK, password C).",
                     "LND auf der Node ist gesperrt. Entsperre es auf dem RaspiBlitz (Menü → LND → UNLOCK, Passwort C).",
                     "LND está bloqueado en el nodo. Desbloquéalo en RaspiBlitz (menú → LND → UNLOCK, contraseña C).",
-                    "O LND está bloqueado no nó. Desbloqueie-o no RaspiBlitz (menu → LND → UNLOCK, senha C)."
+                    "O LND está bloqueado no nó. Desbloqueie-o no RaspiBlitz (menu → LND → UNLOCK, senha C).",
+                    "LND sul nodo è bloccato. Sbloccalo su RaspiBlitz (menu → LND → UNLOCK, password C).",
+                    "LND na węźle jest zablokowany. Odblokuj go na RaspiBlitz (menu → LND → UNLOCK, hasło C).",
+                    "LND est verrouillé sur le nœud. Déverrouillez-le sur RaspiBlitz (menu → LND → UNLOCK, mot de passe C)."
                 ) to LndException.Kind.LOCKED
-            else -> msg.ifBlank { L("Chyba LND (HTTP $code)", "LND error (HTTP $code)", "LND-Fehler (HTTP $code)", "Error de LND (HTTP $code)", "Erro do LND (HTTP $code)") } to LndException.Kind.OTHER
+            else -> msg.ifBlank { L("Chyba LND (HTTP $code)", "LND error (HTTP $code)", "LND-Fehler (HTTP $code)", "Error de LND (HTTP $code)", "Erro do LND (HTTP $code)", "Errore LND (HTTP $code)", "Błąd LND (HTTP $code)", "Erreur LND (HTTP $code)") } to LndException.Kind.OTHER
         }
     }
 
@@ -317,7 +335,7 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
     fun channelBackup(): ByteArray {
         val j = JSONObject(request("GET", "/v1/channels/backup"))
         val b64 = j.optJSONObject("multi_chan_backup")?.optString("multi_chan_backup").orEmpty()
-        require(b64.isNotBlank()) { L("Uzel neposlal zálohu kanálů.", "The node sent no channel backup.", "Die Node hat kein Kanal-Backup gesendet.", "El nodo no envió ninguna copia de seguridad de canales.", "O nó não enviou nenhum backup dos canais.") }
+        require(b64.isNotBlank()) { L("Uzel neposlal zálohu kanálů.", "The node sent no channel backup.", "Die Node hat kein Kanal-Backup gesendet.", "El nodo no envió ninguna copia de seguridad de canales.", "O nó não enviou nenhum backup dos canais.", "Il nodo non ha inviato alcun backup dei canali.", "Węzeł nie wysłał kopii kanałów.", "Le nœud n'a envoyé aucune sauvegarde des canaux.") }
         return java.util.Base64.getDecoder().decode(b64)
     }
 
@@ -461,7 +479,7 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
                     throw CertificateException("not a server")
                 override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String?) {
                     if (chain.isEmpty()) throw CertificateException(
-                        L("Uzel neposlal certifikát", "The node sent no certificate", "Die Node hat kein Zertifikat gesendet", "El nodo no envió ningún certificado", "O nó não enviou nenhum certificado")
+                        L("Uzel neposlal certifikát", "The node sent no certificate", "Die Node hat kein Zertifikat gesendet", "El nodo no envió ningún certificado", "O nó não enviou nenhum certificado", "Il nodo non ha inviato alcun certificato", "Węzeł nie wysłał certyfikatu", "Le nœud n'a envoyé aucun certificat")
                     )
                     seen = sha256Fingerprint(chain[0])
                 }
@@ -477,7 +495,7 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
                     .use { it.startHandshake() }
             }
             return seen ?: throw IOException(
-                L("Certifikát uzlu se nepodařilo přečíst", "Could not read the node certificate", "Das Zertifikat der Node konnte nicht gelesen werden", "No se pudo leer el certificado del nodo", "Não foi possível ler o certificado do nó")
+                L("Certifikát uzlu se nepodařilo přečíst", "Could not read the node certificate", "Das Zertifikat der Node konnte nicht gelesen werden", "No se pudo leer el certificado del nodo", "Não foi possível ler o certificado do nó", "Impossibile leggere il certificato del nodo", "Nie udało się odczytać certyfikatu węzła", "Impossible de lire le certificat du nœud")
             )
         }
 
@@ -503,7 +521,7 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
         fun parsePayStream(text: String): LnPayResult {
             val lines = text.lines().map { it.trim() }.filter { it.startsWith("{") }
             if (lines.isEmpty()) throw IOException(
-                L("Uzel nevrátil výsledek platby.", "The node returned no payment result.", "Die Node hat kein Zahlungsergebnis zurückgegeben.", "El nodo no devolvió ningún resultado del pago.", "O nó não retornou nenhum resultado do pagamento.")
+                L("Uzel nevrátil výsledek platby.", "The node returned no payment result.", "Die Node hat kein Zahlungsergebnis zurückgegeben.", "El nodo no devolvió ningún resultado del pago.", "O nó não retornou nenhum resultado do pagamento.", "Il nodo non ha restituito alcun esito del pagamento.", "Węzeł nie zwrócił wyniku płatności.", "Le nœud n'a renvoyé aucun résultat de paiement.")
             )
             val last = JSONObject(lines.last())
             last.optJSONObject("error")?.let { e ->
@@ -523,7 +541,10 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
                         "The payment isn't finished yet (status ${untrusted(r.optString("status"), 30)}). Check it in the history in a moment.",
                         "Die Zahlung ist noch nicht abgeschlossen (Status ${untrusted(r.optString("status"), 30)}). Sieh gleich im Verlauf nach.",
                         "El pago aún no ha terminado (estado ${untrusted(r.optString("status"), 30)}). Compruébalo en el historial dentro de un momento.",
-                        "O pagamento ainda não terminou (status ${untrusted(r.optString("status"), 30)}). Confira no histórico daqui a pouco."
+                        "O pagamento ainda não terminou (status ${untrusted(r.optString("status"), 30)}). Confira no histórico daqui a pouco.",
+                        "Il pagamento non è ancora concluso (stato ${untrusted(r.optString("status"), 30)}). Controllalo tra poco nella cronologia.",
+                        "Płatność jeszcze się nie zakończyła (stan ${untrusted(r.optString("status"), 30)}). Sprawdź ją za chwilę w historii.",
+                        "Le paiement n'est pas encore terminé (état ${untrusted(r.optString("status"), 30)}). Vérifiez-le dans l'historique dans un instant."
                     )
                 )
             }
@@ -535,41 +556,56 @@ class LndClient(val config: LndConfig, private val pins: PinStore) {
                 "No route to the recipient found. Try again in a moment, or raise the fee limit.",
                 "Keine Route zum Empfänger gefunden. Versuche es gleich noch einmal oder erhöhe das Gebührenlimit.",
                 "No se encontró ruta hasta el destinatario. Inténtalo de nuevo en un momento o sube el límite de comisión.",
-                "Nenhuma rota até o destinatário foi encontrada. Tente de novo daqui a pouco ou aumente o limite de taxa."
+                "Nenhuma rota até o destinatário foi encontrada. Tente de novo daqui a pouco ou aumente o limite de taxa.",
+                "Nessun percorso verso il destinatario. Riprova tra poco oppure alza il limite della commissione.",
+                "Nie znaleziono trasy do odbiorcy. Spróbuj za chwilę albo podnieś limit opłaty.",
+                "Aucun chemin trouvé vers le destinataire. Réessayez dans un instant ou augmentez la limite de frais."
             )
             reason.contains("INSUFFICIENT_BALANCE") -> L(
                 "Na kanálu není dost prostředků (včetně poplatku).",
                 "Not enough funds in the channel (including the fee).",
                 "Nicht genug Guthaben im Kanal (einschließlich Gebühr).",
                 "No hay fondos suficientes en el canal (incluida la comisión).",
-                "Não há fundos suficientes no canal (incluindo a taxa)."
+                "Não há fundos suficientes no canal (incluindo a taxa).",
+                "Fondi insufficienti nel canale (commissione inclusa).",
+                "Za mało środków w kanale (wraz z opłatą).",
+                "Fonds insuffisants dans le canal (frais compris)."
             )
             reason.contains("TIMEOUT") -> L(
                 "Platba nestihla doběhnout. Peníze neodešly, zkuste to znovu.",
                 "The payment timed out. No money was sent, try again.",
                 "Zeitüberschreitung bei der Zahlung. Es wurde kein Geld gesendet, versuche es erneut.",
                 "El pago agotó el tiempo de espera. No se envió dinero; inténtalo de nuevo.",
-                "O pagamento expirou. Nenhum dinheiro foi enviado; tente de novo."
+                "O pagamento expirou. Nenhum dinheiro foi enviado; tente de novo.",
+                "Il pagamento è scaduto. Non è stato inviato denaro, riprova.",
+                "Upłynął czas płatności. Nie wysłano pieniędzy, spróbuj ponownie.",
+                "Le paiement a expiré. Aucun argent n'a été envoyé, réessayez."
             )
             reason.contains("INCORRECT_PAYMENT_DETAILS") -> L(
                 "Příjemce platbu odmítl (faktura už je zaplacená, vypršela nebo nesedí částka).",
                 "The recipient rejected the payment (invoice already paid, expired or the amount doesn't match).",
                 "Der Empfänger hat die Zahlung abgelehnt (Rechnung bereits bezahlt, abgelaufen oder der Betrag stimmt nicht).",
                 "El destinatario rechazó el pago (factura ya pagada, caducada o el importe no coincide).",
-                "O destinatário rejeitou o pagamento (fatura já paga, expirada ou o valor não confere)."
+                "O destinatário rejeitou o pagamento (fatura já paga, expirada ou o valor não confere).",
+                "Il destinatario ha rifiutato il pagamento (fattura già pagata, scaduta o importo non corrispondente).",
+                "Odbiorca odrzucił płatność (faktura już opłacona, wygasła albo kwota się nie zgadza).",
+                "Le destinataire a refusé le paiement (facture déjà payée, expirée ou montant incorrect)."
             )
             reason.contains("already paid", true) || reason.contains("ALREADY_PAID", true) ->
-                L("Tahle faktura už je zaplacená.", "This invoice is already paid.", "Diese Rechnung ist bereits bezahlt.", "Esta factura ya está pagada.", "Esta fatura já foi paga.")
+                L("Tahle faktura už je zaplacená.", "This invoice is already paid.", "Diese Rechnung ist bereits bezahlt.", "Esta factura ya está pagada.", "Esta fatura já foi paga.", "Questa fattura è già pagata.", "Ta faktura jest już opłacona.", "Cette facture est déjà payée.")
             reason.contains("self-payments", true) ->
-                L("Nelze platit fakturu vlastního uzlu.", "You can't pay your own node's invoice.", "Du kannst keine Rechnung deiner eigenen Node bezahlen.", "No puedes pagar una factura de tu propio nodo.", "Você não pode pagar uma fatura do seu próprio nó.")
+                L("Nelze platit fakturu vlastního uzlu.", "You can't pay your own node's invoice.", "Du kannst keine Rechnung deiner eigenen Node bezahlen.", "No puedes pagar una factura de tu propio nodo.", "Você não pode pagar uma fatura do seu próprio nó.", "Non puoi pagare una fattura del tuo stesso nodo.", "Nie możesz zapłacić faktury własnego węzła.", "Vous ne pouvez pas payer une facture de votre propre nœud.")
             reason.contains("invoice expired", true) -> L(
                 "Faktura vypršela. Požádejte příjemce o novou.",
                 "The invoice has expired. Ask the recipient for a new one.",
                 "Die Rechnung ist abgelaufen. Bitte den Empfänger um eine neue.",
                 "La factura ha caducado. Pide una nueva al destinatario.",
-                "A fatura expirou. Peça uma nova ao destinatário."
+                "A fatura expirou. Peça uma nova ao destinatário.",
+                "La fattura è scaduta. Chiedine una nuova al destinatario.",
+                "Faktura wygasła. Poproś odbiorcę o nową.",
+                "La facture a expiré. Demandez-en une nouvelle au destinataire."
             )
-            else -> untrusted(reason, 120).let { r -> L("Platba se nezdařila: $r", "The payment failed: $r", "Die Zahlung ist fehlgeschlagen: $r", "El pago ha fallado: $r", "O pagamento falhou: $r") }
+            else -> untrusted(reason, 120).let { r -> L("Platba se nezdařila: $r", "The payment failed: $r", "Die Zahlung ist fehlgeschlagen: $r", "El pago ha fallado: $r", "O pagamento falhou: $r", "Pagamento non riuscito: $r", "Płatność nie powiodła się: $r", "Le paiement a échoué : $r") }
         }
     }
 }

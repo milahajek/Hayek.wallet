@@ -45,7 +45,10 @@ class StorageWriteException : java.io.IOException(
         "Saving to the phone failed (storage full or damaged). The wallet was NOT saved – don't receive payments to it. Free up space and try again.",
         "Das Speichern auf dem Telefon ist fehlgeschlagen (Speicher voll oder beschädigt). Die Wallet wurde NICHT gespeichert – empfange keine Zahlungen darauf. Schaffe Platz und versuche es erneut.",
         "No se pudo guardar en el teléfono (almacenamiento lleno o dañado). La billetera NO se guardó: no recibas pagos en ella. Libera espacio e inténtalo de nuevo.",
-        "Falha ao salvar no telefone (armazenamento cheio ou danificado). A carteira NÃO foi salva: não receba pagamentos nela. Libere espaço e tente de novo."
+        "Falha ao salvar no telefone (armazenamento cheio ou danificado). A carteira NÃO foi salva: não receba pagamentos nela. Libere espaço e tente de novo.",
+        "Salvataggio nel telefono non riuscito (memoria piena o danneggiata). Il portafoglio NON è stato salvato – non ricevere pagamenti su di esso. Libera spazio e riprova.",
+        "Zapis w telefonie nie powiódł się (pamięć pełna lub uszkodzona). Portfel NIE został zapisany – nie przyjmuj na niego płatności. Zwolnij miejsce i spróbuj ponownie.",
+        "L'enregistrement sur le téléphone a échoué (mémoire pleine ou endommagée). Le portefeuille n'a PAS été enregistré – n'y recevez pas de paiements. Libérez de l'espace et réessayez."
     )
 )
 
@@ -583,11 +586,11 @@ fun authenticate(
     val fingerprintOnly = strong && hasStrongBiometric(activity)
     val b = BiometricPrompt.PromptInfo.Builder().setTitle(title)
     if (fingerprintOnly) {
-        b.setSubtitle(L("Potvrďte otiskem prstu", "Confirm with your fingerprint", "Mit deinem Fingerabdruck bestätigen", "Confirma con tu huella dactilar", "Confirme com a sua impressão digital"))
+        b.setSubtitle(L("Potvrďte otiskem prstu", "Confirm with your fingerprint", "Mit deinem Fingerabdruck bestätigen", "Confirma con tu huella dactilar", "Confirme com a sua impressão digital", "Conferma con l'impronta digitale", "Potwierdź odciskiem palca", "Confirmez avec votre empreinte digitale"))
             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-            .setNegativeButtonText(L("Zrušit", "Cancel", "Abbrechen", "Cancelar", "Cancelar"))
+            .setNegativeButtonText(L("Zrušit", "Cancel", "Abbrechen", "Cancelar", "Cancelar", "Annulla", "Anuluj", "Annuler"))
     } else {
-        b.setSubtitle(L("Ověřte se otiskem prstu nebo PINem", "Verify with fingerprint or PIN", "Mit Fingerabdruck oder PIN bestätigen", "Verifica con huella o PIN", "Verifique com impressão digital ou PIN"))
+        b.setSubtitle(L("Ověřte se otiskem prstu nebo PINem", "Verify with fingerprint or PIN", "Mit Fingerabdruck oder PIN bestätigen", "Verifica con huella o PIN", "Verifique com impressão digital ou PIN", "Verifica con impronta o PIN", "Zweryfikuj odciskiem palca lub PIN-em", "Vérifier par empreinte ou PIN"))
             .setAllowedAuthenticators(AUTHENTICATORS)
     }
     prompt.authenticate(b.build())
@@ -605,7 +608,7 @@ fun authenticateCrypto(
         object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                 val c = result.cryptoObject?.cipher
-                if (c == null) onFail(L("telefon nevrátil ověřenou šifru", "the phone returned no verified cipher", "das Telefon hat keine geprüfte Chiffre zurückgegeben", "el teléfono no devolvió un cifrado verificado", "o telefone não retornou uma cifra verificada"))
+                if (c == null) onFail(L("telefon nevrátil ověřenou šifru", "the phone returned no verified cipher", "das Telefon hat keine geprüfte Chiffre zurückgegeben", "el teléfono no devolvió un cifrado verificado", "o telefone não retornou uma cifra verificada", "il telefono non ha restituito una cifratura verificata", "telefon nie zwrócił zweryfikowanego szyfru", "le téléphone n'a renvoyé aucun chiffrement vérifié"))
                 else onOk(c)
             }
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
@@ -617,11 +620,11 @@ fun authenticateCrypto(
     val fingerprintOnly = strong && hasStrongBiometric(activity)
     val b = BiometricPrompt.PromptInfo.Builder().setTitle(title)
     if (fingerprintOnly) {
-        b.setSubtitle(L("Potvrďte otiskem prstu", "Confirm with your fingerprint", "Mit deinem Fingerabdruck bestätigen", "Confirma con tu huella dactilar", "Confirme com a sua impressão digital"))
+        b.setSubtitle(L("Potvrďte otiskem prstu", "Confirm with your fingerprint", "Mit deinem Fingerabdruck bestätigen", "Confirma con tu huella dactilar", "Confirme com a sua impressão digital", "Conferma con l'impronta digitale", "Potwierdź odciskiem palca", "Confirmez avec votre empreinte digitale"))
             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-            .setNegativeButtonText(L("Zrušit", "Cancel", "Abbrechen", "Cancelar", "Cancelar"))
+            .setNegativeButtonText(L("Zrušit", "Cancel", "Abbrechen", "Cancelar", "Cancelar", "Annulla", "Anuluj", "Annuler"))
     } else {
-        b.setSubtitle(L("Ověřte se otiskem prstu nebo PINem", "Verify with fingerprint or PIN", "Mit Fingerabdruck oder PIN bestätigen", "Verifica con huella o PIN", "Verifique com impressão digital ou PIN"))
+        b.setSubtitle(L("Ověřte se otiskem prstu nebo PINem", "Verify with fingerprint or PIN", "Mit Fingerabdruck oder PIN bestätigen", "Verifica con huella o PIN", "Verifique com impressão digital ou PIN", "Verifica con impronta o PIN", "Zweryfikuj odciskiem palca lub PIN-em", "Vérifier par empreinte ou PIN"))
             .setAllowedAuthenticators(AUTHENTICATORS)
     }
     try { prompt.authenticate(b.build(), BiometricPrompt.CryptoObject(cipher)) } catch (e: Exception) {

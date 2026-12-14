@@ -17,12 +17,12 @@ import java.util.Locale
 class LangEsPtTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private val saved = Locale.getDefault()
-    private val all = listOf("cs", "en", "de", "es", "pt")
+    private val all = listOf("cs", "en", "de", "es", "pt", "it", "pl", "fr")
     @After fun reset() { Locale.setDefault(saved); Lang.set(ctx, "auto") }
 
-    @Test fun `each of the five languages returns its own text`() {
-        val expect = mapOf("cs" to "a", "en" to "b", "de" to "c", "es" to "d", "pt" to "e")
-        all.forEach { Lang.set(ctx, it); assertEquals(it, expect[it], L("a", "b", "c", "d", "e")) }
+    @Test fun `each language returns its own text`() {
+        val expect = mapOf("cs" to "a", "en" to "b", "de" to "c", "es" to "d", "pt" to "e", "it" to "f", "pl" to "g", "fr" to "h")
+        all.forEach { Lang.set(ctx, it); assertEquals(it, expect[it], L("a", "b", "c", "d", "e", "f", "g", "h")) }
     }
 
     @Test fun `auto follows the phone for every Spanish and Portuguese region`() {
@@ -33,7 +33,7 @@ class LangEsPtTest {
             Locale.setDefault(Locale.forLanguageTag(it)); Lang.set(ctx, "auto"); assertEquals(it, "pt", Lang.code)
         }
         // neighbours that must NOT be taken for Spanish or Portuguese
-        listOf("it-IT", "ca-ES", "gl-ES", "fr-FR").forEach {
+        listOf("ca-ES", "gl-ES", "ro-RO").forEach {
             Locale.setDefault(Locale.forLanguageTag(it)); Lang.set(ctx, "auto"); assertEquals(it, "en", Lang.code)
         }
     }

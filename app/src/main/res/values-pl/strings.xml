@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_desc">Sieć Bitcoin z twojego węzła: ostatni blok, opłaty, korekta trudności i halving. Nie pokazuje niczego o twoim portfelu.</string>
+    <string name="widget_label">Hayek · Sieć</string>
+</resources>

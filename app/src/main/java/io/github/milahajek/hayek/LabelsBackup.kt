@@ -72,20 +72,26 @@ class LabelsBackup(
         labelChanges = 0
         wPrefs().edit().putInt("label_changes", 0).putLong("labels_backup_at", System.currentTimeMillis()).apply()
         setMessage(
-            L("Štítky uloženy ✔\n", "Labels saved ✔\n", "Labels gespeichert ✔\n", "Etiquetas guardadas ✔\n", "Etiquetas salvas ✔\n") + (
+            L("Štítky uloženy ✔\n", "Labels saved ✔\n", "Labels gespeichert ✔\n", "Etiquetas guardadas ✔\n", "Etiquetas salvas ✔\n", "Etichette salvate ✔\n", "Etykiety zapisane ✔\n", "Étiquettes enregistrées ✔\n") + (
                 if (password.isEmpty()) L(
                     "Soubor není šifrovaný – uložte ho na bezpečné místo.",
                     "The file is not encrypted – keep it somewhere safe.",
                     "Die Datei ist nicht verschlüsselt – bewahre sie sicher auf.",
                     "El archivo no está cifrado: guárdalo en un lugar seguro.",
-                    "O arquivo não está criptografado: guarde-o em um lugar seguro."
+                    "O arquivo não está criptografado: guarde-o em um lugar seguro.",
+                    "Il file non è cifrato – conservalo in un posto sicuro.",
+                    "Plik nie jest zaszyfrowany – przechowuj go w bezpiecznym miejscu.",
+                    "Le fichier n'est pas chiffré – conservez-le en lieu sûr."
                 )
                 else L(
                     "Soubor je zašifrovaný heslem. Bez hesla ho nikdo nepřečte.",
                     "The file is encrypted with a password. Without the password nobody can read it.",
                     "Die Datei ist mit einem Passwort verschlüsselt. Ohne das Passwort kann sie niemand lesen.",
                     "El archivo está cifrado con contraseña. Sin la contraseña nadie puede leerlo.",
-                    "O arquivo está criptografado com senha. Sem a senha ninguém consegue lê-lo."
+                    "O arquivo está criptografado com senha. Sem a senha ninguém consegue lê-lo.",
+                    "Il file è cifrato con una password. Senza la password nessuno può leggerlo.",
+                    "Plik jest zaszyfrowany hasłem. Bez hasła nikt go nie odczyta.",
+                    "Le fichier est chiffré par un mot de passe. Sans le mot de passe, personne ne peut le lire."
                 )
                 )
         )
@@ -108,7 +114,10 @@ class LabelsBackup(
                 "The file contains no labels Hayek Wallet understands.",
                 "Die Datei enthält keine Labels, die Hayek Wallet versteht.",
                 "El archivo no contiene etiquetas que Hayek Wallet entienda.",
-                "O arquivo não contém etiquetas que a Hayek Wallet entenda."
+                "O arquivo não contém etiquetas que a Hayek Wallet entenda.",
+                "Il file non contiene etichette comprensibili per Hayek Wallet.",
+                "Plik nie zawiera etykiet, które Hayek Wallet rozumie.",
+                "Le fichier ne contient aucune étiquette que Hayek Wallet comprend."
             )
         }
         // Soubor jen doplňuje, co chybí: existující poznámky a značky (KYC / Bez KYC) nepřepíše. Jinak by cizí
@@ -162,34 +171,49 @@ class LabelsBackup(
                 "Labels imported ✔\nIn the file – notes: ${l.notes.size} · coin tags: $fileCoinTags · address tags: ${l.addresses.size} · contacts: ${l.contacts.size}",
                 "Labels importiert ✔\nIn der Datei – Notizen: ${l.notes.size} · Coin-Markierungen: $fileCoinTags · Adress-Markierungen: ${l.addresses.size} · Kontakte: ${l.contacts.size}",
                 "Etiquetas importadas ✔\nEn el archivo – notas: ${l.notes.size} · etiquetas de monedas: $fileCoinTags · etiquetas de direcciones: ${l.addresses.size} · contactos: ${l.contacts.size}",
-                "Etiquetas importadas ✔\nNo arquivo – notas: ${l.notes.size} · etiquetas de moedas: $fileCoinTags · etiquetas de endereços: ${l.addresses.size} · contatos: ${l.contacts.size}"
+                "Etiquetas importadas ✔\nNo arquivo – notas: ${l.notes.size} · etiquetas de moedas: $fileCoinTags · etiquetas de endereços: ${l.addresses.size} · contatos: ${l.contacts.size}",
+                "Etichette importate ✔\nNel file – note: ${l.notes.size} · etichette delle monete: $fileCoinTags · etichette degli indirizzi: ${l.addresses.size} · contatti: ${l.contacts.size}",
+                "Etykiety zaimportowane ✔\nW pliku – notatki: ${l.notes.size} · oznaczenia monet: $fileCoinTags · oznaczenia adresów: ${l.addresses.size} · kontakty: ${l.contacts.size}",
+                "Étiquettes importées ✔\nDans le fichier – notes : ${l.notes.size} · étiquettes de pièces : $fileCoinTags · étiquettes d'adresses : ${l.addresses.size} · contacts : ${l.contacts.size}"
             ) +
                 (if (nothingNew) L(
                     "\nNic nového – všechno už v peněžence bylo.",
                     "\nNothing new – the wallet already had all of it.",
                     "\nNichts Neues – alles war schon in der Wallet.",
                     "\nNada nuevo: la cartera ya lo tenía todo.",
-                    "\nNada novo: a carteira já tinha tudo."
+                    "\nNada novo: a carteira já tinha tudo.",
+                    "\nNiente di nuovo – il portafoglio aveva già tutto.",
+                    "\nNic nowego – portfel miał już wszystko.",
+                    "\nRien de nouveau – le portefeuille avait déjà tout."
                 ) else L(
                     "\nNově přidáno – poznámky: $newNotes · značky mincí: $newCoinTags · značky adres: $newAddrTags · kontakty: ${added.size}",
                     "\nNewly added – notes: $newNotes · coin tags: $newCoinTags · address tags: $newAddrTags · contacts: ${added.size}",
                     "\nNeu hinzugefügt – Notizen: $newNotes · Coin-Markierungen: $newCoinTags · Adress-Markierungen: $newAddrTags · Kontakte: ${added.size}",
                     "\nNuevo – notas: $newNotes · etiquetas de monedas: $newCoinTags · etiquetas de direcciones: $newAddrTags · contactos: ${added.size}",
-                    "\nNovo – notas: $newNotes · etiquetas de moedas: $newCoinTags · etiquetas de endereços: $newAddrTags · contatos: ${added.size}"
+                    "\nNovo – notas: $newNotes · etiquetas de moedas: $newCoinTags · etiquetas de endereços: $newAddrTags · contatos: ${added.size}",
+                    "\nAggiunti – note: $newNotes · etichette delle monete: $newCoinTags · etichette degli indirizzi: $newAddrTags · contatti: ${added.size}",
+                    "\nNowo dodane – notatki: $newNotes · oznaczenia monet: $newCoinTags · oznaczenia adresów: $newAddrTags · kontakty: ${added.size}",
+                    "\nNouvellement ajoutés – notes : $newNotes · étiquettes de pièces : $newCoinTags · étiquettes d'adresses : $newAddrTags · contacts : ${added.size}"
                 )) +
-                (if (frozen > 0) L(" · zmrazeno mincí: $frozen", " · coins frozen: $frozen", " · eingefrorene Coins: $frozen", " · monedas congeladas: $frozen", " · moedas congeladas: $frozen") else "") +
+                (if (frozen > 0) L(" · zmrazeno mincí: $frozen", " · coins frozen: $frozen", " · eingefrorene Coins: $frozen", " · monedas congeladas: $frozen", " · moedas congeladas: $frozen", " · monete congelate: $frozen", " · zamrożone monety: $frozen", " · pièces gelées : $frozen") else "") +
                 (if (added.isNotEmpty()) L(
                     "\n\nNové kontakty – zkontrolujte jejich adresy: ", "\n\nNew contacts – check their addresses: ",
                     "\n\nNeue Kontakte – prüfe ihre Adressen: ",
                     "\n\nContactos nuevos; comprueba sus direcciones: ",
-                    "\n\nContatos novos; confira os endereços deles: "
+                    "\n\nContatos novos; confira os endereços deles: ",
+                    "\n\nNuovi contatti – controlla i loro indirizzi: ",
+                    "\n\nNowe kontakty – sprawdź ich adresy: ",
+                    "\n\nNouveaux contacts – vérifiez leurs adresses : "
                 ) + added.joinToString(", ") else "") +
                 (if (skipped > 0) L(
                     "\n⚠ Přeskočeno kontaktů: $skipped (stejné jméno s jinou adresou, nebo by přejmenovaly existující kontakt).",
                     "\n⚠ Contacts skipped: $skipped (same name with a different address, or they would rename an existing contact).",
                     "\n⚠ Übersprungene Kontakte: $skipped (gleicher Name mit anderer Adresse, oder sie würden einen bestehenden Kontakt umbenennen).",
                     "\n⚠ Contactos omitidos: $skipped (mismo nombre con otra dirección, o cambiarían el nombre de un contacto existente).",
-                    "\n⚠ Contatos ignorados: $skipped (mesmo nome com outro endereço, ou renomeariam um contato existente)."
+                    "\n⚠ Contatos ignorados: $skipped (mesmo nome com outro endereço, ou renomeariam um contato existente).",
+                    "\n⚠ Contatti saltati: $skipped (stesso nome con un indirizzo diverso, oppure rinominerebbero un contatto esistente).",
+                    "\n⚠ Pominięte kontakty: $skipped (ta sama nazwa z innym adresem albo zmieniłyby nazwę istniejącego kontaktu).",
+                    "\n⚠ Contacts ignorés : $skipped (même nom avec une autre adresse, ou ils renommeraient un contact existant)."
                 ) else "")
         )
     }

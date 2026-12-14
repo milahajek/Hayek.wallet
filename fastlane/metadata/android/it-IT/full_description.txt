@@ -1,0 +1,40 @@
+<p>Hayek Wallet è un portafoglio Bitcoin open source in autocustodia. Un nuovo portafoglio nasce solo dai tuoi lanci di dado – la casualità la fornisci tu e puoi verificare il procedimento in modo indipendente.</p>
+<p><b>⚠ Software sperimentale. Usalo solo per piccoli importi e scrivi sempre le parole di recupero su carta.</b></p>
+<p><b>CHIAVI E BACKUP</b></p>
+<ul>
+<li>24 parole (BIP39) da 99 o più lanci di un dado a sei facce – lo stesso metodo di Coldcard e SeedSigner</li>
+<li>Passphrase facoltativa con una spiegazione chiara</li>
+<li>Controllo del backup: tutte le 24 parole, in ordine casuale, con suggerimenti</li>
+<li>Parole cifrate in Android Keystore (StrongBox se il telefono lo ha)</li>
+<li>Indirizzi standard BIP84 – ripristino in qualsiasi portafoglio comune</li>
+</ul>
+<p><b>PRIVACY</b></p>
+<ul>
+<li>Connessione al tuo nodo (server Electrum – Fulcrum, ElectRS), oppure a un server pubblico scelto consapevolmente</li>
+<li>L'app non si connette mai da sola da nessuna parte</li>
+<li>Il certificato del tuo nodo viene fissato</li>
+<li>Nessun account, analisi, pubblicità o telemetria</li>
+<li>Etichette KYC / senza KYC per non mescolare le monete per sbaglio</li>
+<li>Protezione dagli attacchi dust</li>
+</ul>
+<p><b>PAGAMENTI</b></p>
+<ul>
+<li>Coin control e congelamento delle monete</li>
+<li>Aumento della commissione (RBF), richieste di pagamento con importo, rubrica</li>
+<li>Lightning tramite il tuo nodo LND</li>
+<li>Notifiche dei pagamenti in arrivo</li>
+</ul>
+<p><b>PIÙ PORTAFOGLI E COLDCARD</b></p>
+<ul>
+<li>Un portafoglio tascabile per le spese quotidiane e uno in sola lettura per i risparmi</li>
+<li>Firma dei pagamenti con il portafoglio hardware Coldcard tramite NFC – le chiavi non lo lasciano mai</li>
+<li>Modalità sola lettura (zpub / ypub / xpub o descrittore)</li>
+</ul>
+<p><b>SICUREZZA</b></p>
+<ul>
+<li>Sblocco e conferma dei pagamenti con impronta o PIN</li>
+<li>Blocco automatico, screenshot bloccati</li>
+<li>Backup delle etichette (BIP-329) e dei canali Lightning</li>
+</ul>
+<p>L'app è gratuita e disponibile in italiano, inglese, tedesco, spagnolo, portoghese, polacco, francese e ceco. La traduzione italiana non è ancora stata rivista da un madrelingua. Codice sorgente: https://github.com/milahajek/Hayek.wallet</p>
+<p>Richiede Android 11 o successivo e un blocco schermo. Lightning richiede un tuo nodo LND.</p>

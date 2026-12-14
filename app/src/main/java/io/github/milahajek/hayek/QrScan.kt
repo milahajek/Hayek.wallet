@@ -102,9 +102,12 @@ fun QrScanDialog(title: String, onResult: (String) -> Unit, onDismiss: () -> Uni
                     "Without camera permission the QR code can't be scanned. Allow it in phone Settings → Apps → Hayek Wallet → Permissions.",
                     "Ohne Kameraberechtigung lässt sich der QR-Code nicht scannen. Erlaube sie in den Telefoneinstellungen → Apps → Hayek Wallet → Berechtigungen.",
                     "Sin permiso de cámara no se puede escanear el código QR. Permítelo en Ajustes del teléfono → Aplicaciones → Hayek Wallet → Permisos.",
-                    "Sem a permissão da câmera não dá para escanear o código QR. Permita em Configurações do telefone → Apps → Hayek Wallet → Permissões."
+                    "Sem a permissão da câmera não dá para escanear o código QR. Permita em Configurações do telefone → Apps → Hayek Wallet → Permissões.",
+                    "Senza il permesso della fotocamera il codice QR non si può scansionare. Consentilo in Impostazioni del telefono → App → Hayek Wallet → Autorizzazioni.",
+                    "Bez zgody na aparat nie można zeskanować kodu QR. Zezwól na nią w Ustawieniach telefonu → Aplikacje → Hayek Wallet → Uprawnienia.",
+                    "Sans l'autorisation de l'appareil photo, le code QR ne peut pas être scanné. Autorisez-la dans Réglages du téléphone → Applications → Hayek Wallet → Autorisations."
                 )
-                else L("Čekám na povolení fotoaparátu…", "Waiting for camera permission…", "Warte auf Kameraberechtigung…", "Esperando el permiso de cámara…", "Aguardando a permissão da câmera…"),
+                else L("Čekám na povolení fotoaparátu…", "Waiting for camera permission…", "Warte auf Kameraberechtigung…", "Esperando el permiso de cámara…", "Aguardando a permissão da câmera…", "In attesa del permesso della fotocamera…", "Czekam na zgodę na aparat…", "En attente de l'autorisation de l'appareil photo…"),
                 color = Color.White, textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.Center).padding(32.dp)
             )
@@ -120,14 +123,14 @@ fun QrScanDialog(title: String, onResult: (String) -> Unit, onDismiss: () -> Uni
             ) {
                 Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    L("Namiřte fotoaparát na QR kód", "Point the camera at a QR code", "Richte die Kamera auf einen QR-Code", "Apunta la cámara a un código QR", "Aponte a câmera para um código QR"), color = Color(0xCCFFFFFF),
+                    L("Namiřte fotoaparát na QR kód", "Point the camera at a QR code", "Richte die Kamera auf einen QR-Code", "Apunta la cámara a un código QR", "Aponte a câmera para um código QR", "Inquadra un codice QR con la fotocamera", "Skieruj aparat na kod QR", "Pointez l'appareil photo vers un code QR"), color = Color(0xCCFFFFFF),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
             FilledTonalIconButton(
                 onClick = onDismiss,
                 modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(32.dp).size(64.dp)
-            ) { Icon(Icons.Default.Close, L("Zavřít", "Close", "Schließen", "Cerrar", "Fechar")) }
+            ) { Icon(Icons.Default.Close, L("Zavřít", "Close", "Schließen", "Cerrar", "Fechar", "Chiudi", "Zamknij", "Fermer")) }
         }
     }
 }

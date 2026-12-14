@@ -49,7 +49,10 @@ class NetworkModel(
                     "Nejdřív potvrďte certifikát uzlu.", "First confirm the node certificate.",
                     "Bestätige zuerst das Zertifikat der Node.",
                     "Primero confirma el certificado del nodo.",
-                    "Primeiro confirme o certificado do nó."
+                    "Primeiro confirme o certificado do nó.",
+                    "Conferma prima il certificato del nodo.",
+                    "Najpierw potwierdź certyfikat węzła.",
+                    "Confirmez d'abord le certificat du nœud."
                 )
                 else friendly(e)
             } finally { netLoading = false }

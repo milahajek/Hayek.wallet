@@ -1,0 +1,40 @@
+<p>Hayek Wallet est un portefeuille Bitcoin open source en auto-garde. Un nouveau portefeuille naît uniquement de vos propres lancers de dé – vous fournissez vous-même le hasard et pouvez vérifier le procédé de façon indépendante.</p>
+<p><b>⚠ Logiciel expérimental. Ne l'utilisez que pour de petits montants et notez toujours vos mots de récupération sur papier.</b></p>
+<p><b>CLÉS ET SAUVEGARDE</b></p>
+<ul>
+<li>24 mots (BIP39) à partir de 99 lancers ou plus d'un dé à six faces – la même méthode que Coldcard et SeedSigner</li>
+<li>Phrase secrète facultative avec une explication claire</li>
+<li>Vérification de la sauvegarde : les 24 mots, dans un ordre aléatoire, avec suggestions</li>
+<li>Mots chiffrés dans Android Keystore (StrongBox si le téléphone en dispose)</li>
+<li>Adresses standard BIP84 – restauration dans n'importe quel portefeuille courant</li>
+</ul>
+<p><b>CONFIDENTIALITÉ</b></p>
+<ul>
+<li>Connexion à votre propre nœud (serveur Electrum – Fulcrum, ElectRS), ou à un serveur public choisi en connaissance de cause</li>
+<li>L'appli ne se connecte jamais nulle part d'elle-même</li>
+<li>Le certificat de votre nœud est épinglé</li>
+<li>Pas de compte, d'analyse, de publicité ni de télémétrie</li>
+<li>Étiquettes KYC / sans KYC pour que les pièces ne se mélangent pas par accident</li>
+<li>Protection contre les attaques par poussière</li>
+</ul>
+<p><b>PAIEMENTS</b></p>
+<ul>
+<li>Coin control et gel des pièces</li>
+<li>Augmentation des frais (RBF), demandes de paiement avec montant, carnet d'adresses</li>
+<li>Lightning via votre propre nœud LND</li>
+<li>Notifications des paiements entrants</li>
+</ul>
+<p><b>PLUSIEURS PORTEFEUILLES ET COLDCARD</b></p>
+<ul>
+<li>Un portefeuille de poche pour les dépenses courantes et un portefeuille en lecture seule pour l'épargne</li>
+<li>Signature des paiements avec le portefeuille matériel Coldcard via NFC – les clés ne le quittent jamais</li>
+<li>Mode lecture seule (zpub / ypub / xpub ou descripteur)</li>
+</ul>
+<p><b>SÉCURITÉ</b></p>
+<ul>
+<li>Déverrouillage et confirmation des paiements par empreinte ou PIN</li>
+<li>Verrouillage automatique, captures d'écran bloquées</li>
+<li>Sauvegarde des étiquettes (BIP-329) et des canaux Lightning</li>
+</ul>
+<p>L'appli est gratuite et disponible en français, anglais, allemand, espagnol, portugais, italien, polonais et tchèque. La traduction française n'a pas encore été relue par un locuteur natif. Code source : https://github.com/milahajek/Hayek.wallet</p>
+<p>Nécessite Android 11 ou plus récent et un verrouillage d'écran. Lightning nécessite votre propre nœud LND.</p>

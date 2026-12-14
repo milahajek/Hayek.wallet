@@ -135,10 +135,10 @@ object MinerClient {
     private const val TIMEOUT_MS = 6_000
 
     private fun reason(e: Throwable): String = when (e) {
-        is java.net.SocketTimeoutException -> L("neodpověděl včas", "no reply in time", "keine Antwort in der Zeit", "sin respuesta a tiempo", "sem resposta a tempo")
-        is java.net.ConnectException -> L("spojení odmítnuto", "connection refused", "Verbindung abgelehnt", "conexión rechazada", "conexão recusada")
+        is java.net.SocketTimeoutException -> L("neodpověděl včas", "no reply in time", "keine Antwort in der Zeit", "sin respuesta a tiempo", "sem resposta a tempo", "nessuna risposta in tempo", "brak odpowiedzi na czas", "pas de réponse à temps")
+        is java.net.ConnectException -> L("spojení odmítnuto", "connection refused", "Verbindung abgelehnt", "conexión rechazada", "conexão recusada", "connessione rifiutata", "połączenie odrzucone", "connexion refusée")
         is java.net.NoRouteToHostException, is java.net.UnknownHostException ->
-            L("adresa není dostupná", "address not reachable", "Adresse nicht erreichbar", "dirección inaccesible", "endereço inacessível")
+            L("adresa není dostupná", "address not reachable", "Adresse nicht erreichbar", "dirección inaccesible", "endereço inacessível", "indirizzo non raggiungibile", "adres nieosiągalny", "adresse injoignable")
         else -> (e.message ?: e.javaClass.simpleName).take(60)
     }
     private const val MAX_BYTES = 256 * 1024
@@ -157,7 +157,7 @@ object MinerClient {
         // Bez webového rozhraní AxeOS zkusíme cgminer API (Avalon, Antminer, Braiins OS).
         val cg = runCatching { return MinerMath.fromCgminer(host, cgminer(ip, 4028, "summary")) }.exceptionOrNull()
         // Web odpověděl, ale ne jako AxeOS → zařízení tam je, jen mu nerozumíme.
-        val why = if (web != null && web !is java.io.IOException) L("neznámý typ těžaře", "unknown miner type", "unbekannter Miner-Typ", "tipo de minero desconocido", "tipo de minerador desconhecido") +
+        val why = if (web != null && web !is java.io.IOException) L("neznámý typ těžaře", "unknown miner type", "unbekannter Miner-Typ", "tipo de minero desconocido", "tipo de minerador desconhecido", "tipo di miner sconosciuto", "nieznany typ koparki", "type de mineur inconnu") +
             " (" + reason(web) + ")"
             else reason(web ?: cg ?: Exception("?"))
         return MinerStats(host, online = false, error = why)

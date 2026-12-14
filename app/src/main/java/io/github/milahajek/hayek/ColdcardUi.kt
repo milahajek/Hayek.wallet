@@ -96,18 +96,18 @@ fun ColdcardSignDialog(vm: WalletViewModel, onDismiss: () -> Unit) {
         title = {
             Text(
                 when (step) {
-                    1 -> L("Podepsat Coldcardem", "Sign with Coldcard", "Mit Coldcard signieren", "Firmar con Coldcard", "Assinar com Coldcard")
-                    2 -> L("Potvrďte na Coldcardu", "Confirm on the Coldcard", "Auf der Coldcard bestätigen", "Confirma en la Coldcard", "Confirme na Coldcard")
-                    else -> L("Podepsáno ✔", "Signed ✔", "Signiert ✔", "Firmada ✔", "Assinada ✔")
+                    1 -> L("Podepsat Coldcardem", "Sign with Coldcard", "Mit Coldcard signieren", "Firmar con Coldcard", "Assinar com Coldcard", "Firma con la Coldcard", "Podpisz Coldcardem", "Signer avec la Coldcard")
+                    2 -> L("Potvrďte na Coldcardu", "Confirm on the Coldcard", "Auf der Coldcard bestätigen", "Confirma en la Coldcard", "Confirme na Coldcard", "Conferma sulla Coldcard", "Potwierdź na Coldcard", "Confirmez sur la Coldcard")
+                    else -> L("Podepsáno ✔", "Signed ✔", "Signiert ✔", "Firmada ✔", "Assinada ✔", "Firmata ✔", "Podpisano ✔", "Signée ✔")
                 }
             )
         },
         text = {
             Column {
                 when {
-                    psbt == null -> Text(L("Platba není připravená.", "The payment isn't prepared.", "Die Zahlung ist nicht vorbereitet.", "El pago no está preparado.", "O pagamento não está preparado."))
+                    psbt == null -> Text(L("Platba není připravená.", "The payment isn't prepared.", "Die Zahlung ist nicht vorbereitet.", "El pago no está preparado.", "O pagamento não está preparado.", "Il pagamento non è preparato.", "Płatność nie jest przygotowana.", "Le paiement n'est pas préparé."))
                     nfc == "none" -> Text(
-                        L("Telefon nemá NFC – použijte paměťovou kartu.", "This phone has no NFC – use the memory card.", "Dieses Telefon hat kein NFC – verwende die Speicherkarte.", "Este teléfono no tiene NFC: usa la tarjeta de memoria.", "Este telefone não tem NFC: use o cartão de memória."),
+                        L("Telefon nemá NFC – použijte paměťovou kartu.", "This phone has no NFC – use the memory card.", "Dieses Telefon hat kein NFC – verwende die Speicherkarte.", "Este teléfono no tiene NFC: usa la tarjeta de memoria.", "Este telefone não tem NFC: use o cartão de memória.", "Questo telefono non ha NFC – usa la scheda di memoria.", "Ten telefon nie ma NFC – użyj karty pamięci.", "Ce téléphone n'a pas de NFC – utilisez la carte mémoire."),
                         fontSize = 14.sp
                     )
                     nfc == "off" -> Text(
@@ -116,7 +116,10 @@ fun ColdcardSignDialog(vm: WalletViewModel, onDismiss: () -> Unit) {
                             "Turn on NFC in the phone settings, or use the memory card.",
                             "Schalte NFC in den Telefoneinstellungen ein oder verwende die Speicherkarte.",
                             "Activa NFC en los ajustes del teléfono o usa la tarjeta de memoria.",
-                            "Ative o NFC nas configurações do telefone ou use o cartão de memória."
+                            "Ative o NFC nas configurações do telefone ou use o cartão de memória.",
+                            "Attiva NFC nelle impostazioni del telefono, oppure usa la scheda di memoria.",
+                            "Włącz NFC w ustawieniach telefonu albo użyj karty pamięci.",
+                            "Activez le NFC dans les réglages du téléphone, ou utilisez la carte mémoire."
                         ),
                         fontSize = 14.sp
                     )
@@ -126,7 +129,10 @@ fun ColdcardSignDialog(vm: WalletViewModel, onDismiss: () -> Unit) {
                             "The transaction is too large for NFC – use the memory card.",
                             "Die Transaktion ist zu groß für NFC – verwende die Speicherkarte.",
                             "La transacción es demasiado grande para NFC: usa la tarjeta de memoria.",
-                            "A transação é grande demais para NFC: use o cartão de memória."
+                            "A transação é grande demais para NFC: use o cartão de memória.",
+                            "La transazione è troppo grande per NFC – usa la scheda di memoria.",
+                            "Transakcja jest za duża dla NFC – użyj karty pamięci.",
+                            "La transaction est trop grande pour le NFC – utilisez la carte mémoire."
                         ),
                         fontSize = 14.sp
                     )
@@ -136,7 +142,10 @@ fun ColdcardSignDialog(vm: WalletViewModel, onDismiss: () -> Unit) {
                             "1. On the Coldcard choose Advanced/Tools → NFC Tools → Sign PSBT.\n2. Hold the back of the phone to the Coldcard for a moment.",
                             "1. Wähle auf der Coldcard Advanced/Tools → NFC Tools → Sign PSBT.\n2. Halte die Rückseite des Telefons kurz an die Coldcard.",
                             "1. En la Coldcard elige Advanced/Tools → NFC Tools → Sign PSBT.\n2. Acerca un momento la parte trasera del teléfono a la Coldcard.",
-                            "1. Na Coldcard escolha Advanced/Tools → NFC Tools → Sign PSBT.\n2. Encoste a parte de trás do telefone na Coldcard por um momento."
+                            "1. Na Coldcard escolha Advanced/Tools → NFC Tools → Sign PSBT.\n2. Encoste a parte de trás do telefone na Coldcard por um momento.",
+                            "1. Sulla Coldcard scegli Advanced/Tools → NFC Tools → Sign PSBT.\n2. Appoggia per un attimo il retro del telefono alla Coldcard.",
+                            "1. Na Coldcard wybierz Advanced/Tools → NFC Tools → Sign PSBT.\n2. Przyłóż na chwilę tył telefonu do Coldcard.",
+                            "1. Sur la Coldcard, choisissez Advanced/Tools → NFC Tools → Sign PSBT.\n2. Posez un instant le dos du téléphone contre la Coldcard."
                         ),
                         fontSize = 14.sp
                     )
@@ -146,7 +155,10 @@ fun ColdcardSignDialog(vm: WalletViewModel, onDismiss: () -> Unit) {
                             "Check the recipient address and amount on the Coldcard's screen – that's the real check. Then approve.\n\nThe Coldcard then offers the signed transaction via NFC: hold the phone to it again.",
                             "Prüfe Empfängeradresse und Betrag auf dem Display der Coldcard – das ist die eigentliche Kontrolle. Dann bestätige.\n\nDie Coldcard bietet danach die signierte Transaktion per NFC an: Halte das Telefon noch einmal daran.",
                             "Comprueba la dirección del destinatario y el importe en la pantalla de la Coldcard: esa es la comprobación real. Después aprueba.\n\nLa Coldcard ofrecerá entonces la transacción firmada por NFC: vuelve a acercar el teléfono.",
-                            "Confira o endereço do destinatário e o valor na tela da Coldcard: essa é a verificação real. Depois aprove.\n\nA Coldcard então oferece a transação assinada por NFC: encoste o telefone nela de novo."
+                            "Confira o endereço do destinatário e o valor na tela da Coldcard: essa é a verificação real. Depois aprove.\n\nA Coldcard então oferece a transação assinada por NFC: encoste o telefone nela de novo.",
+                            "Controlla l'indirizzo del destinatario e l'importo sullo schermo della Coldcard – quello è il vero controllo. Poi approva.\n\nLa Coldcard offrirà poi la transazione firmata tramite NFC: avvicina di nuovo il telefono.",
+                            "Sprawdź adres odbiorcy i kwotę na ekranie Coldcard – to jest prawdziwa kontrola. Potem zatwierdź.\n\nColdcard udostępni potem podpisaną transakcję przez NFC: przyłóż do niej telefon jeszcze raz.",
+                            "Vérifiez l'adresse du destinataire et le montant sur l'écran de la Coldcard – c'est le vrai contrôle. Puis approuvez.\n\nLa Coldcard propose ensuite la transaction signée via NFC : approchez à nouveau le téléphone."
                         ),
                         fontSize = 14.sp
                     )
@@ -156,7 +168,10 @@ fun ColdcardSignDialog(vm: WalletViewModel, onDismiss: () -> Unit) {
                             "The transaction is signed. Before sending, the app verifies it's exactly the one you prepared.",
                             "Die Transaktion ist signiert. Vor dem Senden prüft die App, dass es genau die ist, die du vorbereitet hast.",
                             "La transacción está firmada. Antes de enviarla, la app verifica que es exactamente la que preparaste.",
-                            "A transação está assinada. Antes de enviar, o app verifica se é exatamente a que você preparou."
+                            "A transação está assinada. Antes de enviar, o app verifica se é exatamente a que você preparou.",
+                            "La transazione è firmata. Prima dell'invio l'app verifica che sia esattamente quella che hai preparato.",
+                            "Transakcja jest podpisana. Przed wysłaniem aplikacja sprawdza, czy to dokładnie ta, którą przygotowałeś.",
+                            "La transaction est signée. Avant l'envoi, l'appli vérifie que c'est exactement celle que vous avez préparée."
                         ),
                         fontSize = 14.sp
                     )
@@ -166,7 +181,7 @@ fun ColdcardSignDialog(vm: WalletViewModel, onDismiss: () -> Unit) {
                 }
                 if (step < 3) {
                     HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                    Text(L("Paměťová karta", "Memory card", "Speicherkarte", "Tarjeta de memoria", "Cartão de memória"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text(L("Paměťová karta", "Memory card", "Speicherkarte", "Tarjeta de memoria", "Cartão de memória", "Scheda di memoria", "Karta pamięci", "Carte mémoire"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(
                             onClick = {
@@ -174,11 +189,11 @@ fun ColdcardSignDialog(vm: WalletViewModel, onDismiss: () -> Unit) {
                                 saveFile.launch("hayek-${System.currentTimeMillis() / 1000}.psbt")
                             },
                             enabled = psbt != null
-                        ) { Text(L("Uložit PSBT", "Save PSBT", "PSBT speichern", "Guardar PSBT", "Salvar PSBT")) }
+                        ) { Text(L("Uložit PSBT", "Save PSBT", "PSBT speichern", "Guardar PSBT", "Salvar PSBT", "Salva PSBT", "Zapisz PSBT", "Enregistrer le PSBT")) }
                         TextButton(onClick = {
                             vm.pickerOpen = true
                             openFile.launch(arrayOf("*/*"))
-                        }) { Text(L("Načíst podepsaný", "Load signed", "Signierte laden", "Cargar firmada", "Carregar assinada")) }
+                        }) { Text(L("Načíst podepsaný", "Load signed", "Signierte laden", "Cargar firmada", "Carregar assinada", "Carica firmata", "Wczytaj podpisaną", "Charger la signée")) }
                     }
                 }
             }
@@ -188,9 +203,9 @@ fun ColdcardSignDialog(vm: WalletViewModel, onDismiss: () -> Unit) {
                 val s = signed
                 onDismiss()
                 if (s != null) vm.broadcastSigned(s)
-            }) { Text(L("Odeslat přes můj uzel", "Send via my node", "Über meine Node senden", "Enviar a través de mi nodo", "Enviar pelo meu nó")) }
+            }) { Text(L("Odeslat přes můj uzel", "Send via my node", "Über meine Node senden", "Enviar a través de mi nodo", "Enviar pelo meu nó", "Invia tramite il mio nodo", "Wyślij przez mój węzeł", "Envoyer via mon nœud")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Zrušit", "Cancel", "Abbrechen", "Cancelar", "Cancelar")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Zrušit", "Cancel", "Abbrechen", "Cancelar", "Cancelar", "Annulla", "Anuluj", "Annuler")) } },
     )
 }
 
@@ -213,7 +228,10 @@ fun ColdcardImportDialog(onDismiss: () -> Unit, onResult: (String) -> Unit) {
                     "No wallet descriptor on the tag. On the Coldcard export the descriptor via NFC.",
                     "Kein Wallet-Deskriptor auf dem Tag. Exportiere den Deskriptor auf der Coldcard per NFC.",
                     "No hay descriptor de billetera en la etiqueta NFC. En la Coldcard exporta el descriptor por NFC.",
-                    "Não há descritor de carteira na tag NFC. Na Coldcard, exporte o descritor por NFC."
+                    "Não há descritor de carteira na tag NFC. Na Coldcard, exporte o descritor por NFC.",
+                    "Nessun descrittore del portafoglio sul tag. Sulla Coldcard esporta il descrittore tramite NFC.",
+                    "Na tagu nie ma deskryptora portfela. Na Coldcard wyeksportuj deskryptor przez NFC.",
+                    "Aucun descripteur de portefeuille sur le tag. Sur la Coldcard, exportez le descripteur via NFC."
                 )
             }
         } catch (e: Exception) { main.post { err = e.message } }
@@ -221,18 +239,21 @@ fun ColdcardImportDialog(onDismiss: () -> Unit, onResult: (String) -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Default.Contactless, null, tint = HayekOrange) },
-        title = { Text(L("Načíst z Coldcardu", "Import from Coldcard", "Von Coldcard importieren", "Importar desde Coldcard", "Importar da Coldcard")) },
+        title = { Text(L("Načíst z Coldcardu", "Import from Coldcard", "Von Coldcard importieren", "Importar desde Coldcard", "Importar da Coldcard", "Importa dalla Coldcard", "Import z Coldcard", "Importer depuis la Coldcard")) },
         text = {
             Column {
                 Text(when (nfc) {
-                    "none" -> L("Telefon nemá NFC.", "This phone has no NFC.", "Dieses Telefon hat kein NFC.", "Este teléfono no tiene NFC.", "Este telefone não tem NFC.")
-                    "off" -> L("Zapněte NFC v nastavení telefonu.", "Turn on NFC in the phone settings.", "Schalte NFC in den Telefoneinstellungen ein.", "Activa NFC en los ajustes del teléfono.", "Ative o NFC nas configurações do telefone.")
+                    "none" -> L("Telefon nemá NFC.", "This phone has no NFC.", "Dieses Telefon hat kein NFC.", "Este teléfono no tiene NFC.", "Este telefone não tem NFC.", "Questo telefono non ha NFC.", "Ten telefon nie ma NFC.", "Ce téléphone n'a pas de NFC.")
+                    "off" -> L("Zapněte NFC v nastavení telefonu.", "Turn on NFC in the phone settings.", "Schalte NFC in den Telefoneinstellungen ein.", "Activa NFC en los ajustes del teléfono.", "Ative o NFC nas configurações do telefone.", "Attiva NFC nelle impostazioni del telefono.", "Włącz NFC w ustawieniach telefonu.", "Activez le NFC dans les réglages du téléphone.")
                     else -> L(
                         "1. Na Coldcardu: Advanced/Tools → Export Wallet → Descriptor (segwit), a sdílejte přes NFC (klávesa 3).\n2. Přiložte telefon ke Coldcardu.\n\nPřenáší se jen veřejný klíč – utrácet z telefonu nepůjde bez Coldcardu.",
                         "1. On the Coldcard: Advanced/Tools → Export Wallet → Descriptor (segwit), and share via NFC (key 3).\n2. Hold the phone to the Coldcard.\n\nOnly the public key is transferred – the phone can't spend without the Coldcard.",
                         "1. Auf der Coldcard: Advanced/Tools → Export Wallet → Descriptor (segwit), und per NFC teilen (Taste 3).\n2. Halte das Telefon an die Coldcard.\n\nÜbertragen wird nur der öffentliche Schlüssel – ohne die Coldcard kann das Telefon nichts ausgeben.",
                         "1. En la Coldcard: Advanced/Tools → Export Wallet → Descriptor (segwit), y compártelo por NFC (tecla 3).\n2. Acerca el teléfono a la Coldcard.\n\nSolo se transfiere la clave pública: el teléfono no puede gastar sin la Coldcard.",
-                        "1. Na Coldcard: Advanced/Tools → Export Wallet → Descriptor (segwit), e compartilhe por NFC (tecla 3).\n2. Encoste o telefone na Coldcard.\n\nSó a chave pública é transferida: o telefone não consegue gastar sem a Coldcard."
+                        "1. Na Coldcard: Advanced/Tools → Export Wallet → Descriptor (segwit), e compartilhe por NFC (tecla 3).\n2. Encoste o telefone na Coldcard.\n\nSó a chave pública é transferida: o telefone não consegue gastar sem a Coldcard.",
+                        "1. Sulla Coldcard: Advanced/Tools → Export Wallet → Descriptor (segwit) e condividi tramite NFC (tasto 3).\n2. Avvicina il telefono alla Coldcard.\n\nViene trasferita solo la chiave pubblica – il telefono non può spendere senza la Coldcard.",
+                        "1. Na Coldcard: Advanced/Tools → Export Wallet → Descriptor (segwit) i udostępnij przez NFC (klawisz 3).\n2. Przyłóż telefon do Coldcard.\n\nPrzenoszony jest tylko klucz publiczny – telefon nie może wydawać bez Coldcard.",
+                        "1. Sur la Coldcard : Advanced/Tools → Export Wallet → Descriptor (segwit), puis partagez via NFC (touche 3).\n2. Approchez le téléphone de la Coldcard.\n\nSeule la clé publique est transférée – le téléphone ne peut rien dépenser sans la Coldcard."
                     )
                 }, fontSize = 14.sp)
                 err?.let {
@@ -240,6 +261,6 @@ fun ColdcardImportDialog(onDismiss: () -> Unit, onResult: (String) -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(L("Zavřít", "Close", "Schließen", "Cerrar", "Fechar")) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(L("Zavřít", "Close", "Schließen", "Cerrar", "Fechar", "Chiudi", "Zamknij", "Fermer")) } },
     )
 }

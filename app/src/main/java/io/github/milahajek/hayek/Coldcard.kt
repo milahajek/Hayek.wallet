@@ -22,7 +22,10 @@ object ColdcardNfc {
                 "The device doesn't support NDEF – is it a Coldcard with NFC on?",
                 "Das Gerät unterstützt kein NDEF – ist es eine Coldcard mit eingeschaltetem NFC?",
                 "El dispositivo no admite NDEF. ¿Es una Coldcard con NFC activado?",
-                "O dispositivo não suporta NDEF. É uma Coldcard com NFC ativado?"
+                "O dispositivo não suporta NDEF. É uma Coldcard com NFC ativado?",
+                "Il dispositivo non supporta NDEF – è una Coldcard con NFC attivo?",
+                "Urządzenie nie obsługuje NDEF – czy to Coldcard z włączonym NFC?",
+                "L'appareil ne prend pas en charge NDEF – est-ce une Coldcard avec NFC activé ?"
             )
         )
         ndef.connect()
@@ -38,7 +41,10 @@ object ColdcardNfc {
                 "The transaction is too large for NFC (${msg.byteArrayLength} B). Use the memory card.",
                 "Die Transaktion ist zu groß für NFC (${msg.byteArrayLength} B). Verwende die Speicherkarte.",
                 "La transacción es demasiado grande para NFC (${msg.byteArrayLength} B). Usa la tarjeta de memoria.",
-                "A transação é grande demais para NFC (${msg.byteArrayLength} B). Use o cartão de memória."
+                "A transação é grande demais para NFC (${msg.byteArrayLength} B). Use o cartão de memória.",
+                "La transazione è troppo grande per NFC (${msg.byteArrayLength} B). Usa la scheda di memoria.",
+                "Transakcja jest za duża dla NFC (${msg.byteArrayLength} B). Użyj karty pamięci.",
+                "La transaction est trop grande pour le NFC (${msg.byteArrayLength} B). Utilisez la carte mémoire."
             )
         )
         if (!ndef.isWritable) throw IOException(
@@ -47,7 +53,10 @@ object ColdcardNfc {
                 "The Coldcard isn't accepting data right now. On the Coldcard choose Advanced/Tools → NFC Tools → Sign PSBT.",
                 "Die Coldcard nimmt gerade keine Daten an. Wähle auf der Coldcard Advanced/Tools → NFC Tools → Sign PSBT.",
                 "La Coldcard no acepta datos ahora mismo. En la Coldcard elige Advanced/Tools → NFC Tools → Sign PSBT.",
-                "A Coldcard não está aceitando dados agora. Na Coldcard escolha Advanced/Tools → NFC Tools → Sign PSBT."
+                "A Coldcard não está aceitando dados agora. Na Coldcard escolha Advanced/Tools → NFC Tools → Sign PSBT.",
+                "La Coldcard non accetta dati in questo momento. Sulla Coldcard scegli Advanced/Tools → NFC Tools → Sign PSBT.",
+                "Coldcard nie przyjmuje teraz danych. Na Coldcard wybierz Advanced/Tools → NFC Tools → Sign PSBT.",
+                "La Coldcard n'accepte pas de données pour le moment. Sur la Coldcard, choisissez Advanced/Tools → NFC Tools → Sign PSBT."
             )
         )
         ndef.writeNdefMessage(msg)

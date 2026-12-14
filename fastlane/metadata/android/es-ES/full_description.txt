@@ -36,5 +36,5 @@
 <li>Bloqueo automático, capturas de pantalla bloqueadas</li>
 <li>Copia de seguridad de etiquetas (BIP-329) y de canales Lightning</li>
 </ul>
-<p>La app es gratuita y está disponible en español, portugués, inglés, alemán y checo. La traducción al español aún no la ha revisado un hablante nativo. Código fuente: https://github.com/milahajek/Hayek.wallet</p>
+<p>La app es gratuita y está disponible en español, portugués, inglés, alemán, italiano, polaco, francés y checo. La traducción al español aún no la ha revisado un hablante nativo. Código fuente: https://github.com/milahajek/Hayek.wallet</p>
 <p>Requiere Android 11 o posterior y un bloqueo de pantalla. Lightning requiere tu propio nodo LND.</p>

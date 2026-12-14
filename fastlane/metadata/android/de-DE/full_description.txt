@@ -36,5 +36,5 @@
 <li>Automatische Sperre, Screenshots blockiert</li>
 <li>Backup von Labels (BIP-329) und Lightning-Kanälen</li>
 </ul>
-<p>Die App ist kostenlos und auf Deutsch, Englisch, Spanisch, Portugiesisch und Tschechisch verfügbar. Quellcode: https://github.com/milahajek/Hayek.wallet</p>
+<p>Die App ist kostenlos und auf Deutsch, Englisch, Spanisch, Portugiesisch, Italienisch, Polnisch, Französisch und Tschechisch verfügbar. Quellcode: https://github.com/milahajek/Hayek.wallet</p>
 <p>Erfordert Android 11 oder neuer und eine Bildschirmsperre. Lightning erfordert eine eigene LND-Node.</p>

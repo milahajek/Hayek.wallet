@@ -7,14 +7,14 @@ import androidx.compose.runtime.setValue
 import java.util.Locale
 
 /**
- * Jazyk aplikace: čeština, angličtina, němčina, španělština nebo portugalština. Výchozí podle telefonu
- * (česky / slovensky → čeština, německy → němčina, španělsky → španělština, portugalsky → portugalština, jinak angličtina).
+ * Jazyk aplikace: čeština, angličtina, němčina, španělština, portugalština, italština, polština nebo francouzština.
+ * Výchozí podle telefonu (česky / slovensky → čeština, jinak jazyk telefonu, pokud ho aplikace umí, jinak angličtina).
  */
 object Lang {
-    /** "auto", "cs", "en", "de", "es", "pt" */
+    /** "auto", "cs", "en", "de", "es", "pt", "it", "pl", "fr" */
     var mode by mutableStateOf("auto")
         private set
-    /** Skutečně použitý jazyk: "cs", "en", "de", "es" nebo "pt". */
+    /** Skutečně použitý jazyk: "cs", "en", "de", "es", "pt", "it", "pl" nebo "fr". */
     var code by mutableStateOf("cs")
         private set
     /** Pravda pro všechno kromě češtiny – jen pro starší místa, která rozlišují „česky / jinak“. */
@@ -26,6 +26,9 @@ object Lang {
         "de" -> Locale.GERMANY
         "es" -> Locale.forLanguageTag("es-ES")
         "pt" -> Locale.forLanguageTag("pt-BR")
+        "it" -> Locale.ITALY
+        "pl" -> Locale.forLanguageTag("pl-PL")
+        "fr" -> Locale.FRANCE
         else -> Locale.forLanguageTag("cs")
     }
 
@@ -42,12 +45,15 @@ object Lang {
     private fun apply(m: String) {
         mode = m
         code = when (m) {
-            "cs", "en", "de", "es", "pt" -> m
+            "cs", "en", "de", "es", "pt", "it", "pl", "fr" -> m
             else -> when (Locale.getDefault().language) {
                 "cs", "sk" -> "cs"
                 "de" -> "de"
                 "es" -> "es"
                 "pt" -> "pt"
+                "it" -> "it"
+                "pl" -> "pl"
+                "fr" -> "fr"
                 else -> "en"
             }
         }
@@ -55,22 +61,27 @@ object Lang {
 }
 
 /**
- * Text v aktuálním jazyce. Všech pět jazyků je povinných, takže chybějící překlad neprojde překladačem
+ * Text v aktuálním jazyce. Všech osm jazyků je povinných, takže chybějící překlad neprojde překladačem
  * (žádný tichý návrat k angličtině u varování).
  */
-fun L(cs: String, en: String, de: String, es: String, pt: String): String = when (Lang.code) {
-    "cs" -> cs
-    "de" -> de
-    "es" -> es
-    "pt" -> pt
-    else -> en
-}
+fun L(cs: String, en: String, de: String, es: String, pt: String, it: String, pl: String, fr: String): String =
+    when (Lang.code) {
+        "cs" -> cs
+        "de" -> de
+        "es" -> es
+        "pt" -> pt
+        "it" -> it
+        "pl" -> pl
+        "fr" -> fr
+        else -> en
+    }
 
 /** Datum (a čas) podle jazyka: „23. 11. 2026 14:05“ / „Nov 23, 2026 2:05 PM“ / „23/11/2026 14:05“. */
 fun fmtDate(millis: Long, time: Boolean = false): String {
     val pattern = when (Lang.code) {
         "en" -> if (time) "MMM d, yyyy h:mm a" else "MMM d, yyyy"
-        "es", "pt" -> if (time) "d/M/yyyy HH:mm" else "d/M/yyyy"
+        "es", "pt", "it", "fr" -> if (time) "d/M/yyyy HH:mm" else "d/M/yyyy"
+        "pl" -> if (time) "d.MM.yyyy HH:mm" else "d.MM.yyyy"
         else -> if (time) "d. M. yyyy HH:mm" else "d. M. yyyy"
     }
     return java.text.SimpleDateFormat(pattern, Lang.locale).format(java.util.Date(millis))

@@ -51,8 +51,8 @@ class BumpedTxs(private val wPrefs: () -> SharedPreferences) {
 
 /** Text za „Čeká na potvrzení“ v seznamu transakcí. Urychlená má přednost před „lze urychlit“. */
 fun pendingSuffix(canBump: Boolean, bumped: Boolean): String = when {
-    bumped -> L(" · urychleno", " · sped up", " · beschleunigt", " · acelerada", " · acelerada")
-    canBump -> L(" · lze urychlit", " · can be sped up", " · kann beschleunigt werden", " · se puede acelerar", " · pode ser acelerada")
+    bumped -> L(" · urychleno", " · sped up", " · beschleunigt", " · acelerada", " · acelerada", " · accelerata", " · przyspieszona", " · accélérée")
+    canBump -> L(" · lze urychlit", " · can be sped up", " · kann beschleunigt werden", " · se puede acelerar", " · pode ser acelerada", " · si può accelerare", " · można przyspieszyć", " · peut être accélérée")
     else -> ""
 }
 
@@ -66,7 +66,10 @@ data class FeeAdvice(val feeRate: Long, val fastRate: Long) {
         "Network recommendation for fast confirmation: $fastRate sat/vB",
         "Empfehlung des Netzwerks für schnelle Bestätigung: $fastRate sat/vB",
         "Recomendación de la red para una confirmación rápida: $fastRate sat/vB",
-        "Recomendação da rede para confirmação rápida: $fastRate sat/vB"
+        "Recomendação da rede para confirmação rápida: $fastRate sat/vB",
+        "Raccomandazione della rete per una conferma rapida: $fastRate sat/vB",
+        "Zalecenie sieci dla szybkiego potwierdzenia: $fastRate sat/vB",
+        "Recommandation du réseau pour une confirmation rapide : $fastRate sat/vB"
     )
 
     fun text(): String =
@@ -75,14 +78,20 @@ data class FeeAdvice(val feeRate: Long, val fastRate: Long) {
             "The fee is enough for fast confirmation, no need to speed it up.",
             "Die Gebühr reicht für eine schnelle Bestätigung, Beschleunigen ist nicht nötig.",
             "La comisión basta para una confirmación rápida, no hace falta acelerarla.",
-            "A taxa é suficiente para uma confirmação rápida, não é preciso acelerar."
+            "A taxa é suficiente para uma confirmação rápida, não é preciso acelerar.",
+            "La commissione basta per una conferma rapida, non serve accelerare.",
+            "Opłata wystarcza do szybkiego potwierdzenia, nie trzeba przyspieszać.",
+            "Les frais suffisent pour une confirmation rapide, inutile d'accélérer."
         )
         else L(
             "Poplatek je nižší než aktuální doporučení ($fastRate sat/vB), urychlení může pomoct.",
             "The fee is lower than the current recommendation ($fastRate sat/vB), speeding up may help.",
             "Die Gebühr liegt unter der aktuellen Empfehlung ($fastRate sat/vB), Beschleunigen kann helfen.",
             "La comisión es inferior a la recomendación actual ($fastRate sat/vB); acelerarla puede ayudar.",
-            "A taxa está abaixo da recomendação atual ($fastRate sat/vB); acelerar pode ajudar."
+            "A taxa está abaixo da recomendação atual ($fastRate sat/vB); acelerar pode ajudar.",
+            "La commissione è più bassa della raccomandazione attuale ($fastRate sat/vB), accelerare può aiutare.",
+            "Opłata jest niższa niż obecne zalecenie ($fastRate sat/vB), przyspieszenie może pomóc.",
+            "Les frais sont inférieurs à la recommandation actuelle ($fastRate sat/vB), accélérer peut aider."
         )
 }
 

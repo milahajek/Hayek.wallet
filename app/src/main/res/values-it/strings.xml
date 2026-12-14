@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_desc">La rete Bitcoin dal tuo nodo: ultimo blocco, commissioni, aggiustamento della difficoltà e halving. Non mostra nulla del tuo portafoglio.</string>
+    <string name="widget_label">Hayek · Rete</string>
+</resources>

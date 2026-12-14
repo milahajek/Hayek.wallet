@@ -9,19 +9,20 @@ import androidx.compose.ui.graphics.Color
  */
 enum class CoinTag(
     val key: String, private val cs: String, private val en: String, private val de: String,
-    private val es: String, private val pt: String, val color: Color,
+    private val es: String, private val pt: String, private val it: String, private val pl: String,
+    private val fr: String, val color: Color,
 ) {
-    NOKYC("nokyc", "Bez KYC", "No KYC", "No-KYC", "Sin KYC", "Sem KYC", Color(0xFF2E9E5B)),
-    KYC("kyc", "KYC", "KYC", "KYC", "KYC", "KYC", Color(0xFFD9534F));
+    NOKYC("nokyc", "Bez KYC", "No KYC", "No-KYC", "Sin KYC", "Sem KYC", "Senza KYC", "Bez KYC", "Sans KYC", Color(0xFF2E9E5B)),
+    KYC("kyc", "KYC", "KYC", "KYC", "KYC", "KYC", "KYC", "KYC", "KYC", Color(0xFFD9534F));
 
-    val label: String get() = L(cs, en, de, es, pt)
+    val label: String get() = L(cs, en, de, es, pt, it, pl, fr)
 
     companion object {
         const val NONE = "none"
         val UNTAGGED_COLOR = Color(0xFF8A8F98)
         fun of(key: String?): CoinTag? = entries.find { it.key == key }
         fun keyOf(t: CoinTag?): String = t?.key ?: NONE
-        fun labelOf(key: String): String = of(key)?.label ?: L("Neoznačené", "Untagged", "Unmarkiert", "Sin etiqueta", "Sem etiqueta")
+        fun labelOf(key: String): String = of(key)?.label ?: L("Neoznačené", "Untagged", "Unmarkiert", "Sin etiqueta", "Sem etiqueta", "Senza etichetta", "Bez oznaczenia", "Sans étiquette")
         fun colorOf(key: String): Color = of(key)?.color ?: UNTAGGED_COLOR
     }
 }

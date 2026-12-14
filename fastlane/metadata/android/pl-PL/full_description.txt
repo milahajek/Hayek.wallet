@@ -1,0 +1,40 @@
+<p>Hayek Wallet to portfel Bitcoin open source z samodzielnym przechowywaniem kluczy. Nowy portfel powstaje wyłącznie z twoich rzutów kostką – losowość dostarczasz sam i możesz niezależnie sprawdzić cały proces.</p>
+<p><b>⚠ Oprogramowanie eksperymentalne. Używaj go tylko do małych kwot i zawsze zapisuj słowa odzyskiwania na papierze.</b></p>
+<p><b>KLUCZE I KOPIA ZAPASOWA</b></p>
+<ul>
+<li>24 słowa (BIP39) z 99 lub więcej rzutów sześcienną kostką – ta sama metoda co w Coldcard i SeedSigner</li>
+<li>Opcjonalna passphrase z jasnym wyjaśnieniem</li>
+<li>Sprawdzenie kopii: wszystkie 24 słowa, w losowej kolejności, z podpowiedziami</li>
+<li>Słowa zaszyfrowane w Android Keystore (StrongBox, jeśli telefon go ma)</li>
+<li>Standardowe adresy BIP84 – odtworzenie w każdym popularnym portfelu</li>
+</ul>
+<p><b>PRYWATNOŚĆ</b></p>
+<ul>
+<li>Połączenie z własnym węzłem (serwer Electrum – Fulcrum, ElectRS) albo świadomie wybranym serwerem publicznym</li>
+<li>Aplikacja nigdy sama nigdzie się nie łączy</li>
+<li>Certyfikat twojego węzła jest przypięty</li>
+<li>Bez kont, analityki, reklam i telemetrii</li>
+<li>Oznaczenia monet KYC / bez KYC, żeby monety nie wymieszały się przypadkiem</li>
+<li>Ochrona przed atakiem pyłowym</li>
+</ul>
+<p><b>PŁATNOŚCI</b></p>
+<ul>
+<li>Coin control i zamrażanie monet</li>
+<li>Podnoszenie opłaty (RBF), prośby o płatność z kwotą, książka adresowa</li>
+<li>Lightning przez własny węzeł LND</li>
+<li>Powiadomienia o płatnościach przychodzących</li>
+</ul>
+<p><b>KILKA PORTFELI I COLDCARD</b></p>
+<ul>
+<li>Portfel kieszonkowy na codzienne wydatki i portfel tylko do podglądu na oszczędności</li>
+<li>Podpisywanie płatności portfelem sprzętowym Coldcard przez NFC – klucze nigdy go nie opuszczają</li>
+<li>Tryb tylko do podglądu (zpub / ypub / xpub lub deskryptor)</li>
+</ul>
+<p><b>BEZPIECZEŃSTWO</b></p>
+<ul>
+<li>Odblokowanie i potwierdzanie płatności odciskiem palca lub PIN-em</li>
+<li>Automatyczna blokada, zablokowane zrzuty ekranu</li>
+<li>Kopia etykiet (BIP-329) i kanałów Lightning</li>
+</ul>
+<p>Aplikacja jest darmowa i dostępna po polsku, angielsku, niemiecku, hiszpańsku, portugalsku, włosku, francusku i czesku. Polskie tłumaczenie nie zostało jeszcze sprawdzone przez rodzimego użytkownika języka. Kod źródłowy: https://github.com/milahajek/Hayek.wallet</p>
+<p>Wymaga Androida 11 lub nowszego i blokady ekranu. Lightning wymaga własnego węzła LND.</p>

@@ -153,14 +153,14 @@ object IncomingNotifier {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
             NotificationChannel(
-                CHANNEL, L("Příchozí platby", "Incoming payments", "Eingehende Zahlungen", "Pagos entrantes", "Pagamentos recebidos"), NotificationManager.IMPORTANCE_DEFAULT
+                CHANNEL, L("Příchozí platby", "Incoming payments", "Eingehende Zahlungen", "Pagos entrantes", "Pagamentos recebidos", "Pagamenti in arrivo", "Płatności przychodzące", "Paiements entrants"), NotificationManager.IMPORTANCE_DEFAULT
             )
         )
         val hide = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("hide_balance", false)
         val sum = txs.sumOf { it.deltaSat }
         val title = (
-            if (txs.size == 1) L("Přišla platba", "Payment received", "Zahlung erhalten", "Pago recibido", "Pagamento recebido")
-            else L("Přišly ${txs.size} platby", "${txs.size} payments received", "${txs.size} Zahlungen erhalten", "${txs.size} pagos recibidos", "${txs.size} pagamentos recebidos")
+            if (txs.size == 1) L("Přišla platba", "Payment received", "Zahlung erhalten", "Pago recibido", "Pagamento recebido", "Pagamento ricevuto", "Otrzymano płatność", "Paiement reçu")
+            else L("Přišly ${txs.size} platby", "${txs.size} payments received", "${txs.size} Zahlungen erhalten", "${txs.size} pagos recibidos", "${txs.size} pagamentos recebidos", "Pagamenti ricevuti: ${txs.size}", "Otrzymane płatności: ${txs.size}", "Paiements reçus : ${txs.size}")
         ) +
             if (names.isNotEmpty()) " · " + names.joinToString(", ") else ""
         val text = (if (hide) "" else "+" + formatSat(sum) + " · ") +
@@ -169,8 +169,11 @@ object IncomingNotifier {
                 "server reports confirmation – check in the app",
                 "Server meldet Bestätigung – in der App prüfen",
                 "el servidor indica confirmación: compruébalo en la app",
-                "o servidor informa confirmação: confira no app"
-            ) else L("čeká na potvrzení", "waiting for confirmation", "wartet auf Bestätigung", "esperando confirmación", "aguardando confirmação")
+                "o servidor informa confirmação: confira no app",
+                "il server segnala la conferma – verifica nell'app",
+                "serwer zgłasza potwierdzenie – sprawdź w aplikacji",
+                "le serveur signale une confirmation – vérifiez dans l'appli"
+            ) else L("čeká na potvrzení", "waiting for confirmation", "wartet auf Bestätigung", "esperando confirmación", "aguardando confirmação", "in attesa di conferma", "czeka na potwierdzenie", "en attente de confirmation")
         val open = PendingIntent.getActivity(ctx, 0,
             Intent(ctx, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),

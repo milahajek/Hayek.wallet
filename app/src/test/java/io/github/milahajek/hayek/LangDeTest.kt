@@ -17,16 +17,16 @@ class LangDeTest {
     @After fun reset() { Locale.setDefault(saved); Lang.set(ctx, "auto") }
 
     @Test fun `each language returns its own text`() {
-        Lang.set(ctx, "cs"); assertEquals("a", L("a", "b", "c", "d", "e"))
-        Lang.set(ctx, "en"); assertEquals("b", L("a", "b", "c", "d", "e"))
-        Lang.set(ctx, "de"); assertEquals("c", L("a", "b", "c", "d", "e"))
+        Lang.set(ctx, "cs"); assertEquals("a", L("a", "b", "c", "d", "e", "f", "g", "h"))
+        Lang.set(ctx, "en"); assertEquals("b", L("a", "b", "c", "d", "e", "f", "g", "h"))
+        Lang.set(ctx, "de"); assertEquals("c", L("a", "b", "c", "d", "e", "f", "g", "h"))
     }
 
-    @Test fun `auto follows the phone - German, Czech and Slovak, everything else English`() {
+    @Test fun `auto follows the phone - German, Czech and Slovak, unknown languages English`() {
         Locale.setDefault(Locale.GERMANY); Lang.set(ctx, "auto"); assertEquals("de", Lang.code)
         Locale.setDefault(Locale.forLanguageTag("de-AT")); Lang.set(ctx, "auto"); assertEquals("de", Lang.code)
         Locale.setDefault(Locale.forLanguageTag("sk")); Lang.set(ctx, "auto"); assertEquals("cs", Lang.code)
-        Locale.setDefault(Locale.FRANCE); Lang.set(ctx, "auto"); assertEquals("en", Lang.code)
+        Locale.setDefault(Locale.forLanguageTag("nl-NL")); Lang.set(ctx, "auto"); assertEquals("en", Lang.code)
     }
 
     @Test fun `an unknown stored value behaves like auto`() {
