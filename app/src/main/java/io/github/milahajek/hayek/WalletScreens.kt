@@ -191,6 +191,9 @@ fun HomeScreen(vm: WalletViewModel, act: FragmentActivity) {
                         modifier = Modifier.padding(top = 8.dp)
                     )
                 }
+                vm.watchFirstAddress?.let { first ->
+                    if (!vm.watchAddrConfirmed) item { WatchCheckCard(vm, first) }
+                }
                 // Mince a Lightning vedle sebe – uvolní místo pro transakce.
                 item {
                     Row(
@@ -341,6 +344,19 @@ fun ReceiveScreen(vm: WalletViewModel, preview: Triple<Boolean, String, String>?
     ) {
         Text(L("Přijmout bitcoiny", "Receive bitcoin", "Bitcoin empfangen", "Recibir bitcoin", "Receber bitcoin"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
         WalletBadge(vm)
+        if (vm.watchOnly && !vm.watchAddrConfirmed) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                L(
+                    "⚠ Tahle sledovací peněženka ještě není porovnaná s Coldcardem. Než sem pošlete peníze, porovnejte první adresu na hlavní obrazovce.",
+                    "⚠ This watch-only wallet hasn't been checked against the Coldcard yet. Before sending money here, compare the first address on the home screen.",
+                    "⚠ Diese Watch-only-Wallet wurde noch nicht mit der Coldcard abgeglichen. Bevor du Geld hierher sendest, vergleiche die erste Adresse auf dem Startbildschirm.",
+                    "⚠ Esta billetera de solo lectura aún no se ha comparado con la Coldcard. Antes de enviar dinero aquí, compara la primera dirección en la pantalla principal.",
+                    "⚠ Esta carteira somente leitura ainda não foi comparada com a Coldcard. Antes de enviar dinheiro para cá, compare o primeiro endereço na tela inicial."
+                ),
+                fontSize = 13.sp, color = HayekOrange, textAlign = TextAlign.Center
+            )
+        }
         Spacer(Modifier.height(16.dp))
         bmp?.let {
             Image(
@@ -1321,6 +1337,50 @@ private fun CoinsTile(vm: WalletViewModel, modifier: Modifier) {
                     fontSize = 11.sp, maxLines = 1,
                     color = if (dust > 0) SpendCost.Level.DUST.color else MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
+    }
+}
+
+
+/** Výzva porovnat první adresu sledovací peněženky s displejem Coldcardu (dokud ji uživatel nepotvrdí). */
+@Composable
+private fun WatchCheckCard(vm: WalletViewModel, first: String) {
+    GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Column(Modifier.padding(14.dp)) {
+            Text(
+                L("Porovnejte adresu s Coldcardem", "Compare the address with your Coldcard", "Vergleiche die Adresse mit deiner Coldcard",
+                    "Compara la dirección con tu Coldcard", "Compare o endereço com a sua Coldcard"),
+                fontWeight = FontWeight.SemiBold, color = HayekOrange
+            )
+            Spacer(Modifier.height(6.dp))
+            val p = WatchCheck.prefix(first)
+            Text(
+                L(
+                    "Telefon zná jen veřejný klíč. Na Coldcardu otevřete Address Explorer, vyberte adresy začínající „$p“ a porovnejte první adresu v seznamu s touto. Musí sedět celá, znak po znaku.",
+                    "The phone only knows the public key. On the Coldcard, open Address Explorer, choose the addresses starting with „$p“ and compare the first address in the list with this one. It must match completely, character by character.",
+                    "Das Telefon kennt nur den öffentlichen Schlüssel. Öffne auf der Coldcard den Address Explorer, wähle die Adressen, die mit „$p“ beginnen, und vergleiche die erste Adresse der Liste mit dieser. Sie muss vollständig übereinstimmen, Zeichen für Zeichen.",
+                    "El teléfono solo conoce la clave pública. En la Coldcard, abre Address Explorer, elige las direcciones que empiezan por „$p“ y compara la primera dirección de la lista con esta. Debe coincidir por completo, carácter por carácter.",
+                    "O telefone conhece só a chave pública. Na Coldcard, abra o Address Explorer, escolha os endereços que começam com „$p“ e compare o primeiro endereço da lista com este. Ele precisa conferir por completo, caractere por caractere."
+                ),
+                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(10.dp))
+            androidx.compose.foundation.text.selection.SelectionContainer {
+                Text(
+                    first.chunked(4).joinToString(" "),
+                    Modifier.fillMaxWidth(),
+                    fontFamily = FontFamily.Monospace, fontSize = 15.sp, textAlign = TextAlign.Center
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GlassButton(onClick = { vm.rejectWatchAddress() }, Modifier.weight(1f)) {
+                    Text(L("Neshoduje se", "Doesn't match", "Stimmt nicht", "No coincide", "Não confere"))
+                }
+                HayekButton(onClick = { vm.confirmWatchAddress() }, Modifier.weight(1f)) {
+                    Text(L("Shoduje se", "Matches", "Stimmt", "Coincide", "Confere"))
+                }
             }
         }
     }

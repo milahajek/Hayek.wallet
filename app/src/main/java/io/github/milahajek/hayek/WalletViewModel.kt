@@ -192,6 +192,60 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
         txDetail = null; bumpPrepared = null; hideSeed(); offerLabelsImport = false
         // Import čekající na heslo patřil předchozí peněžence – do nové se nesmí dokončit (kontrola 19, A5).
         labelsImportNeedsPassword = null
+        refreshWatchCheck(id)
+    }
+
+    // ---------- Kontrola sledovací peněženky proti Coldcardu ----------
+
+    /** První přijímací adresa aktivní sledovací peněženky (null u peněženky s klíči nebo dokud se nespočítá). */
+    var watchFirstAddress by mutableStateOf<String?>(null); internal set
+    /** Uživatel potvrdil, že první adresa sedí s displejem Coldcardu. U peněženky s klíči vždy true. */
+    var watchAddrConfirmed by mutableStateOf(true); internal set
+
+    private fun refreshWatchCheck(id: String) {
+        val c = core
+        if (c == null || !c.watchOnly) { watchFirstAddress = null; watchAddrConfirmed = true; return }
+        watchFirstAddress = null; watchAddrConfirmed = false
+        val prefs = wPrefs
+        viewModelScope.launch {
+            val a = runCatching { lock.withLock { withContext(Dispatchers.IO) { c.firstAddress() } } }.getOrNull()
+            if (activeId != id || core !== c) return@launch   // mezitím přepnuto na jinou peněženku
+            watchFirstAddress = a
+            watchAddrConfirmed = WatchCheck.isConfirmed(prefs, a)
+        }
+    }
+
+    fun confirmWatchAddress() {
+        val a = watchFirstAddress ?: return
+        WatchCheck.confirm(wPrefs, a)
+        watchAddrConfirmed = true
+        message = L(
+            "Potvrzeno ✔ Sledovací peněženka patří k vašemu Coldcardu.",
+            "Confirmed ✔ This watch-only wallet belongs to your Coldcard.",
+            "Bestätigt ✔ Diese Watch-only-Wallet gehört zu deiner Coldcard.",
+            "Confirmado ✔ Esta billetera de solo lectura pertenece a tu Coldcard.",
+            "Confirmado ✔ Esta carteira somente leitura pertence à sua Coldcard."
+        )
+    }
+
+    fun rejectWatchAddress() {
+        message = L(
+            "⚠ Adresy se neshodují. Na tuto peněženku nic neposílejte: Coldcard k ní nemusí mít klíče.\n\n" +
+                "Častá příčina: na Coldcardu je zapnutá passphrase, nebo jste exportovali jiný účet či typ adres. " +
+                "Peněženku smažte v ⚙ Nastavení a přidejte ji znovu ze správného exportu.",
+            "⚠ The addresses don't match. Don't send anything to this wallet: the Coldcard may not hold its keys.\n\n" +
+                "Common causes: a passphrase is active on the Coldcard, or you exported a different account or address type. " +
+                "Delete the wallet in ⚙ Settings and add it again from the correct export.",
+            "⚠ Die Adressen stimmen nicht überein. Sende nichts an diese Wallet: Die Coldcard hat dafür womöglich keine Schlüssel.\n\n" +
+                "Häufige Ursache: Auf der Coldcard ist eine Passphrase aktiv, oder du hast ein anderes Konto oder einen anderen Adresstyp exportiert. " +
+                "Lösche die Wallet unter ⚙ Einstellungen und füge sie aus dem richtigen Export neu hinzu.",
+            "⚠ Las direcciones no coinciden. No envíes nada a esta billetera: puede que la Coldcard no tenga sus claves.\n\n" +
+                "Causa habitual: hay una passphrase activa en la Coldcard, o exportaste otra cuenta u otro tipo de direcciones. " +
+                "Borra la billetera en ⚙ Ajustes y vuelve a añadirla desde la exportación correcta.",
+            "⚠ Os endereços não conferem. Não envie nada para esta carteira: a Coldcard pode não ter as chaves dela.\n\n" +
+                "Causa comum: há uma passphrase ativa na Coldcard, ou você exportou outra conta ou outro tipo de endereço. " +
+                "Apague a carteira em ⚙ Configurações e adicione-a de novo a partir da exportação correta."
+        )
     }
 
     private fun remember(id: String, s: WalletState) {
