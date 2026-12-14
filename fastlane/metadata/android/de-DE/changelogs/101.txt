@@ -1,0 +1,3 @@
+Neue Sprachen: Italienisch, Polnisch und Französisch (noch nicht von Muttersprachlern geprüft). Die Sprache lässt sich in den Einstellungen ändern.
+Coldcard: Nach dem Hinzufügen einer Watch-only-Wallet zeigt die App die erste Empfangsadresse zum Vergleich mit der Coldcard. Beim Signieren erinnert sie auch an die Prüfung des Wechselgelds.
+Der Label-Import unterscheidet, was in der Datei steht und was wirklich neu ist.

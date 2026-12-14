@@ -1,0 +1,3 @@
+New languages: Italian, Polish and French (not yet checked by a native speaker). You can change the language in Settings.
+Coldcard: after you add a watch-only wallet, the app shows the first receive address to compare with the Coldcard. When signing, it also reminds you to check the change.
+Label import now tells what is in the file and what is actually new.

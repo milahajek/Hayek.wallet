@@ -1,0 +1,3 @@
+Nouveau : l'appli est en français (traduction pas encore relue par un natif), ainsi qu'en italien et en polonais. Vous pouvez changer la langue dans Réglages.
+Coldcard : après l'ajout d'un portefeuille en lecture seule, l'appli affiche la première adresse de réception à comparer avec la Coldcard. À la signature, elle rappelle de vérifier aussi la monnaie rendue.
+L'import des étiquettes distingue le contenu du fichier et ce qui est vraiment nouveau.

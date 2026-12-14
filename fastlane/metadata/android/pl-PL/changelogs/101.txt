@@ -1,0 +1,3 @@
+Nowość: aplikacja jest teraz po polsku (tłumaczenie jeszcze niesprawdzone przez rodzimego użytkownika), a także po włosku i francusku. Działa w języku telefonu; zmienisz go w Ustawieniach.
+Coldcard: po dodaniu portfela tylko do podglądu aplikacja pokazuje pierwszy adres odbiorczy do porównania z Coldcard. Przy podpisywaniu przypomina też o sprawdzeniu reszty.
+Import etykiet rozróżnia, co jest w pliku, a co jest naprawdę nowe.

@@ -1,0 +1,3 @@
+Novos idiomas: italiano, polonês e francês (ainda sem revisão por um falante nativo). Você pode mudar o idioma em Configurações.
+Coldcard: ao adicionar uma carteira somente leitura, o app mostra o primeiro endereço de recebimento para comparar com a Coldcard. Ao assinar, também lembra de conferir o troco.
+A importação de etiquetas distingue o que está no arquivo do que é realmente novo.

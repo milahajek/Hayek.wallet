@@ -1,0 +1,3 @@
+Nuovo: l'app è ora in italiano (traduzione non ancora rivista da un madrelingua), insieme a polacco e francese. Segue la lingua del telefono; puoi cambiarla in Impostazioni.
+Coldcard: dopo l'aggiunta di un portafoglio di sola osservazione, l'app mostra il primo indirizzo di ricezione da confrontare con la Coldcard. Alla firma ricorda anche di controllare il resto.
+L'importazione delle etichette distingue ciò che è nel file da ciò che è davvero nuovo.

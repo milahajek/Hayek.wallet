@@ -1,0 +1,3 @@
+Nové jazyky: italština, polština a francouzština (zatím bez kontroly rodilým mluvčím). Změnit jazyk jde v Nastavení.
+Coldcard: po přidání peněženky jen ke sledování ukáže aplikace první přijímací adresu, porovnejte ji s Coldcardem. Při podpisu připomene zkontrolovat i výdavek.
+Import štítků rozlišuje, co je v souboru a co je opravdu nové.
