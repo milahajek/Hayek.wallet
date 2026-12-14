@@ -81,13 +81,13 @@ class Settings(val prefs: SharedPreferences) {
     /** Smazání hlavní peněženky: její klíče v souboru „settings“. */
     fun removePrimaryWalletKeys() {
         prefs.edit().remove(LABEL_CHANGES).remove(LABELS_BACKUP_AT)
-            .remove(DUST_SEEN).remove(DUST_IDS).remove(BUMPED_TXIDS).apply()
+            .remove(DUST_SEEN).remove(DUST_IDS).remove(BUMPED_TXIDS).remove(WatchCheck.KEY).apply()
     }
     /** Úplné smazání: vše kromě nastavení aplikace (server, vzhled, otisky certifikátů…). */
     fun removeOnDeleteEverything() {
         prefs.edit().remove(WALLETS).remove(ACTIVE_WALLET).remove(CONTACTS).remove(LN_LIMIT)
             .remove(LN_BACKUP_SET).remove(LN_BACKUP_AT).remove(HIDE_BALANCE).remove(LABEL_CHANGES)
-            .remove(LABELS_BACKUP_AT).remove(DUST_SEEN).remove(DUST_IDS).remove(BUMPED_TXIDS).apply()
+            .remove(LABELS_BACKUP_AT).remove(DUST_SEEN).remove(DUST_IDS).remove(BUMPED_TXIDS).remove(WatchCheck.KEY).apply()
     }
 
     // ---------- Úvod a server ----------

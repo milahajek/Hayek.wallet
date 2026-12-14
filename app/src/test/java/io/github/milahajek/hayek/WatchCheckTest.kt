@@ -57,4 +57,15 @@ class WatchCheckTest {
         assertEquals("3", WatchCheck.prefix("37VucYSaXLCAsxYyAPfbSi9eh4iEcbShgf"))
         assertEquals("1", WatchCheck.prefix("1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2"))
     }
+    /** Kontrola 20, N1: hlavní peněženka sdílí soubor s nastavením – po smazání nesmí potvrzení zůstat. */
+    @Test fun deletingPrimaryWalletOrEverythingForgetsTheConfirmation() {
+        val p = prefs("wc_n1")
+        val s = Settings(p)
+        WatchCheck.confirm(p, receive0)
+        s.removePrimaryWalletKeys()
+        assertFalse(WatchCheck.isConfirmed(p, receive0))
+        WatchCheck.confirm(p, receive0)
+        s.removeOnDeleteEverything()
+        assertFalse(WatchCheck.isConfirmed(p, receive0))
+    }
 }
