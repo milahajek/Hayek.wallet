@@ -22,6 +22,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -183,6 +185,7 @@ fun WelcomeScreen(vm: WalletViewModel) {
 
 @Composable
 fun DiceFace(n: Int, onClick: () -> Unit, modifier: Modifier) {
+    // Kostka z broušené mosazi: zlatý přechod, jemné vodorovné broušení, zkosené hrany a vyvrtané tečky.
     val dots = when (n) {
         1 -> listOf(4)
         2 -> listOf(0, 8)
@@ -191,26 +194,79 @@ fun DiceFace(n: Int, onClick: () -> Unit, modifier: Modifier) {
         5 -> listOf(0, 2, 4, 6, 8)
         else -> listOf(0, 2, 3, 5, 6, 8)
     }
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.94f else 1f, label = "dice")
+    val shape = RoundedCornerShape(20.dp)
     Box(
         modifier.aspectRatio(1f)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
             .shadow(
-                8.dp, RoundedCornerShape(18.dp),
-                ambientColor = Color.Black.copy(alpha = 0.5f), spotColor = Color.Black.copy(alpha = 0.5f)
+                if (pressed) 3.dp else 10.dp, shape,
+                ambientColor = Color(0xFF5A3A00).copy(alpha = 0.6f), spotColor = Color(0xFF5A3A00).copy(alpha = 0.6f)
             )
-            .clip(RoundedCornerShape(18.dp))
-            .background(Brush.linearGradient(listOf(Color.White, Color(0xFFF1F1F1), Color(0xFFD9D9D9))))
-            .border(
-                1.dp, Brush.verticalGradient(listOf(Color.White, Color.Black.copy(alpha = 0.15f))),
-                RoundedCornerShape(18.dp)
-            )
-            .clickable(onClick = onClick).padding(14.dp)
+            .clip(shape)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
     ) {
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-            for (r in 0..2) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                for (c in 0..2) Box(
-                    Modifier.size(14.dp).background(
-                        if (r * 3 + c in dots) Brush.radialGradient(listOf(Color(0xFF555555), Color(0xFF111111)))
-                        else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)), CircleShape)
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val w = size.width; val h = size.height
+            val r = androidx.compose.ui.geometry.CornerRadius(20.dp.toPx())
+            // Tělo: mosaz od světlého rohu k tmavšímu.
+            drawRoundRect(
+                Brush.linearGradient(
+                    listOf(Color(0xFFF8E3A3), Color(0xFFE2BE6A), Color(0xFFC99A45), Color(0xFFA97A2E)),
+                    start = androidx.compose.ui.geometry.Offset.Zero, end = androidx.compose.ui.geometry.Offset(w, h)
+                ),
+                cornerRadius = r
+            )
+            // Broušení: tenké vodorovné linky.
+            var y = 0f; var i = 0
+            val step = 2.dp.toPx()
+            while (y < h) {
+                drawLine(
+                    if (i % 3 == 0) Color.White.copy(alpha = 0.07f) else Color(0xFF6B4A10).copy(alpha = 0.05f),
+                    androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(w, y), strokeWidth = 1f
+                )
+                y += step; i++
+            }
+            // Lesk přes horní polovinu.
+            drawRoundRect(
+                Brush.linearGradient(
+                    listOf(Color.White.copy(alpha = 0.35f), Color.Transparent),
+                    start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(w * 0.6f, h * 0.6f)
+                ),
+                cornerRadius = r
+            )
+            // Zkosená hrana: světlá nahoře vlevo, tmavá dole vpravo.
+            val edge = 2.dp.toPx()
+            drawRoundRect(
+                Brush.linearGradient(
+                    listOf(Color(0xFFFFF4D0).copy(alpha = 0.9f), Color(0xFFC0913A).copy(alpha = 0.5f), Color(0xFF6E4C12).copy(alpha = 0.8f)),
+                    start = androidx.compose.ui.geometry.Offset.Zero, end = androidx.compose.ui.geometry.Offset(w, h)
+                ),
+                topLeft = androidx.compose.ui.geometry.Offset(edge / 2, edge / 2),
+                size = androidx.compose.ui.geometry.Size(w - edge, h - edge),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(r.x - edge / 2),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(edge)
+            )
+            // Vyvrtané tečky: tmavé dno, stín na horní vnitřní stěně, odlesk na spodní.
+            val pad = w * 0.24f
+            val pip = w * 0.095f
+            for (d in dots) {
+                val c = androidx.compose.ui.geometry.Offset(pad + (d % 3) * (w - 2 * pad) / 2, pad + (d / 3) * (h - 2 * pad) / 2)
+                drawCircle(Color(0xFFFFF1C4).copy(alpha = 0.55f), pip * 1.12f, c + androidx.compose.ui.geometry.Offset(pip * 0.08f, pip * 0.12f))
+                drawCircle(
+                    Brush.radialGradient(
+                        listOf(Color(0xFF3A2606), Color(0xFF7A5617), Color(0xFFB08436)),
+                        center = c + androidx.compose.ui.geometry.Offset(-pip * 0.2f, -pip * 0.25f), radius = pip * 1.2f
+                    ),
+                    pip, c
+                )
+                drawArc(
+                    Color(0xFFF6DE9C).copy(alpha = 0.45f), 30f, 120f, false,
+                    topLeft = c - androidx.compose.ui.geometry.Offset(pip * 0.82f, pip * 0.82f),
+                    size = androidx.compose.ui.geometry.Size(pip * 1.64f, pip * 1.64f),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(pip * 0.09f)
                 )
             }
         }
