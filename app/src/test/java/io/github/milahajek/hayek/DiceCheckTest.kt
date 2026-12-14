@@ -40,6 +40,16 @@ class DiceCheckTest {
         assertNotNull(DiceCheck.problem("123456".repeat(17)))
     }
 
+    /** Kontrola č. 21, nález 1: dvě čísla nepravidelně a jednou třetí – to nesmí jít „ponechat“. */
+    @Test fun twoValuesPlusOneOddRollIsStillRefused() {
+        for (seed in 1..200) {
+            val r = Random(seed)
+            val rolls = (1..98).map { if (r.nextBoolean()) '1' else '2' }.joinToString("") + "3"
+            assertNotNull(rolls.take(20), DiceCheck.problem(rolls))
+            assertNull(DiceCheck.unevenWarning(rolls))
+        }
+    }
+
     @Test fun honestRollsRarelyWarn() {
         val rnd = SecureRandom().let { s -> Random(s.nextLong()) }
         val warned = (1..5000).count { DiceCheck.unevenWarning(random(99, rnd)) != null }

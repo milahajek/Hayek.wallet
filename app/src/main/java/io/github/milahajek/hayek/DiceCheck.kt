@@ -21,6 +21,11 @@ object DiceCheck {
     const val PATTERN_RATIO = 0.6
     /** Kritická hodnota chí-kvadrátu pro 5 stupňů volnosti a p = 0,001. */
     const val CHI2_LIMIT = 20.515
+    /**
+     * Nad touto hodnotou chí-kvadrátu hody tvrdě odmítáme (kontrola č. 21). Ani hodně vadná skutečná kostka se při
+     * 99 hodech prakticky nedostane nad ~42; tak vysoko jsou jen vymyšlené hody (např. střídání dvou čísel a jednou třetí).
+     */
+    const val CHI2_HARD = 60.0
 
     data class Stats(val counts: IntArray, val longestRun: Int, val runFace: Int, val period: Int?, val chi2: Double)
 
@@ -79,6 +84,16 @@ object DiceCheck {
                 "Il numero ${s.runFace} è uscito ${s.longestRun} volte di fila. Con un dado vero è estremamente improbabile.",
                 "Liczba ${s.runFace} wypadła ${s.longestRun} razy z rzędu. Przy prawdziwej kostce to skrajnie mało prawdopodobne.",
                 "Le nombre ${s.runFace} est sorti ${s.longestRun} fois de suite. Avec un vrai dé, c'est extrêmement improbable."
+            )
+            rolls.length >= MIN_ROLLS && s.chi2 > CHI2_HARD -> L(
+                "Rozložení čísel je tak nerovnoměrné (${countsText(s.counts)}), že nejde o skutečnou kostku.",
+                "The numbers are so uneven (${countsText(s.counts)}) that this can't be a real die.",
+                "Die Zahlen sind so ungleichmäßig verteilt (${countsText(s.counts)}), dass das kein echter Würfel sein kann.",
+                "Los números están tan desequilibrados (${countsText(s.counts)}) que esto no puede ser un dado real.",
+                "Os números estão tão desequilibrados (${countsText(s.counts)}) que isso não pode ser um dado de verdade.",
+                "I numeri sono così squilibrati (${countsText(s.counts)}) che non può essere un vero dado.",
+                "Liczby są tak nierówne (${countsText(s.counts)}), że to nie może być prawdziwa kostka.",
+                "Les nombres sont si déséquilibrés (${countsText(s.counts)}) que ce ne peut pas être un vrai dé."
             )
             else -> null
         }

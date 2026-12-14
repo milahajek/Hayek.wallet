@@ -257,6 +257,8 @@ data class PreparedTx(
     val untrustedInputs: Int = 0,
     /** Výdavek zpět do vlastní peněženky (součet vlastních výstupů kromě příjemce); Coldcard ho ukazuje jako „Change back“. */
     val changeSat: Long = 0,
+    /** Platba na adresu téže peněženky – Coldcard pak ukáže všechno jako výdavek zpět. */
+    val toSelf: Boolean = false,
 ) {
     /** Poplatek je nezvykle vysoký (může ho nadiktovat i server odhadem) – uživatel ho musí výslovně odkliknout. */
     val highFee: Boolean get() = feeSat > amountSat / 10 || feeSat > 100_000 || feeRate > 100
@@ -1019,7 +1021,8 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         return PreparedTx(
             psbt, amount, fee, to.trim(), feeRateSatVb, tx.input().size, inputIds,
             untrustedInputs = inputIds.count { it in untrusted },
-            changeSat = change
+            changeSat = change,
+            toSelf = wallet.isMine(address.scriptPubkey())
         )
     }
 

@@ -217,11 +217,13 @@ class SendCheckTest {
 
         val p = w.prepare(dest, 30_000, 2, false)
         assertTrue(p.changeSat > 0)
+        assertFalse(p.toSelf)
         assertEquals(inputSum(p), p.amountSat + p.changeSat + p.feeSat)
 
         // Platba sobě: výstup příjemce se do výdavku nepočítá.
         val self = w.prepare(w.state().address, 30_000, 2, false)
         assertEquals(30_000, self.amountSat)
+        assertTrue(self.toSelf)
         assertEquals(inputSum(self), self.amountSat + self.changeSat + self.feeSat)
 
         // Poslat vše: žádný výdavek.

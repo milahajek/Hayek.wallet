@@ -1196,6 +1196,7 @@ class WalletViewModel(app: Application) : AndroidViewModel(app) {
             DiceCheck.unevenWarning(rolls)?.let { if (!unevenKept) throw IllegalArgumentException(it) }
             val words = Seed.fromDice(rolls)
             rolls = ""
+            unevenKept = false
             screen = Screen.ShowSeed(words)
         } catch (e: Exception) {
             message = e.message

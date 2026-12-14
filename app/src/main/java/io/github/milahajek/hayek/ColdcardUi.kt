@@ -293,13 +293,33 @@ private fun ColdcardSignSummary(p: PreparedTx) {
             L("Příjemce", "Recipient", "Empfänger", "Destinatario", "Destinatário", "Destinatario", "Odbiorca", "Destinataire"),
             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp)
         )
-        Text(p.to.chunked(4).joinToString(" "), fontFamily = mono, fontSize = 13.sp)
-        SummaryRow(L("Částka", "Amount", "Betrag", "Importe", "Valor", "Importo", "Kwota", "Montant"), formatBtc(p.amountSat))
-        SummaryRow(
-            L("Výdavek zpět (change back)", "Change back", "Wechselgeld zurück (change back)", "Cambio de vuelta (change back)", "Troco de volta (change back)", "Resto che torna (change back)", "Reszta wraca (change back)", "Monnaie rendue (change back)"),
-            if (p.changeSat > 0) formatBtc(p.changeSat)
-            else L("žádný", "none", "keins", "ninguno", "nenhum", "nessuno", "brak", "aucune")
-        )
+        val shown = p.to.filterNot { it.isWhitespace() }.let { if (it.startsWith("bc1", ignoreCase = true)) it.lowercase() else it }
+        Text(shown.chunked(4).joinToString(" "), fontFamily = mono, fontSize = 13.sp)
+        val changeLabel = L("Výdavek zpět (change back)", "Change back", "Wechselgeld zurück (change back)", "Cambio de vuelta (change back)", "Troco de volta (change back)", "Resto che torna (change back)", "Reszta wraca (change back)", "Monnaie rendue (change back)")
+        if (p.toSelf) {
+            // Coldcard pozná i adresu příjemce jako svou, takže celou částku ukáže jako výdavek zpět.
+            Text(
+                L(
+                    "Platba do vlastní peněženky: Coldcard ukáže všechno jako výdavek zpět.",
+                    "Payment to your own wallet: the Coldcard shows everything as change back.",
+                    "Zahlung an die eigene Wallet: Die Coldcard zeigt alles als Wechselgeld (change back).",
+                    "Pago a tu propia billetera: la Coldcard lo muestra todo como cambio de vuelta (change back).",
+                    "Pagamento para a própria carteira: a Coldcard mostra tudo como troco de volta (change back).",
+                    "Pagamento al tuo portafoglio: la Coldcard mostra tutto come resto che torna (change back).",
+                    "Płatność do własnego portfela: Coldcard pokaże wszystko jako resztę wracającą (change back).",
+                    "Paiement vers votre propre portefeuille\u00A0: la Coldcard affiche tout comme monnaie rendue (change back)."
+                ),
+                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)
+            )
+            SummaryRow(changeLabel, formatBtc(p.amountSat + p.changeSat))
+        } else {
+            SummaryRow(L("Částka", "Amount", "Betrag", "Importe", "Valor", "Importo", "Kwota", "Montant"), formatBtc(p.amountSat))
+            SummaryRow(
+                changeLabel,
+                if (p.changeSat > 0) formatBtc(p.changeSat)
+                else L("žádný", "none", "keins", "ninguno", "nenhum", "nessuno", "brak", "aucune")
+            )
+        }
         SummaryRow(L("Poplatek", "Fee", "Gebühr", "Comisión", "Taxa", "Commissione", "Opłata", "Frais"), formatBtc(p.feeSat))
     }
 }
