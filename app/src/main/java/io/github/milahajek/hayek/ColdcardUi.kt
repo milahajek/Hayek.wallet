@@ -151,14 +151,14 @@ fun ColdcardSignDialog(vm: WalletViewModel, onDismiss: () -> Unit) {
                     )
                     step == 2 -> Text(
                         L(
-                            "Na displeji Coldcardu zkontrolujte adresu příjemce a částku – to je ta pravá kontrola. Pak potvrďte.\n\nColdcard pak nabídne podepsanou transakci přes NFC: přiložte telefon znovu.",
-                            "Check the recipient address and amount on the Coldcard's screen – that's the real check. Then approve.\n\nThe Coldcard then offers the signed transaction via NFC: hold the phone to it again.",
-                            "Prüfe Empfängeradresse und Betrag auf dem Display der Coldcard – das ist die eigentliche Kontrolle. Dann bestätige.\n\nDie Coldcard bietet danach die signierte Transaktion per NFC an: Halte das Telefon noch einmal daran.",
-                            "Comprueba la dirección del destinatario y el importe en la pantalla de la Coldcard: esa es la comprobación real. Después aprueba.\n\nLa Coldcard ofrecerá entonces la transacción firmada por NFC: vuelve a acercar el teléfono.",
-                            "Confira o endereço do destinatário e o valor na tela da Coldcard: essa é a verificação real. Depois aprove.\n\nA Coldcard então oferece a transação assinada por NFC: encoste o telefone nela de novo.",
-                            "Controlla l'indirizzo del destinatario e l'importo sullo schermo della Coldcard – quello è il vero controllo. Poi approva.\n\nLa Coldcard offrirà poi la transazione firmata tramite NFC: avvicina di nuovo il telefono.",
-                            "Sprawdź adres odbiorcy i kwotę na ekranie Coldcard – to jest prawdziwa kontrola. Potem zatwierdź.\n\nColdcard udostępni potem podpisaną transakcję przez NFC: przyłóż do niej telefon jeszcze raz.",
-                            "Vérifiez l'adresse du destinataire et le montant sur l'écran de la Coldcard – c'est le vrai contrôle. Puis approuvez.\n\nLa Coldcard propose ensuite la transaction signée via NFC : approchez à nouveau le téléphone."
+                            "Na displeji Coldcardu zkontrolujte adresu příjemce a částku – to je ta pravá kontrola. Každý další výstup musí Coldcard ukázat jako výdavek, který se vrací k vám (change back); jinou adresu neschvalujte. Pak potvrďte.\n\nColdcard pak nabídne podepsanou transakci přes NFC: přiložte telefon znovu.",
+                            "Check the recipient address and amount on the Coldcard's screen – that's the real check. Any other output must be shown by the Coldcard as change coming back to you; don't approve any other address. Then approve.\n\nThe Coldcard then offers the signed transaction via NFC: hold the phone to it again.",
+                            "Prüfe Empfängeradresse und Betrag auf dem Display der Coldcard – das ist die eigentliche Kontrolle. Jede weitere Ausgabe muss die Coldcard als Wechselgeld anzeigen, das zu dir zurückgeht (change back); bestätige keine andere Adresse. Dann bestätige.\n\nDie Coldcard bietet danach die signierte Transaktion per NFC an: Halte das Telefon noch einmal daran.",
+                            "Comprueba la dirección del destinatario y el importe en la pantalla de la Coldcard: esa es la comprobación real. Cualquier otra salida debe aparecer en la Coldcard como cambio que vuelve a ti (change back); no apruebes ninguna otra dirección. Después aprueba.\n\nLa Coldcard ofrecerá entonces la transacción firmada por NFC: vuelve a acercar el teléfono.",
+                            "Confira o endereço do destinatário e o valor na tela da Coldcard: essa é a verificação real. Qualquer outra saída deve aparecer na Coldcard como troco que volta para você (change back); não aprove nenhum outro endereço. Depois aprove.\n\nA Coldcard então oferece a transação assinada por NFC: encoste o telefone nela de novo.",
+                            "Controlla l'indirizzo del destinatario e l'importo sullo schermo della Coldcard – quello è il vero controllo. Ogni altro output deve comparire sulla Coldcard come resto che torna a te (change back); non approvare nessun altro indirizzo. Poi approva.\n\nLa Coldcard offrirà poi la transazione firmata tramite NFC: avvicina di nuovo il telefono.",
+                            "Sprawdź adres odbiorcy i kwotę na ekranie Coldcard – to jest prawdziwa kontrola. Każde inne wyjście Coldcard musi pokazać jako resztę wracającą do ciebie (change back); nie zatwierdzaj żadnego innego adresu. Potem zatwierdź.\n\nColdcard udostępni potem podpisaną transakcję przez NFC: przyłóż do niej telefon jeszcze raz.",
+                            "Vérifiez l'adresse du destinataire et le montant sur l'écran de la Coldcard – c'est le vrai contrôle. Toute autre sortie doit apparaître sur la Coldcard comme monnaie qui vous revient (change back) ; n'approuvez aucune autre adresse. Puis approuvez.\n\nLa Coldcard propose ensuite la transaction signée via NFC : approchez à nouveau le téléphone."
                         ),
                         fontSize = 14.sp
                     )
@@ -182,6 +182,19 @@ fun ColdcardSignDialog(vm: WalletViewModel, onDismiss: () -> Unit) {
                 if (step < 3) {
                     HorizontalDivider(Modifier.padding(vertical = 12.dp))
                     Text(L("Paměťová karta", "Memory card", "Speicherkarte", "Tarjeta de memoria", "Cartão de memória", "Scheda di memoria", "Karta pamięci", "Carte mémoire"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text(
+                        L(
+                            "I s kartou: příjemce, částku a výdavek zkontrolujte na displeji Coldcardu.",
+                            "With a card too: check the recipient, amount and change on the Coldcard's screen.",
+                            "Auch mit Karte: Empfänger, Betrag und Wechselgeld auf dem Display der Coldcard prüfen.",
+                            "También con tarjeta: comprueba destinatario, importe y cambio en la pantalla de la Coldcard.",
+                            "Também com cartão: confira destinatário, valor e troco na tela da Coldcard.",
+                            "Anche con la scheda: controlla destinatario, importo e resto sullo schermo della Coldcard.",
+                            "Także z kartą: sprawdź odbiorcę, kwotę i resztę na ekranie Coldcard.",
+                            "Avec la carte aussi : vérifiez destinataire, montant et monnaie rendue sur l'écran de la Coldcard."
+                        ),
+                        fontSize = 13.sp
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(
                             onClick = {
