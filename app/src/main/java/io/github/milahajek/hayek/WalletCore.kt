@@ -397,6 +397,23 @@ object WatchOnly {
                 // Samotný klíč má vlastní kontrolní součet;
                 // typ skriptu a cestu si uživatel ověří porovnáním první adresy s Coldcardem.
                 val d = t.substringBefore("#")
+                // Jen jeden klíč: wpkh(...), sh(wpkh(...)) nebo tr(klíč) bez skriptového stromu.
+                // Multisig, legacy pkh a skripty peněženka nepodepisuje ani neodesílá (kontrola SIGHASH
+                // u odeslání počítá s jedním podpisem) – proto je odmítneme už při přidání.
+                val singleKey = Regex("^(wpkh\\(|sh\\(wpkh\\(|tr\\()").containsMatchIn(d) &&
+                    !d.contains("multi") && !(d.startsWith("tr(") && d.contains(","))
+                require(singleKey) {
+                    L(
+                        "Podporujeme jen peněženky s jedním klíčem: wpkh(...), sh(wpkh(...)) nebo tr(...). Multisig zatím ne.",
+                        "Only single-key wallets are supported: wpkh(...), sh(wpkh(...)) or tr(...). No multisig yet.",
+                        "Unterstützt werden nur Wallets mit einem Schlüssel: wpkh(...), sh(wpkh(...)) oder tr(...). Noch kein Multisig.",
+                        "Solo se admiten billeteras de una clave: wpkh(...), sh(wpkh(...)) o tr(...). Aún sin multisig.",
+                        "Só são suportadas carteiras de uma chave: wpkh(...), sh(wpkh(...)) ou tr(...). Ainda sem multisig.",
+                        "Sono supportati solo portafogli a chiave singola: wpkh(...), sh(wpkh(...)) o tr(...). Niente multisig per ora.",
+                        "Obsługiwane są tylko portfele z jednym kluczem: wpkh(...), sh(wpkh(...)) lub tr(...). Na razie bez multisig.",
+                        "Seuls les portefeuilles à clé unique sont pris en charge\u00A0: wpkh(...), sh(wpkh(...)) ou tr(...). Pas encore de multisig."
+                    )
+                }
                 when {
                     d.contains("<0;1>") -> d.replace("<0;1>", "0") to d.replace("<0;1>", "1")
                     d.contains("/0/*") -> d to d.replace("/0/*", "/1/*")
