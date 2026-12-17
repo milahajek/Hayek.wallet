@@ -17,6 +17,7 @@ import org.bitcoindevkit.OutPoint
 import org.bitcoindevkit.Txid
 import org.bitcoindevkit.Persister
 import org.bitcoindevkit.Psbt
+import org.bitcoindevkit.Script
 import org.bitcoindevkit.TxBuilder
 import org.bitcoindevkit.UnconfirmedTx
 import org.bitcoindevkit.CreateTxException
@@ -282,6 +283,46 @@ data class CoinItem(
  * Sledovací (watch-only) peněženka: z veřejného klíče zpub/ypub/xpub nebo z deskriptoru.
  * Vrací dvojici deskriptorů (přijímací, change). Soukromé klíče odmítá.
  */
+/**
+ * Kontrola výstupů platby před podpisem (nezávislá na tom, jak transakci složil BDK).
+ * Smí v ní být PŘESNĚ jeden výstup na adresu příjemce a nejvýš jeden další výstup – výdavek,
+ * který peněženka pozná jako svůj. Jakýkoli jiný výstup (cizí adresa vydávaná za výdavek,
+ * druhý příjemce, chybějící příjemce) platbu zastaví.
+ */
+object OutputCheck {
+    class Out(val script: ByteArray, val sat: Long)
+
+    /** Vrací null, když je vše v pořádku, jinak důvod (pro testy); [require] z něj dělá výjimku. */
+    fun problem(outs: List<Out>, target: ByteArray, isMine: (ByteArray) -> Boolean, expectedAmount: Long? = null): String? {
+        val toTarget = outs.filter { it.script.contentEquals(target) }
+        val others = outs.filter { !it.script.contentEquals(target) }
+        return when {
+            toTarget.size != 1 -> "target outputs: ${toTarget.size}"
+            others.size > 1 -> "extra outputs: ${others.size}"
+            others.any { !isMine(it.script) } -> "foreign output"
+            outs.any { it.sat <= 0 } -> "zero output"
+            expectedAmount != null && toTarget[0].sat != expectedAmount -> "amount ${toTarget[0].sat} != $expectedAmount"
+            else -> null
+        }
+    }
+
+    fun require(outs: List<Out>, target: ByteArray, isMine: (ByteArray) -> Boolean, expectedAmount: Long? = null) {
+        val why = problem(outs, target, isMine, expectedAmount) ?: return
+        throw IllegalStateException(
+            L(
+                "Transakce obsahuje neočekávaný výstup – nepodepsáno. ($why)",
+                "The transaction contains an unexpected output – not signed. ($why)",
+                "Die Transaktion enthält eine unerwartete Ausgabe – nicht signiert. ($why)",
+                "La transacción contiene una salida inesperada: no se ha firmado. ($why)",
+                "A transação contém uma saída inesperada: não foi assinada. ($why)",
+                "La transazione contiene un output inatteso – non firmata. ($why)",
+                "Transakcja zawiera nieoczekiwane wyjście – nie podpisano. ($why)",
+                "La transaction contient une sortie inattendue – non signée. ($why)"
+            )
+        )
+    }
+}
+
 object WatchOnly {
     private const val ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 
@@ -1032,6 +1073,8 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         val inputIds = tx.input().map { "${it.previousOutput.txid}:${it.previousOutput.vout}" }
         // Pojistka: ať výběr dopadl jakkoli, bez společné mince s nejistou platbou transakce nevznikne.
         groups.forEach { g -> check(inputIds.any { it in g }) { unsureMessage(g) } }
+        // Nezávislá kontrola: jen příjemce a nejvýš jeden vlastní výdavek; u běžné platby přesně zadaná částka.
+        OutputCheck.require(outsOf(tx), target, ::isMineScript, expectedAmount = if (sendAll) null else amountSat)
         val change = tx.output()
             .filter { !it.scriptPubkey.toBytes().contentEquals(target) && wallet.isMine(it.scriptPubkey) }
             .sumOf { it.value.toSat().toLong() }
@@ -1069,7 +1112,16 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         "Un envoi précédent depuis ce portefeuille a eu un résultat incertain – le serveur ne l'a pas confirmé, mais la transaction est peut-être partie. Pour que le destinataire ne puisse pas être payé deux fois, un nouveau paiement doit utiliser la même pièce que l'envoi incertain. Elle n'est pas disponible pour le moment (autre groupe, sélection manuelle sans elle, gelée, ou en attente de vérification du bloc).\n\nQue faire : ajoutez-la à la sélection dans Pièces, dégelez-la si nécessaire, ou payez depuis le groupe auquel elle appartient. La restriction disparaît d'elle-même une fois la pièce dépensée. Ne supprimez pas le portefeuille du téléphone pour cette raison – la protection serait supprimée avec lui.\n\nPièce : "
     ) + must.joinToString { it.take(12) + "…:" + it.substringAfter(':') }
 
+    private fun outsOf(tx: org.bitcoindevkit.Transaction) =
+        tx.output().map { OutputCheck.Out(it.scriptPubkey.toBytes(), it.value.toSat().toLong()) }
+
+    private fun isMineScript(b: ByteArray): Boolean = wallet.isMine(Script(b))
+
     fun signAndBroadcast(p: PreparedTx, seed: String? = null): String {
+        // Ještě jednou těsně před podpisem – kdyby se připravená platba mezitím jakkoli změnila.
+        OutputCheck.require(
+            outsOf(p.psbt.extractTxUncheckedFeeRate()), Address(p.to.filterNot { it.isWhitespace() }, NETWORK).scriptPubkey().toBytes(), ::isMineScript
+        )
         signPsbt(p.psbt, seed)
         val tx = p.psbt.extractTx()
         return broadcastAndApply(tx)

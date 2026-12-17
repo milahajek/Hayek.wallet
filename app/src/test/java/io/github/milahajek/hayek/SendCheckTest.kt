@@ -230,4 +230,13 @@ class SendCheckTest {
         val all = w.prepare(dest, 0, 2, true)
         assertEquals(0, all.changeSat)
     }
+    /** Kontrola 17. 12.: když se připravená platba změní (jiný příjemce), podpis se odmítne ještě před podepsáním. */
+    @Test fun signingRefusesWhenRecipientNoLongerMatches() {
+        val w = WalletCore(tmp.newFile(), words, "", noPins)
+        w.injectUnconfirmed(funding(w.state().address, listOf(100_000, 60_000), 3), sentByUs = true)
+        val p = w.prepare(dest, 30_000, 2, false)
+        val other = w.state().address                      // jiná (vlastní) adresa místo příjemce
+        val e = runCatching { w.signAndBroadcast(p.copy(to = other)) }.exceptionOrNull()
+        assertTrue("$e", e is IllegalStateException && e.message!!.contains("target outputs: 0"))
+    }
 }
