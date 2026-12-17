@@ -1,0 +1,4 @@
+Bezpieczeństwo płatności: przed podpisaniem aplikacja niezależnie sprawdza, że transakcja płaci tylko odbiorcy, a reszta wraca do Twojego portfela – inaczej nic nie podpisze.
+To samo sprawdzenie powtarza się tuż przed podpisem, łącznie z kwotą.
+Portfele tylko do podglądu można teraz dodać tylko z jednym kluczem (wpkh, sh(wpkh), tr). Multisig dało się dodać, ale nie wydać.
+Jaśniejszy komunikat przy płatności na własny adres reszty.

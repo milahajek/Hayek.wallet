@@ -1,0 +1,4 @@
+Seguridad de pagos: antes de firmar, la app comprueba de forma independiente que la transacción paga solo al destinatario y devuelve el resto a tu billetera; si no, no se firma nada.
+La misma comprobación se repite justo antes de firmar, incluido el importe.
+Las billeteras de solo lectura ahora solo se añaden con una clave (wpkh, sh(wpkh), tr). Multisig se podía añadir, pero no gastar.
+Mensaje más claro al pagar a tu propia dirección de cambio.

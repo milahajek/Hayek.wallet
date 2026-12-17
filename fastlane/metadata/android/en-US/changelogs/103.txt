@@ -1,0 +1,4 @@
+Payment safety: before signing, the app independently checks that the transaction pays only the recipient and returns the rest to your wallet – otherwise nothing is signed.
+The same check runs again right before signing, including the amount.
+Watch-only wallets can now only be added with a single key (wpkh, sh(wpkh), tr). Multisig could be added but never spent from.
+Clearer message when paying to your own change address.

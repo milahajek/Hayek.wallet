@@ -1,0 +1,4 @@
+Segurança de pagamentos: antes de assinar, o app verifica de forma independente que a transação paga só o destinatário e devolve o resto à sua carteira; senão, nada é assinado.
+A mesma verificação é repetida logo antes de assinar, incluindo o valor.
+Carteiras somente leitura agora só podem ser adicionadas com uma chave (wpkh, sh(wpkh), tr). Multisig podia ser adicionada, mas nunca gasta.
+Mensagem mais clara ao pagar para o seu próprio endereço de troco.

@@ -1,0 +1,4 @@
+Zahlungssicherheit: Vor dem Signieren prüft die App unabhängig, dass die Transaktion nur den Empfänger bezahlt und der Rest in deine Wallet zurückgeht – sonst wird nichts signiert.
+Dieselbe Prüfung läuft direkt vor dem Signieren erneut, inklusive Betrag.
+Watch-only-Wallets lassen sich nur noch mit einem Schlüssel hinzufügen (wpkh, sh(wpkh), tr). Multisig ließ sich hinzufügen, aber nie ausgeben.
+Klarere Meldung bei Zahlung an die eigene Wechselgeldadresse.

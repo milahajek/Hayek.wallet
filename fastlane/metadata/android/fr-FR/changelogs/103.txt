@@ -1,0 +1,4 @@
+Sécurité des paiements : avant de signer, l'app vérifie de façon indépendante que la transaction ne paie que le destinataire et renvoie le reste à votre portefeuille – sinon rien n'est signé.
+La même vérification est refaite juste avant la signature, montant compris.
+Les portefeuilles en lecture seule ne s'ajoutent plus qu'avec une seule clé (wpkh, sh(wpkh), tr). Un multisig pouvait être ajouté mais jamais dépensé.
+Message plus clair en cas de paiement vers votre propre adresse de monnaie.

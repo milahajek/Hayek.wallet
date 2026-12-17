@@ -1,0 +1,4 @@
+Sicurezza dei pagamenti: prima della firma l'app verifica in modo indipendente che la transazione paghi solo il destinatario e restituisca il resto al tuo portafoglio, altrimenti non firma nulla.
+La stessa verifica si ripete subito prima della firma, importo compreso.
+I portafogli in sola lettura ora si aggiungono solo a chiave singola (wpkh, sh(wpkh), tr). Il multisig si poteva aggiungere, ma non spendere.
+Messaggio più chiaro se paghi al tuo indirizzo di resto.

@@ -1,0 +1,4 @@
+Bezpečnost plateb: před podpisem aplikace nezávisle ověří, že transakce posílá peníze jen příjemci a zbytek zpět do vaší peněženky – jinak nic nepodepíše.
+Totéž se ověří znovu těsně před podpisem, včetně částky.
+Sledovací peněženku lze nově přidat jen s jedním klíčem (wpkh, sh(wpkh), tr). Multisig šel přidat, ale nešlo z něj platit.
+Jasnější hláška při platbě na vlastní adresu výdavku.
