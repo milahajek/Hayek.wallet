@@ -44,4 +44,15 @@ class OutputCheckTest {
         assertTrue(e is IllegalStateException)
         assertTrue(e!!.message!!.contains("foreign output"))
     }
+
+    /** Kontrola 22, N3: výdavek na tutéž vlastní adresu jako příjemce – zastaví se, ale srozumitelně. */
+    @Test fun payingToOwnChangeAddressExplainsWhy() {
+        val e = runCatching {
+            OutputCheck.require(listOf(o(mine, 30_000), o(mine, 50_000)), mine, isMine, 30_000)
+        }.exceptionOrNull()
+        assertTrue("$e", e is IllegalStateException && e.message!!.contains("výdavkům") && e.message!!.contains("target outputs: 2"))
+        // Cizí adresa dvakrát dostane obecnou hlášku, ne tuhle.
+        val f = runCatching { OutputCheck.require(listOf(o(target, 1), o(target, 2)), target, isMine) }.exceptionOrNull()
+        assertTrue("$f", f is IllegalStateException && !f.message!!.contains("výdavkům"))
+    }
 }

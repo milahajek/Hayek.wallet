@@ -308,6 +308,19 @@ object OutputCheck {
 
     fun require(outs: List<Out>, target: ByteArray, isMine: (ByteArray) -> Boolean, expectedAmount: Long? = null) {
         val why = problem(outs, target, isMine, expectedAmount) ?: return
+        // Výdavek šel na tutéž adresu jako platba (příjemce = vlastní adresa výdavku): srozumitelná hláška.
+        if (outs.count { it.script.contentEquals(target) } > 1 && isMine(target)) throw IllegalStateException(
+            L(
+                "Tato adresa patří k výdavkům této peněženky – plaťte na novou přijímací adresu. Nepodepsáno.",
+                "This address is one of this wallet's change addresses – pay to a fresh receive address. Not signed.",
+                "Diese Adresse ist eine Wechselgeldadresse dieser Wallet – zahle an eine neue Empfangsadresse. Nicht signiert.",
+                "Esta dirección es una dirección de cambio de esta billetera: paga a una nueva dirección de recepción. No se ha firmado.",
+                "Este endereço é um endereço de troco desta carteira: pague para um novo endereço de recebimento. Não foi assinada.",
+                "Questo indirizzo è un indirizzo di resto di questo portafoglio – paga a un nuovo indirizzo di ricezione. Non firmata.",
+                "Ten adres jest adresem reszty tego portfela – zapłać na nowy adres odbiorczy. Nie podpisano.",
+                "Cette adresse est une adresse de monnaie de ce portefeuille – payez vers une nouvelle adresse de réception. Non signée."
+            ) + " ($why)"
+        )
         throw IllegalStateException(
             L(
                 "Transakce obsahuje neočekávaný výstup – nepodepsáno. ($why)",
@@ -392,9 +405,36 @@ object WatchOnly {
         }
     }
 
+    /**
+     * Jen jeden klíč: wpkh(...), sh(wpkh(...)) nebo tr(klíč) bez skriptového stromu.
+     * Multisig, legacy pkh a skripty peněženka nepodepisuje ani neodesílá (kontrola SIGHASH
+     * u odeslání počítá s jedním podpisem). Při přidání je odmítneme; už uložené se dál otevřou
+     * (ať jde vidět zůstatek a peněženku odebrat) a zastaví se až příprava platby.
+     */
+    fun isSingleKey(descriptor: String): Boolean {
+        val d = descriptor.trim().substringBefore("#")
+        return Regex("^(wpkh\\(|sh\\(wpkh\\(|tr\\()").containsMatchIn(d) &&
+            !d.contains("multi") && !(d.startsWith("tr(") && d.contains(","))
+    }
+
+    val SINGLE_KEY_ONLY: String get() =
+        L(
+            "Podporujeme jen peněženky s jedním klíčem: wpkh(...), sh(wpkh(...)) nebo tr(...). Multisig zatím ne.",
+            "Only single-key wallets are supported: wpkh(...), sh(wpkh(...)) or tr(...). No multisig yet.",
+            "Unterstützt werden nur Wallets mit einem Schlüssel: wpkh(...), sh(wpkh(...)) oder tr(...). Noch kein Multisig.",
+            "Solo se admiten billeteras de una clave: wpkh(...), sh(wpkh(...)) o tr(...). Aún sin multisig.",
+            "Só são suportadas carteiras de uma chave: wpkh(...), sh(wpkh(...)) ou tr(...). Ainda sem multisig.",
+            "Sono supportati solo portafogli a chiave singola: wpkh(...), sh(wpkh(...)) o tr(...). Niente multisig per ora.",
+            "Obsługiwane są tylko portfele z jednym kluczem: wpkh(...), sh(wpkh(...)) lub tr(...). Na razie bez multisig.",
+            "Seuls les portefeuilles à clé unique sont pris en charge\u00A0: wpkh(...), sh(wpkh(...)) ou tr(...). Pas encore de multisig."
+        )
+
+    fun requireSingleKey(descriptor: String) = require(isSingleKey(descriptor)) { SINGLE_KEY_ONLY }
+
     /** Ověří vstup ještě před uložením (aby se soukromý klíč nikdy neuložil). */
     fun validate(input: String) {
         val (e, i) = descriptors(input)
+        requireSingleKey(e)
         requirePublic(Descriptor(e, NetworkKind.MAIN))
         requirePublic(Descriptor(i, NetworkKind.MAIN))
     }
@@ -438,23 +478,6 @@ object WatchOnly {
                 // Samotný klíč má vlastní kontrolní součet;
                 // typ skriptu a cestu si uživatel ověří porovnáním první adresy s Coldcardem.
                 val d = t.substringBefore("#")
-                // Jen jeden klíč: wpkh(...), sh(wpkh(...)) nebo tr(klíč) bez skriptového stromu.
-                // Multisig, legacy pkh a skripty peněženka nepodepisuje ani neodesílá (kontrola SIGHASH
-                // u odeslání počítá s jedním podpisem) – proto je odmítneme už při přidání.
-                val singleKey = Regex("^(wpkh\\(|sh\\(wpkh\\(|tr\\()").containsMatchIn(d) &&
-                    !d.contains("multi") && !(d.startsWith("tr(") && d.contains(","))
-                require(singleKey) {
-                    L(
-                        "Podporujeme jen peněženky s jedním klíčem: wpkh(...), sh(wpkh(...)) nebo tr(...). Multisig zatím ne.",
-                        "Only single-key wallets are supported: wpkh(...), sh(wpkh(...)) or tr(...). No multisig yet.",
-                        "Unterstützt werden nur Wallets mit einem Schlüssel: wpkh(...), sh(wpkh(...)) oder tr(...). Noch kein Multisig.",
-                        "Solo se admiten billeteras de una clave: wpkh(...), sh(wpkh(...)) o tr(...). Aún sin multisig.",
-                        "Só são suportadas carteiras de uma chave: wpkh(...), sh(wpkh(...)) ou tr(...). Ainda sem multisig.",
-                        "Sono supportati solo portafogli a chiave singola: wpkh(...), sh(wpkh(...)) o tr(...). Niente multisig per ora.",
-                        "Obsługiwane są tylko portfele z jednym kluczem: wpkh(...), sh(wpkh(...)) lub tr(...). Na razie bez multisig.",
-                        "Seuls les portefeuilles à clé unique sont pris en charge\u00A0: wpkh(...), sh(wpkh(...)) ou tr(...). Pas encore de multisig."
-                    )
-                }
                 when {
                     d.contains("<0;1>") -> d.replace("<0;1>", "0") to d.replace("<0;1>", "1")
                     d.contains("/0/*") -> d to d.replace("/0/*", "/1/*")
@@ -961,6 +984,7 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
         avoid: Set<String> = emptySet(), distrusted: Set<String> = emptySet(), unverified: Set<String> = emptySet()
     ): PreparedTx {
         // Sledovací peněženka platbu připravit může – podepíše ji hardwarová peněženka (Coldcard).
+        check(!watchOnly || WatchOnly.isSingleKey(external.toString())) { WatchOnly.SINGLE_KEY_ONLY }
         val address = try {
             Address(to.filterNot { it.isWhitespace() }, NETWORK)
         } catch (e: Exception) {
@@ -1120,7 +1144,8 @@ class WalletCore(private val dbFile: File, val secret: String, var serverUrl: St
     fun signAndBroadcast(p: PreparedTx, seed: String? = null): String {
         // Ještě jednou těsně před podpisem – kdyby se připravená platba mezitím jakkoli změnila.
         OutputCheck.require(
-            outsOf(p.psbt.extractTxUncheckedFeeRate()), Address(p.to.filterNot { it.isWhitespace() }, NETWORK).scriptPubkey().toBytes(), ::isMineScript
+            outsOf(p.psbt.extractTxUncheckedFeeRate()), Address(p.to.filterNot { it.isWhitespace() }, NETWORK).scriptPubkey().toBytes(), ::isMineScript,
+            expectedAmount = p.amountSat
         )
         signPsbt(p.psbt, seed)
         val tx = p.psbt.extractTx()

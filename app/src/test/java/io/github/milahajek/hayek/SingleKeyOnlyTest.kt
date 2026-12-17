@@ -11,7 +11,7 @@ import org.junit.Test
 class SingleKeyOnlyTest {
     private val x = "xpub6CatWdiZiodmUeTDp8LT5or8nmbKNcuyvz7WyksVFkKB4RHwCD3XyuvPEbvqAQY3rAPshWcMLoP2fMFMKHPJ4ZeZXYVUhLv1VMrjPC7PW6V"
 
-    private fun rejected(d: String) = runCatching { WatchOnly.descriptors(d) }.isFailure
+    private fun rejected(d: String) = runCatching { WatchOnly.validate(d) }.isFailure
 
     @Test fun multisigAndScriptsAreRefused() {
         assertTrue(rejected("wsh(sortedmulti(2,$x/0/*,$x/0/*))"))

@@ -239,4 +239,26 @@ class SendCheckTest {
         val e = runCatching { w.signAndBroadcast(p.copy(to = other)) }.exceptionOrNull()
         assertTrue("$e", e is IllegalStateException && e.message!!.contains("target outputs: 0"))
     }
+
+    /** Kontrola 22, N2: vyměněná transakce na stejného příjemce, ale s jinou částkou, se nepodepíše. */
+    @Test fun signingRefusesWhenAmountNoLongerMatches() {
+        val w = WalletCore(tmp.newFile(), words, "", noPins)
+        w.injectUnconfirmed(funding(w.state().address, listOf(100_000, 60_000), 4), sentByUs = true)
+        val p = w.prepare(dest, 30_000, 2, false)
+        val bigger = w.prepare(dest, 90_000, 2, false)
+        val e = runCatching { w.signAndBroadcast(p.copy(psbt = bigger.psbt)) }.exceptionOrNull()
+        assertTrue("$e", e is IllegalStateException && e.message!!.contains("amount 90000 != 30000"))
+    }
+
+    /** Kontrola 22, N1: už uložená multisig sledovací peněženka se otevře (zůstatek, odebrání), ale platbu nepřipraví. */
+    @Test fun storedMultisigWatchWalletOpensButCannotPrepare() {
+        val a = key.derive(DerivationPath("m/48h/0h/0h/2h")).asPublic().toString().removeSuffix("/*")
+        val b = key.derive(DerivationPath("m/48h/0h/1h/2h")).asPublic().toString().removeSuffix("/*")
+        val d = "wsh(sortedmulti(2,$a/0/*,$b/0/*))"
+        assertTrue(runCatching { WatchOnly.validate(d) }.isFailure)        // nově přidat nejde
+        val w = WalletCore(tmp.newFile(), WalletCore.WATCH_PREFIX + d, "", noPins)   // uložená se otevře
+        w.injectUnconfirmed(funding(w.state().address, listOf(100_000), 6), sentByUs = true)
+        val e = runCatching { w.prepare(dest, 30_000, 2, false) }.exceptionOrNull()
+        assertTrue("$e", e is IllegalStateException && e.message!!.contains("Multisig", ignoreCase = true))
+    }
 }
